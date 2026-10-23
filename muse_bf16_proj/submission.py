@@ -30,7 +30,7 @@ class Inputs(TypedDict):
     config: Config
 
 
-ROUTER_FP32_MAX_TOKENS = 8
+ROUTER_FP32_MAX_TOKENS = 7
 
 
 def prepare(weights: Weights) -> dict[str, torch.Tensor]:
