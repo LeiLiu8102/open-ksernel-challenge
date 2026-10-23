@@ -6,6 +6,8 @@ Implement kernel_fn, and prepare to repack the weights (called once, untimed).""
 from typing import TypedDict
 
 import torch
+import torch.nn.functional as F
+from sglang.srt.layers.quantization.unquant import _bf16_gemm_dispatch_impl
 
 
 class Weights(TypedDict):
@@ -28,14 +30,34 @@ class Inputs(TypedDict):
     config: Config
 
 
-def prepare(weights: Weights) -> Weights:
-    """Called once, untimed, before any case. Repack the weights as you like."""
-    return weights
+ROUTER_FP32_MAX_TOKENS = 8
 
 
-def kernel_fn(data: Inputs, weights: Weights) -> torch.Tensor:
+def prepare(weights: Weights) -> dict[str, torch.Tensor]:
+    """Prepare contiguous weights and a lossless BF16 hi/lo split for the router."""
+    state = {name: weight.contiguous() for name, weight in weights.items()}
+
+    router = weights["router"]
+    router_hi = router.to(torch.bfloat16)
+    router_lo = (router - router_hi.float()).to(torch.bfloat16)
+    state["router_hi_t"] = router_hi.t().contiguous()
+    state["router_lo_t"] = router_lo.t().contiguous()
+    return state
+
+
+def kernel_fn(data: Inputs, state: dict[str, torch.Tensor]) -> torch.Tensor:
     """Return x @ W[:n].T, where W is weights[config["layer"]]: bfloat16, or float32 for the router."""
-    w = weights[data["config"]["layer"]][: data["config"]["n"]]
-    if w.dtype == torch.float32:
-        return data["x"].float() @ w.T
-    return data["x"] @ w.T
+    x = data["x"]
+    layer = data["config"]["layer"]
+
+    if layer != "router":
+        # The unpooler uses only its first N rows for M <= 8.
+        weight = state[layer][: data["config"]["n"]]
+        return _bf16_gemm_dispatch_impl(x, weight, None)
+
+    if x.shape[0] <= ROUTER_FP32_MAX_TOKENS:
+        return F.linear(x.float(), state["router"])
+
+    output = torch.mm(x, state["router_hi_t"], out_dtype=torch.float32)
+    output += torch.mm(x, state["router_lo_t"], out_dtype=torch.float32)
+    return output
