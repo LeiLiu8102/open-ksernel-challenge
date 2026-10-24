@@ -4,13 +4,14 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 ## Backlog (next steps; keep current)
 
-State at the 2026-10-24 pause: no speedup judge-confirmed yet (B00/E01 had the fast path off, ~1.00×); E02–E04 checks queued; not on the board. `submission.py` = E04 candidate (H14 code, H100 `1.287×`). Compiled from the agent's pause report. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+State after the 2026-10-24 judge archive: E02–E04 all passed with no flags; judge best is E04 at **`1.2948×`** (95% CI `1.2754–1.3142×`). The H200 result reproduces H14's H100 `1.2865×`, and current `submission.py` is byte-identical to the E04 snapshot. Not on the scored board yet. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
 
 Open:
-- **P1 (P1): get on the board.** Fill E02–E04; submit the E04 code if its interval clears 1.0 (and beats any later H100-verified candidate).
+- **P1 (P1): put E04 on the board.** Score the exact current/E04 snapshot: its check is `1.2948×`, its lower CI bound is `1.2754×`, and it is both the H100 and H200 best candidate.
 - **P2 (P1/P2): finish the wgmma expert kernel (H18).**
   - Draft: `dev/versions/h18_wgmma_draft_submission.py`, template `gemm_w<MODE, TM, R, STAGES>`, TM ∈ {32, 48, 64, 96}. Proven pieces: `dev/wgmma_t1.py` (A from registers, 128-byte-swizzle B descriptor, bit-exact vs torch; see LEARNINGS.md).
   - Still missing before a first run: NVFP4 codes and scales repacked in natural K order (one NVFP4 block per k16 step), `-arch=sm_90a` in the module options, the launch wrapper.
+  - Smallest next gate: extend the standalone H17 harness for one fixed `MODE=1, TM=64, R=1, STAGES=2` expert tile, add the natural-K code/scale pack, and compare it with the matched current `mma.sync` kernel before touching the layer. Require relative L2 error ≤ `3e-3`, no local-memory spills, and ≥`10%` kernel-time improvement on representative 753-token routing; otherwise inspect SASS/register pressure before integrating more modes.
   - Why: ncu shows the CUDA expert kernel is bound by `mma.sync` plus dequant at every tile config (H15/H16; ~207 TFLOP/s at 753 tokens).
   - Expected 1.5–2× on the small-expert path, i.e. turn 1 `~1.3–1.4×` and turn 4 `~1.35×`. Turns 1 and 4 are two thirds of the score.
   - This is also the seed of the shared wgmma GEMM component (AGENTS.md, Next round plan).
@@ -87,7 +88,8 @@ Tried and rejected:
 - Code: H05's `submission.py` (snapshot `dev/versions/e02_submission.py`): `BENCH = False`, hardcoded `MOE_ROUTE`, Triton route alignment, DG with side-stream dequant.
 - Hypothesis: H05 measured 1.134x on the H100. On the H200, the memory-bound dequant runs ~1.4x faster and Marlin's MoE share is similar (B00 profile), so expect ≈1.13–1.18x: first turn ≈1.35–1.45x, turn 4 ≈1.05–1.08x, turn 1 ≈1.0x.
 - Setting: `okc check submission.py --json`, official protocol. Job `4753dd8eaa964c47`.
-- Result: still queued at the 2026-10-23 pause (submitted 22:42 PT).
+- Result: passed 5/5 tests with no flags. Overall speedup **`1.1438×`** (95% CI `1.1267–1.1610×`), score `338692.4 µs`. Per shape (ours vs same-run SGLang): turn 1 sliding `1160.90` vs `1159.92 µs` (`0.999×`), full `1503.02` vs `1502.29` (`1.000×`); turn 4 sliding `3244.25` vs `3457.33` (`1.066×`), full `4696.12` vs `4909.22` (`1.045×`); first turn full ctx 0 `12545.19` vs `18214.19` (`1.452×`), sliding ctx 32K `11679.86` vs `17051.22` (`1.460×`), full ctx 32K `15773.01` vs `20442.62` (`1.296×`), full ctx 64K `19163.49` vs `23907.28` (`1.248×`). Loads: turn 1 `0.999×`, turn 4 `1.059×`, first turn `1.414×`.
+- Analysis: this confirms H05's first real gain on H200 and closely tracks its H100 `1.1342×`. As expected, Marlin at turn 1 stays at parity and the 3012-token fused path is only a modest win; nearly all score comes from DG at 16K. The profile also confirms that the side-stream dequant is not hidden: at 16K the grouped GEMMs remain ~`4.0–4.6 ms`, while dequant is ~`1.16 ms`, SiLU `0.58–0.61 ms`, gather `0.14–0.15 ms`, and finalize `0.13–0.14 ms`. Keep only as the baseline for the routed-only and CUDA changes in E03.
 
 ## H06 — Does SGLang's EP alignment slow Marlin down? (H100)
 
@@ -159,7 +161,8 @@ Tried and rejected:
 - Code: H12's `submission.py` (snapshot `dev/versions/e03_submission.py`), with the v1 Triton bank no longer built. `MOE_ROUTE = {0: CUDA (6,2,8w), 1: CUDA (6,2,8w), 2: DG}`; CuPy/NVRTC compile + lossless repacks in `prepare()`; Marlin fallback if CuPy is unavailable.
 - Hypothesis: H12 measured 1.225x on the H100 (turn 1 1.115x, turn 4 1.084x, first turn 1.522x). On the H200, the CUDA kernels are latency/occupancy-bound (H10 ncu), so their gain should hold. DG's dequant is bandwidth-bound and gets ~1.4x faster; Marlin's share of SGLang's layer is similar. Expect ≈1.2x, with the first-turn gain depending on how many local experts the judge's router seed leaves idle.
 - Setting: `okc check submission.py --json`. Job `b8ddb838d9334261`.
-- Result: still queued at the 2026-10-23 pause (submitted 23:02 PT).
+- Result: passed 5/5 tests with no flags. Overall speedup **`1.2258×`** (95% CI `1.2074–1.2442×`), score `316043.2 µs`. Per shape (ours vs same-run SGLang): turn 1 sliding `982.69` vs `1097.74 µs` (`1.117×`), full `1313.38` vs `1435.42` (`1.093×`); turn 4 sliding `3187.40` vs `3480.77` (`1.092×`), full `4658.48` vs `4942.38` (`1.061×`); first turn full ctx 0 `11298.67` vs `17647.73` (`1.562×`), sliding ctx 32K `10958.39` vs `17483.30` (`1.595×`), full ctx 32K `14987.30` vs `21044.78` (`1.404×`), full ctx 64K `18689.68` vs `24634.35` (`1.318×`). Loads: turn 1 `1.109×`, turn 4 `1.082×`, first turn `1.535×`.
+- Analysis: E03 improves the geomean by `7.2%` over E02 and reproduces H12's H100 `1.2251×` almost exactly. CUDA closes the turn-1 gap; routed-only dequant and early exits lift first turn from `1.414×` to `1.535×`. The profile shows the intended cost movement: turn-1 CUDA GEMMs are about `0.44 + 0.23 ms`; at 16K, routed-only dequant drops to roughly `0.50–0.70 ms`, SiLU to `0.20–0.23 ms`, and gather to `0.11–0.12 ms`. Keep; E04 tests the per-expert hybrid on top.
 
 ## H13 — Per-expert hybrid: DG for experts with ≥τ routes, CUDA for the rest (H100)
 
@@ -191,7 +194,8 @@ Tried and rejected:
 - Code: H14's `submission.py` (snapshot `dev/versions/e04_submission.py`).
 - Hypothesis: H14 measured 1.287x on the H100 (turn 1 1.113x, turn 4 1.223x, first turn 1.566x). On the H200 expect ≈1.25–1.3x (bandwidth-bound pieces of both sides speed up; our MoE pieces are mostly compute-bound, as is Marlin at these sizes).
 - Setting: `okc check submission.py --json`. Job `cbedc208da8849ff`. `submission.py` was restored to exactly this snapshot at the pause.
-- Result: still queued at the 2026-10-23 pause (submitted 23:11 PT).
+- Result: passed 5/5 tests with no flags. Overall speedup **`1.2948×`** (95% CI `1.2754–1.3142×`), score `299195.6 µs`. Per shape (ours vs same-run SGLang): turn 1 sliding `960.71` vs `1075.84 µs` (`1.120×`), full `1345.14` vs `1422.16` (`1.057×`); turn 4 sliding `2562.98` vs `3364.51` (`1.313×`), full `4167.47` vs `4930.64` (`1.183×`); first turn full ctx 0 `11023.73` vs `17484.22` (`1.586×`), sliding ctx 32K `10469.78` vs `16948.42` (`1.619×`), full ctx 32K `14639.58` vs `21154.64` (`1.445×`), full ctx 64K `18258.42` vs `24553.41` (`1.345×`). Loads: turn 1 `1.099×`, turn 4 `1.266×`, first turn `1.560×`.
+- Analysis: `+5.6%` geomean over E03, driven by the hybrid: turn-4 sliding time falls `19.6%` (`3187.40 → 2562.98 µs`) and full falls `10.5%` (`4658.48 → 4167.47`); first turn gains another `1.6%` at the load level. Turn 1 is effectively unchanged/slightly noisier because it uses the same CUDA path. The H200 `1.2948×` slightly exceeds H14's H100 `1.2865×` (`+0.6%`), so the hybrid transfers cleanly. The profile matches the design: at turn 4, CUDA handles small experts (`~0.54 + 0.29 ms`) while grouped GEMM handles big experts (`~0.52 ms` total) after only ~`0.12 ms` dequant. E04 is the exact current submission, judge best, and score-ready candidate.
 
 ## H16 — Separate CUDA specs for GEMM1 and GEMM2? (H100)
 
