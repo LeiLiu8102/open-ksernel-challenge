@@ -135,33 +135,8 @@ class Timer:
         return statistics.median(ours), statistics.median(base), statistics.median(ratios)
 
 
-def main():
-    parser = argparse.ArgumentParser()
-    parser.add_argument("problem_dir")
-    parser.add_argument("--file", default="submission.py")
-    parser.add_argument("--baseline", default="baseline.py")
-    parser.add_argument("--case", action="append", default=[], help="generate_input kwargs, e.g. 'm=1,layer=o'")
-    parser.add_argument("--scored", action="store_true", help="every scored shape in TASK.md, with load geomeans")
-    parser.add_argument("--tests", action="store_true", help="TASK.md's correctness tests (no timing)")
-    parser.add_argument("--no-time", action="store_true")
-    parser.add_argument("--reps", type=int, default=40)
-    parser.add_argument("--seed", type=int, default=20261023)
-    args = parser.parse_args()
-
-    problem = os.path.abspath(args.problem_dir)
-    sys.path.insert(0, problem)
-    task_md = os.path.join(problem, "TASK.md")
-    reference = _load(os.path.join(problem, "reference.py"), "reference")
-    cases = [(None, _parse_kv(c, "="), 1, True) for c in args.case]
-    if args.tests:
-        cases += [(None, c, 1, False) for c in _test_cases(task_md)]
-    if args.scored:
-        cases += [(load, c, w, True) for load, c, w in _scored_cases(task_md)]
-
-    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-    from gpu_lock import gpu_lock
-    gpu_lock(f"bench.py {os.path.basename(problem)}").__enter__()  # held until this process exits
-
+def _run_locked(args, problem, reference, cases):
+    """Run every CUDA-facing step while the caller holds the shared GPU lock."""
     submission = _load(os.path.join(problem, args.file), "submission")
     baseline = _load(os.path.join(problem, args.baseline), "baseline") if not args.no_time else None
     weights = None
@@ -204,8 +179,37 @@ def main():
         geo = math.exp(statistics.fmean(math.log(b / o) for o, b in loads.values()))
         print(f"geometric mean speedup over loads: {geo:.4f}x (H100; the judge's H200 will differ)")
     print(f"{failures} failure(s)" if failures else "all checks passed")
-    sys.exit(1 if failures else 0)
+    return 1 if failures else 0
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("problem_dir")
+    parser.add_argument("--file", default="submission.py")
+    parser.add_argument("--baseline", default="baseline.py")
+    parser.add_argument("--case", action="append", default=[], help="generate_input kwargs, e.g. 'm=1,layer=o'")
+    parser.add_argument("--scored", action="store_true", help="every scored shape in TASK.md, with load geomeans")
+    parser.add_argument("--tests", action="store_true", help="TASK.md's correctness tests (no timing)")
+    parser.add_argument("--no-time", action="store_true")
+    parser.add_argument("--reps", type=int, default=40)
+    parser.add_argument("--seed", type=int, default=20261023)
+    args = parser.parse_args()
+
+    problem = os.path.abspath(args.problem_dir)
+    sys.path.insert(0, problem)
+    task_md = os.path.join(problem, "TASK.md")
+    reference = _load(os.path.join(problem, "reference.py"), "reference")
+    cases = [(None, _parse_kv(c, "="), 1, True) for c in args.case]
+    if args.tests:
+        cases += [(None, c, 1, False) for c in _test_cases(task_md)]
+    if args.scored:
+        cases += [(load, c, w, True) for load, c, w in _scored_cases(task_md)]
+
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from gpu_lock import gpu_lock
+    with gpu_lock(f"bench.py {os.path.basename(problem)}"):
+        return _run_locked(args, problem, reference, cases)
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
