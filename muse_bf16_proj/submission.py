@@ -47,6 +47,8 @@ class Inputs(TypedDict):
 
 TUNE = True             # dev: autotune and self-check in prepare(), print the results
 TUNE_BUDGET_S = 210.0
+# Which (layers, scored m) to tune; every other key keeps its PLANS entry.
+TUNE_GROUPS = ((("router", "unpooler", "qkv_gate", "pooler", "o"), (128, 256)),)
 MAX_TRITON_M = 256      # above this, cuBLAS
 ROUTER_FP32_MAX_TOKENS = 7  # cuBLAS router fallback: FP32 GEMV up to here, hi/lo GEMMs above (E01)
 WS_BYTES = 64 << 20
@@ -143,7 +145,7 @@ def _proj_kernel(x_ptr, w_ptr, out_ptr, ws_ptr, cnt_ptr, M, K, stride_xm, stride
 @triton.jit(do_not_specialize=["M"])
 def _proj_tma_kernel(x_desc, w_desc, out_ptr, ws_ptr, cnt_ptr, M, K, stride_om,
                      BLOCK_N: tl.constexpr, BLOCK_M: tl.constexpr, BLOCK_K: tl.constexpr,
-                     SPLIT_K: tl.constexpr, HI_LO: tl.constexpr, REDUCE: tl.constexpr):
+                     SPLIT_K: tl.constexpr, HI_LO: tl.constexpr, REDUCE: tl.constexpr, SWAP: tl.constexpr):
     pid_m = tl.program_id(0)
     pid_n = tl.program_id(1)
     pid_k = tl.program_id(2)
@@ -152,13 +154,23 @@ def _proj_tma_kernel(x_desc, w_desc, out_ptr, ws_ptr, cnt_ptr, M, K, stride_om,
     k_len = K // SPLIT_K
     k_start = pid_k * k_len
 
-    acc = tl.zeros((BLOCK_N, BLOCK_M), dtype=tl.float32)
-    for kk in range(0, k_len, BLOCK_K):
-        k = k_start + kk
-        xt = tl.trans(x_desc.load([off_m, k]))  # rows past M arrive as zeros
-        acc = tl.dot(w_desc.load([off_n, k]), xt, acc)
-        if HI_LO:
-            acc = tl.dot(w_desc.load([off_n, k + K]), xt, acc)
+    if SWAP:  # W rows are the MMA's M (small m)
+        acc = tl.zeros((BLOCK_N, BLOCK_M), dtype=tl.float32)
+        for kk in range(0, k_len, BLOCK_K):
+            k = k_start + kk
+            xt = tl.trans(x_desc.load([off_m, k]))  # rows past M arrive as zeros
+            acc = tl.dot(w_desc.load([off_n, k]), xt, acc)
+            if HI_LO:
+                acc = tl.dot(w_desc.load([off_n, k + K]), xt, acc)
+    else:  # tokens are the MMA's M (large m)
+        acc_mn = tl.zeros((BLOCK_M, BLOCK_N), dtype=tl.float32)
+        for kk in range(0, k_len, BLOCK_K):
+            k = k_start + kk
+            xb = x_desc.load([off_m, k])
+            acc_mn = tl.dot(xb, tl.trans(w_desc.load([off_n, k])), acc_mn)
+            if HI_LO:
+                acc_mn = tl.dot(xb, tl.trans(w_desc.load([off_n, k + K])), acc_mn)
+        acc = tl.trans(acc_mn)
     _epilogue(acc, out_ptr, ws_ptr, cnt_ptr, M, stride_om, pid_m, pid_n, pid_k, BLOCK_N, BLOCK_M, SPLIT_K, REDUCE)
 
 
@@ -195,10 +207,10 @@ def _launch(x, w, out, plan, state, hi_lo):
         lo_off = w.numel() // 2 if hi_lo else 0
         _proj_kernel[grid](x, w, out, ws, state["cnt"], m, k, x.stride(0), 0, out.stride(0), lo_off,
                            PACKED=True, **meta)
-    elif kind == "t":
+    elif kind in ("t", "u"):  # "u": unswapped, tokens as the MMA's M
         x_desc = TensorDescriptor(x, [m, k], [x.stride(0), 1], [bm, bk])
         w_desc = TensorDescriptor(w, [n, w.shape[1]], [w.stride(0), 1], [bn, bk])
-        _proj_tma_kernel[grid](x_desc, w_desc, out, ws, state["cnt"], m, k, out.stride(0), **meta)
+        _proj_tma_kernel[grid](x_desc, w_desc, out, ws, state["cnt"], m, k, out.stride(0), SWAP=kind == "t", **meta)
     else:
         _proj_kernel[grid](x, w, out, ws, state["cnt"], m, k, x.stride(0), w.stride(0), out.stride(0), k if hi_lo else 0,
                            PACKED=False, **meta)
@@ -226,7 +238,21 @@ def _candidates(m, n, k, layer):
         if plan not in plans and _fits(plan, bucket, n, k) and k // sk >= 2 * bk:
             plans.append(plan)
 
-    if layer == "router" and bucket <= 32:
+    if bucket >= 128:  # large m: wide W tiles to cut x re-reads from L2 (traffic ~ n / BLOCK_N), split-K for CTAs
+        bases = [("u", 128, 128, 64, 8, 4), ("u", 256, 128, 64, 8, 3), ("u", 128, 64, 64, 4, 4), ("u", 256, 64, 64, 8, 4),
+                 ("u", 128, 256, 64, 8, 3), ("t", 256, 128, 64, 8, 3), ("t", 128, 128, 64, 8, 4)]
+        if layer == "router":
+            bases += [("t", 64, 128, 64, 4, 4), ("u", 64, 128, 64, 4, 4)]
+        for kind, bn, bm, bk, nw, ns in bases:
+            if n % bn:
+                continue
+            tiles = (n // bn) * triton.cdiv(bucket, min(bm, tm))
+            sk = 1
+            while tiles * sk * 2 <= 160 and k // (sk * 2) >= 2 * bk:
+                sk *= 2
+            for split in sorted({sk, max(1, sk // 2)}):
+                add(kind, bn, bm, bk, split, nw, ns, 1)
+    elif layer == "router" and bucket <= 32:
         for bn, bk, sk, ns in [(64, 128, 16, 4), (64, 128, 32, 4), (64, 64, 32, 8), (64, 256, 8, 3), (64, 256, 16, 3),
                                (32, 128, 16, 6), (32, 128, 32, 4), (32, 256, 8, 4), (128, 128, 16, 4), (128, 128, 32, 4),
                                (128, 64, 64, 4)]:
@@ -331,8 +357,7 @@ def _tune(state, weights, incumbents):
     # One key per (layer, n, bucket of m), timed at its first scored m: the router first (largest
     # expected gain), then small m, then large m, so a budget cut-off lands on large-m shapes.
     keys = {}
-    for layers, ms in ((("router",), (1, 8, 32, 128, 256)),
-                       (("unpooler", "qkv_gate", "pooler", "o"), (1, 8, 16, 32))):
+    for layers, ms in TUNE_GROUPS:
         for layer in layers:
             for m in ms:
                 keys.setdefault((layer, _out_n(layer, m), _bucket(m)), m)
@@ -406,9 +431,7 @@ def prepare(weights: Weights) -> dict:
     state["ws_acc"] = torch.zeros(WS_BYTES // 4, dtype=torch.float32, device=router.device)  # kept zeroed
     state["cnt"] = torch.zeros(NUM_COUNTERS, dtype=torch.int32, device=router.device)
     if TUNE:
-        incumbents = dict(PLANS)
-        PLANS.clear()
-        PLANS.update(_tune(state, weights, incumbents))
+        PLANS.update(_tune(state, weights, dict(PLANS)))
         _self_check(state, weights, PLANS)
         print("OKC| PLANS " + repr({key: plan for key, plan in PLANS.items() if plan}), flush=True)
     for (layer, n, bucket), plan in PLANS.items():  # compile every plan (and pack its weights) up front
