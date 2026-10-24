@@ -20,7 +20,7 @@ gen = torch.Generator(device=dev).manual_seed(7)
 pop = torch.randn((256,), generator=gen, device=dev) * 0.8; pop[:32] += 0.7
 specs = eval(os.environ.get("SPECS", "[(4,1,2),(4,2,2),(6,1,1),(8,1,1),(8,2,1)]"))
 CASES = {753: [dict(batch=1, ctx=80000, layer="sliding", q_len=753, page=1, dist="soft")],
-         3012: [dict(batch=4, ctx=80000, layer="sliding", q_len=753, page=1, dist="soft", spread="agentic")],
+         3012: [dict(batch=4, ctx=80000, layer="sliding", q_len=753, page=1, dist="soft")],
          16384: [dict(batch=1, ctx=32768, layer="sliding", q_len=16384, page=1, dist="soft")]}
 REAL = os.environ.get("REAL", "1") == "1"
 def real_routing(case):
