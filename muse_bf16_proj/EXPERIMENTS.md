@@ -2,6 +2,36 @@
 
 Each experiment changes one implementation choice. The official H200 `okc check` is the source of correctness and performance results. A check does not enter the leaderboard. Times below are per projection call unless labelled as a load total; load totals multiply each of the five projection times by 62.
 
+## Backlog (next steps; keep current)
+
+State at the 2026-10-24 pause: board `1.1671×` (E05), judge best check `1.2024×` (E06), E08/E09 scored runs queued, `submission.py` = E09 (H100 `1.2209×`). Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+
+Open:
+- **B1 (P1): hardcode the H12/H13 CUDA winners for m ≤ 16.** `submission.py` embeds the H09 kernel (no k-permutation, NTOK=8 only). Replace it with `dev/mma_gemv.py` (k-permuted fragments, RW rows per warp) and extend "c" plans to the 9–16 bucket.
+  - Measured winners (H100, paired vs the E08 plan): `M=8` `pooler` `18.77` vs `22.85 µs`, `qkv_gate` `12.50` vs `15.41`, unpooler slice `5.09` vs `5.62` (H12).
+  - `M=16`: `pooler` RW2 `21.82` vs `23.07`, `qkv_gate` RW2 S4 cluster `14.98` vs `15.55`, full unpooler R2 RW1 `21.18` vs cuBLAS `23.12` (H13).
+  - Router with uncompressed k-permuted weights (`R1 RW1 KW8 U2 S8` cluster): `5.60` vs `6.05` at `M=8`, `5.50` vs `6.18` at `M=16` (H13).
+  - Re-sweep configs around these with `dev/sweep.py`-style runs before hardcoding. Expected `+2–4%` on the judge.
+  - Check E09's judge result first: if the H200 gains less than the H100 from compression (decode is instruction work, and the H200 has 1.43× the bytes per cycle), re-rank.
+- **B2 (P2): `M = 32` (decode 32 load).** All CUDA variants lose at `M=32` (best `pooler` `26.99` vs `24.43 µs`, H13); the bottleneck is x loads.
+  - Design (H10 analysis): all warps of a CTA advance over K in lockstep (KW = 1, R row blocks per CTA). x streams in K-chunks through a multi-stage `cp.async` ring in padded shared memory, shared by the R warps, read with conflict-free `LDS.128` (k-permuted layout) or `ldmatrix`. W stays a register ring with in-register 12-bit decode.
+  - Expected: `pooler` `~21`, `qkv_gate` `~13.5`, full unpooler `~20 µs`, i.e. `~+10%` on decode 32.
+- **B3 (P2): `M = 128/256` (verify 16/32, the weakest loads at `~1.08–1.11×`).** Non-router GEMMs are cuBLAS-level; Triton cannot beat cuBLAS there (E02, E04, E07, H02).
+  - Needs the shared Hopper wgmma GEMM (AGENTS.md, Next round plan) with the 12-bit decode hook.
+  - Targets on the H100: `pooler`/`unpooler` `M=128` `~18–19 µs` vs cuBLAS `~24.9` (memory-bound; 50 MB compressed) and `qkv_gate` `M=128` (cuBLAS pays a `3.1 µs` `splitKreduce`). `M=256` is compute-bound (17 GFLOP for `pooler`), so expect small gains there.
+- **B4 (P3): router `M = 128/256`.** Triton `REDUCE=1` plans give `8.30 / 10.68 µs` vs SGLang `16.5 / 17.4` (E06); unswapped `u` tiles were mixed (E07: `9.47 / 10.46`). Revisit with the wgmma component.
+- **B5 (P3): `o` (K = 1024, 16.8 MB).** Triton is within `~0.4 µs` of the read floor; the CUDA kernel only ties at `M ≤ 8` and loses above (H12/H13). Idea, not tried: bulk weight loads (`cp.async.bulk`/TMA) to cut per-lane load instructions on short K ranges.
+- **B6 (P3): compressed router.** Two decode streams (hi and lo) cost more than the 2.1 MB they save (H08/H09/H13). Idea, not tried: code lo's exponent relative to hi's (they differ by ~8 exponent steps) so one code stream serves both.
+- **B7 (P3): `qkv_gate` load balance.** 2304 rows = 144 row blocks on 132 SMs. A persistent / stream-K split was considered but never tried.
+- **B8 (P3): higher compression.** The exponent's top 7 bits carry ~1.6 bits of entropy, so ~10.6 bits/weight is possible with entropy coding vs our fixed 12. But a 4-value window (11 bits) leaves ~3% escapes, and Huffman/ANS decode exceeds the H200's instruction budget. Low expected value.
+
+Tried and rejected (don't retry without a new reason):
+- Split-K reduced by the last CTA re-reading all partials: slow when splits or tiles are large; the atomic accumulate replaced it (E02–E04).
+- Triton swap-AB at `M ≥ 128`, wide tiles in either orientation: loses 6–35% to cuBLAS (E02, E04, E07, H02).
+- In-`prepare()` tuning on the judge as a dev harness: superseded by the H100. Its write-based L2 flush also biased absolute times by ~2 µs (H02).
+- Cluster DSMEM split-K reduction for the router: no gain (H06); `-0.3–0.5 µs` on the unpooler slice/`qkv_gate`, kept as an option.
+- CUDA x staged whole in shared memory before the first MMA (H10); Triton decode via `inline_asm_elementwise` (H11); RW = 4 rows per warp (H13, spills); prefetch depth U > 8 k-block pairs (H06/H10/H12, register pressure).
+
 ## B00 — SGLang-equivalent starting point
 
 - Date: 2026-10-22 PT

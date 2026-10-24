@@ -2,6 +2,24 @@
 
 Each experiment changes one implementation choice where practical. The official H200 `okc check` is the source of correctness and performance results. A check does not enter the leaderboard. Times are per attention call (one shape) unless labelled as a load total; a load total weights the sliding shape by 46 and the full shape by 16. Only 5 checks are budgeted for this agent, so there is no separate B00 run: every check reports same-run SGLang times per shape, and the import-time dev harness also times SGLang's path (and FA3 alone) on synthetic scored shapes.
 
+## Backlog (next steps; keep current)
+
+State at the 2026-10-24 pause: judge best check `1.2397×` (E02); E03 check and S01 scored run queued; `submission.py` = `dev/h08.py` (H100 `1.628×`, 16/16 tests), not yet judge-checked; not on the board. Compiled from the agent's pause report. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+
+Open:
+- **A1 (P1): get on the board.** Fill E03/S01 when they finish. Verify `submission.py` (H08 state) with `bench.py --tests --scored`, then submit it if it beats the best judge result.
+- **A2 (P1): verify-full, cheap test.** Split verify's 64 query rows over two 32-row programs, so Triton takes the per-warp `mma.sync` path instead of a wgmma path whose softmax step dominates. Designed, not started at the pause.
+  - Why: verify full is the weakest shape, `1.16–1.17×`. H100: verify 16 full `189` vs SGLang `222 µs` (floor ~112), verify 32 full `365` vs `424` (floor ~221). It is bound by Triton's softmax arithmetic (H06 probe: +110 µs).
+- **A3 (P2): verify-full CUDA kernel** (CuPy NVRTC, as in moe/bf16). Each warp owns 16 query rows and does its own softmax; cache tiles are converted once in shared memory. Agent estimate: verify full `-35%` → geomean `~+11%` (H100 `≈1.63 → ≈1.8×`).
+- **A4 (P3): sliding shapes** (`8–32 µs` vs `0.2–5 µs` of bytes). They are latency-bound: about a `3 µs` floor of dependent loads, plus `~2 µs` for any cross-program merge (H05). The straight-line sliding kernel (H06) took decode 1 sliding `11.0 → 8.3 µs`. Remaining levers: fewer dependent loads per step; avoid a merge when one program suffices.
+- **A5 (P3): decode full.** `123 / 238 µs` at B=16/32 vs gather ceilings `~112 / 221 µs` (H100); little headroom left. 2-warp programs with deeper load pipelines already gave `-8%` (H08).
+
+Tried and rejected:
+- FP8 query path: 6–9% error for at most 7% speed (E02).
+- Merges by spinning programs: up to 30% cost; every split must take part in the merge (H03/H04).
+- The H07 restructuring of batched sliding shapes: no gain, reverted.
+- Page-size-1 gathers are not the limit: random 128-byte cache-row reads reach 2.6–2.8 TB/s on the H100 (H01).
+
 ## E01 — One fused Triton kernel for the whole step (split-KV, in-kernel combine)
 
 - Date: 2026-10-23 PT

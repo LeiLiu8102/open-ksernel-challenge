@@ -6,6 +6,23 @@ Speed-of-light floors (TASK.md): decode 1 `11.4 µs`, decode 16 `52.5 µs`, deco
 
 Leaderboard at start (2026-10-23): first place `2.3353×`, tenth `2.1615×`, 472 ranked.
 
+## Backlog (next steps; keep current)
+
+State at the 2026-10-24 pause: judge best check `1.2019×` (E01); E02/E03 checks and S01 scored run queued; not on the board. Candidate `dev/versions/submission_e04.py` measures H100 `1.648×`. `submission.py` = E04 plans plus small kernel edits that were not re-run end to end. Compiled from the agent's pause report. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+
+Open:
+- **M1 (P1): calibrate on the H200 and get on the board.** Fill E02/E03/S01. Then submit the E04 candidate (or `submission.py` after a full `bench.py --tests --scored` re-run) if it beats the judge best.
+  - Watch for H200 instruction-boundedness: the NVFP4 unpack costs ~2 instructions per weight, and the H200 has 1.43× the bytes per cycle, so the H100 rankings may not hold.
+- **M2 (P2): bs256** (`336 µs` vs `~206 µs` ceiling, 61%). Each expert's weights are re-read and re-unpacked once per 16-token chunk. Unpack each weight tile once and use it for more tokens: a 32–64-token chunk shared across warps, or Hopper wgmma (the shared component in AGENTS.md).
+- **M3 (P2): bs1** (`38.3 µs` vs `~23 µs`, 60%). The merged kernel runs only ~10 warps per SM at 1.98 TB/s. More parallelism is needed; family C (in-CTA split-K) helped bs1's GEMM2 (H04).
+- **M4 (P3): bs128** at 78% of the ceiling (`252.8` vs `~198 µs`): same chunk-reuse levers as M2.
+- **M5 (P3): fused finalize** (H09: `-1.5 µs` at bs1/bs8). Code is in `submission.py`, off by default; enable for bs ≤ 128 after verification.
+
+Tried and rejected:
+- PDL launches: correct but slower (H02).
+- Split-K inside the merged kernel (H10); prefetching GEMM2's weights into L2 early (H11); deeper L2 prefetch (H12).
+- Staging activations with `cp.async.cg` instead of `.ca`: 1.4–1.8× slower GEMM1, because blocks on one SM reuse activation rows from L1 (H07).
+
 ## E01 — Fused CUDA W4A16 path (route, two grouped GEMMs, finalize) with SGLang fallback
 
 - Date: 2026-10-23 PT

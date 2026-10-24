@@ -2,6 +2,27 @@
 
 Each experiment changes one implementation choice. The official H200 `okc check` is the source of correctness and performance results. A check does not enter the leaderboard. Loads: `turn 1` (753 tokens; sliding x46 + full x16), `turn 4` (4 x 753 tokens; sliding x46 + full x16), `first turn` (16,384 tokens; full ctx 0 x16, sliding ctx 32K x138, full ctx 32K x16, full ctx 64K x16). The overall speedup is the geometric mean over the three loads.
 
+## Backlog (next steps; keep current)
+
+State at the 2026-10-24 pause: no speedup judge-confirmed yet (B00/E01 had the fast path off, ~1.00×); E02–E04 checks queued; not on the board. `submission.py` = E04 candidate (H14 code, H100 `1.287×`). Compiled from the agent's pause report. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+
+Open:
+- **P1 (P1): get on the board.** Fill E02–E04; submit the E04 code if its interval clears 1.0 (and beats any later H100-verified candidate).
+- **P2 (P1/P2): finish the wgmma expert kernel (H18).**
+  - Draft: `dev/versions/h18_wgmma_draft_submission.py`, template `gemm_w<MODE, TM, R, STAGES>`, TM ∈ {32, 48, 64, 96}. Proven pieces: `dev/wgmma_t1.py` (A from registers, 128-byte-swizzle B descriptor, bit-exact vs torch; see LEARNINGS.md).
+  - Still missing before a first run: NVFP4 codes and scales repacked in natural K order (one NVFP4 block per k16 step), `-arch=sm_90a` in the module options, the launch wrapper.
+  - Why: ncu shows the CUDA expert kernel is bound by `mma.sync` plus dequant at every tile config (H15/H16; ~207 TFLOP/s at 753 tokens).
+  - Expected 1.5–2× on the small-expert path, i.e. turn 1 `~1.3–1.4×` and turn 4 `~1.35×`. Turns 1 and 4 are two thirds of the score.
+  - This is also the seed of the shared wgmma GEMM component (AGENTS.md, Next round plan).
+- **P3 (P3): non-MoE time.** `~360 µs` at 753 tokens; at 16K tokens the norm kernels take `1.07 ms` and the dense GEMMs `4.2 ms` (near peak). Fusion candidates for the glue/norm kernels.
+- **P4 (P3): retune the hybrid threshold** τ (grouped-GEMM vs CUDA per expert by route count; 512 at 3012 tokens, 256 at 16K now) once P2 lands.
+
+Tried and rejected:
+- Own Triton W4A16 MoE: E01 was silently wrong for many tile configs (`inline_asm_elementwise` with `pack=4` depends on Triton's register layout). The layout-safe v3/v4 stay below ~380 TFLOP/s with no dequant/MMA overlap (H01–H03).
+- Dequant on a side stream: never overlapped (H07).
+- A local-only alignment for Marlin: no layer-level gain (H06/H07).
+- Tuning on synthetic routing: the reference router's routing is far more skewed (3012 tokens: top expert 1901 of 4308 local routes); always tune on real routing (H10).
+
 ## B00 — SGLang-equivalent starting point, plus an on-GPU MoE benchmark
 
 - Date: 2026-10-23 PT

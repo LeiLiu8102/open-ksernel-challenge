@@ -2,6 +2,29 @@
 
 Each experiment changes one implementation choice where practical. The official H200 `okc check` is the source of correctness and performance results. A check does not enter the leaderboard. Times are per layer call (one shape) unless labelled as a load total; a load total weights the sliding shape by 46 and the full shape by 16.
 
+## Backlog (next steps; keep current)
+
+State at the 2026-10-24 pause: judge best check `1.0760×` (E03, filled in after the pause); E04–E07 checks queued; no scored run, not on the board. `submission.py` = `dev/versions/submission_h19.py` (H100 `1.570×`, 13/13 tests). This layer is assembled from the component problems' kernels: `dev/sync_moe.py`, `dev/sync_bf16.py` and `dev/sync_attn.py` copy them in, and `dev/probe_layer.py` picks per-shape variants by paired in-layer A/B. Compiled from the agent's pause report. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+
+Open:
+- **D1 (P1): get on the board.** Fill E04–E07; re-verify H19 with `bench.py --tests --scored`; submit it if it beats the judge best.
+- **D2 (P1/P2): re-sync component improvements and A/B them in the layer:**
+  - moe's merged-kernel and finalize work;
+  - bf16_proj's B1, the m ≤ 16 k-permuted compressed CUDA kernel and router kernel. This layer's router must stay exact FP32 at T ≤ 8, so only the T = 16–32 router plans apply.
+  - attention's H08 plans and its verify-full work (A2/A3).
+- **D3 (P2): experts at T = 128–256** (`~340 µs` vs `~200 µs` read floor at T = 256). The first GEMM is at ~64% of its floor (weights re-streamed per 16-token chunk). This depends on moe M2 / the shared wgmma component.
+- **D4 (P2): verify-full attention.** FA3 is stuck at ~1.55 TB/s, so these are the two weakest shapes (`1.32–1.34×`). Depends on attention A2/A3. FA3's `num_splits` knob does nothing here (H13).
+- **D5 (P3): dense projections at T ≥ 128** (`~100 µs` vs `~60 µs` floor at T = 256, cuBLAS). Depends on the shared wgmma component (bf16 B3).
+- **D6 (P3): decode-1 fixed costs** (`~108 µs` vs `~60 µs` of bytes, spread over ~10 dependent kernels). Fuse glue kernels / cut launches; this grows on the H200, where bytes get cheaper. PDL saves only ~0.5 µs per boundary (H20).
+- **D7 (tooling): `bench.py` does not replicate the judge's `weights_fields` router-seed search** (the judge picks a router seed so each load gets its target MoE load). H100 inputs may therefore carry a different expert load than the judge's; add it if H100 and judge numbers diverge.
+
+Tried and rejected:
+- Own Triton NVFP4 expert kernel: correct but slower than Marlin, ~18 instructions per weight (E01).
+- L2 weight prefetch (E02–E04).
+- Runner-up expert plans (H12).
+- Fusing the expert finalize into the merged kernel: within noise (H21).
+- Isolated kernel timings for in-layer plan choices: wrong at T = 1 (H10/H11). Use paired in-layer A/B (`dev/probe_layer.py`).
+
 ## B00 — SGLang-equivalent starting point
 
 - Date: 2026-10-23 PT
