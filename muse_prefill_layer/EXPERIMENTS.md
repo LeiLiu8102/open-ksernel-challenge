@@ -4,7 +4,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 ## Backlog (next steps; keep current)
 
-State after the 2026-10-24 judge archive: E02–E04 all passed with no flags; judge best is E04 at **`1.2948×`** (95% CI `1.2754–1.3142×`). The H200 result reproduces H14's H100 `1.2865×`, and current `submission.py` is byte-identical to the E04 snapshot. Not on the scored board yet. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+State after H19 on 2026-10-24: E02–E04 all passed with no flags; judge best is E04 at **`1.2948×`** (95% CI `1.2754–1.3142×`). A fresh full H100 run reproduced H14 at `1.2856×` (previously `1.2865×`), and current `submission.py` remains byte-identical to the E04 snapshot. Not on the scored board yet. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
 
 Open:
 - **P1 (P1): put E04 on the board.** Score the exact current/E04 snapshot: its check is `1.2948×`, its lower CI bound is `1.2754×`, and it is both the H100 and H200 best candidate.
@@ -219,3 +219,11 @@ Tried and rejected:
 - Hypothesis: replacing `mma.sync` with H17's wgmma in the CUDA family-B kernel should roughly double tensor throughput and overlap dequant with MMA, cutting the CUDA expert time at 753 tokens (551 µs) and the hybrid's CUDA half at 3012 (689 µs) by up to ~2x. Design: NVFP4 codes repacked so each k16 step is one NVFP4 block in natural K order (token tile staged with plain 16-byte `cp.async` into the swizzled layout); A double-buffered across k steps with `wgmma.wait_group 1`; R M-blocks of 64 rows per warpgroup; same SiLU / sum-of-squares epilogues.
 - Setting: kernel source drafted in `dev/versions/h18_wgmma_draft_submission.py` (template `gemm_w<MODE, TM, R, STAGES>`, TM ∈ {32, 48, 64, 96}). Still missing before a first run: the natural-K-order packing of codes and scales, `-arch=sm_90a` in the module options, and the launch wrapper. Not compiled or run.
 - Result: none. Paused at the user's request before the first run. `submission.py` was restored to the E04 snapshot (H14 code), which does not contain the draft.
+
+## H19 — Exact E04/current revalidation on the H100
+
+- Date: 2026-10-24 PT
+- Hypothesis: current `submission.py` is byte-identical to `dev/versions/e04_submission.py`, so a fresh full H100 mini-judge should reproduce H14's `1.2865×` within ordinary run-to-run variation and pass all tests. Success means 5/5 tests and scored geomean within 2% of H14 (at least `1.261×`), with the three load-level speedups retaining the same ranking.
+- Setting: `SSH_AUTH_SOCK=/tmp/okc-agent-codex.sock OKC_WS=prefill-codex tools/h100/run.sh python tools/h100/bench.py muse_prefill_layer --tests --scored`; H100 mini-judge, cold-L2 paired timing, current submission (SHA256 equal to E04 before the run).
+- Result: passed 5/5 tests; the update and attention-input errors stayed within every case's bound. H100 geomean **`1.2856×`**, reproducing H14's `1.2865×`. Per shape (ours vs same-run SGLang): turn 1 sliding `869.97` vs `985.74 µs` (`1.132×`), full `1361.74` vs `1469.52` (`1.079×`); turn 4 sliding `2386.62` vs `2984.32` (`1.250×`), full `3952.59` vs `4614.50` (`1.166×`); first turn full ctx 0 `10713.79` vs `16739.47` (`1.562×`), sliding ctx 32K `10602.35` vs `17371.34` (`1.633×`), full ctx 32K `14431.46` vs `20203.58` (`1.399×`), full ctx 64K `18112.77` vs `23804.48` (`1.315×`). Loads: turn 1 `1.114×`, turn 4 `1.220×`, first turn `1.563×`.
+- Analysis: the geomean differs from H14 by only `-0.07%`, well inside noise, and the load ordering and per-shape behavior are unchanged. The current/E04 hybrid candidate is therefore stable on H100 as well as judge-confirmed at H200 `1.2948×`; it remains the score-ready submission. With the candidate frozen, the next development experiment is the standalone natural-K NVFP4 WGMMA correctness/performance gate, not an in-layer integration.
