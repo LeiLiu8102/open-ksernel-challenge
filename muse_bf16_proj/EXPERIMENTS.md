@@ -57,3 +57,63 @@ Each experiment changes one implementation choice. The official H200 `okc check`
   - In-`prepare()` net times still differ from the judge's by up to `~3.5 µs` on large kernels (e.g. `qkv_gate` `16.56` vs judge `12.83–13.09`), although the replay-overhead estimate (`3.49 µs`) matches the judge's method. Treat them as rankings only.
   - Remaining gaps: router still `~3×` its floor; the unpooler slice (`7.0 µs`, 8 MB) is untouched because `REDUCE=1` was only tried on router keys; `pooler` (`20.0–20.6 µs`) trails cuBLAS's full unpooler (`18.7 µs`) for the same 67 MB; `M>=128` non-router GEMMs untouched.
   - Keep. Next: hardcode these plans for a scored run (E05), and tune `REDUCE=1` for every split-K shape, tile-packed weights, and a separate `M=1` key (E06).
+
+## E05 — Hardcode E04's plans (scored submission)
+
+- Date: 2026-10-23 PT
+- Hypothesis: E04's speedup comes from its plan choices, not from tuning noise, so a hardcoded copy of those plans (no tuning in `prepare()`) should reproduce `~1.17×` in a scored run and put this kernel on the leaderboard. `M = 1` gets its own key so it can later be tuned against its own FP32 cuBLAS fallback; for now it carries the bucket-16 plans E04 ran at `M = 1`.
+- Setting: `okc submit` (scored). `TUNE = False`; `PLANS` hardcodes E04's chosen plans for router (all buckets), `qkv_gate`, `pooler` and `o` at `M <= 32`; every other key runs cuBLAS. `prepare()` launches each plan once on zeros so every Triton kernel is compiled before the judge captures graphs. The code also contains the not-yet-used tile-packed pointer variant (`kind "q"`) and the tuner changes for E06; neither is active with `TUNE = False`.
+- Result: pending.
+
+## E06 — Atomic reduction everywhere, tile-packed weights, wider router search, separate `M=1` key
+
+- Date: 2026-10-23 PT
+- Hypothesis: E04 showed the atomic split-K reduction (`REDUCE=1`) is much cheaper than re-reading partials, but only router keys tried it. (1) The unpooler slice (`M<=8`, 8 MB, `7.0 µs` on cuBLAS) and `qkv_gate` (split 4) should gain from `REDUCE=1` with more splits. (2) A tile-packed copy of W (`kind "q"`: each CTA's tiles contiguous in memory, made once in `prepare()`; a lossless repack the rules allow) should raise streaming bandwidth for `o`, `pooler` and the full unpooler. E04's `pooler` (`20.0–20.6 µs`) trails cuBLAS's full unpooler (`18.7 µs`) for the same 67 MB, which points at access pattern rather than byte count. (3) A wider router search (BLOCK_N 32/64/128, BLOCK_K 64–256, 8–64 splits, packed variants) should cut the router below E04's `~6.5 µs`. (4) Tuning `M=1` against its own FP32 cuBLAS fallback removes E03's cross-bucket problem.
+- Setting: check run with `TUNE = True`. 18 keys (router at `M` 1/8/32/128/256; unpooler, `qkv_gate`, `pooler`, `o` at `M` 1/8/16/32), 242 timings over 101 compiles. Each key also times the E05 hardcoded plan (the incumbent) in the same run, so every candidate is compared head-to-head with it and with cuBLAS. A plan replaces cuBLAS only with a 2% margin. Non-router `M >= 128` stays on cuBLAS without tuning. FP64 self-check of every chosen plan as in E04. Run while E05's scored run is still queued.
+- Result: pending.
+
+## E07 — Large-`M` kernel: wide W tiles, both MMA orientations, atomic split-K
+
+- Date: 2026-10-23 PT
+- Hypothesis: `verify 16/32` are the weakest loads (`1.07–1.08×` in E04) because their non-router GEMMs (`M = 128/256`) still run on cuBLAS: e.g. `pooler M=128` `25.1 µs` vs a `14.6 µs` floor, `qkv_gate M=128` paying a `3.1 µs` `splitKreduce`. E04's swap-AB TMA kernel lost 15–35% there, which an L2-traffic count explains. Every CTA re-reads the whole x tile, so x traffic is `(n / BLOCK_N) · M · K · 2` bytes: with `BLOCK_N = 64` and `M = 128` that is twice the weight traffic (128 MB through L2 for `unpooler`). cuBLAS avoids this with a 1×2 cluster that multicasts x. Wide W tiles (`BLOCK_N` 128–256) cut x traffic 2–4×. An unswapped orientation (tokens as the MMA's M, `kind "u"`) gives the standard wgmma tile shape. Atomic split-K (E04's `REDUCE=1`) restores the CTA count. Together they should beat cuBLAS on at least the `M = 128` GEMMs.
+- Setting: check run, `TUNE = True` but only for `M = 128/256` keys (router, unpooler, `qkv_gate`, `pooler`, `o`; 137 timings). Every `M <= 32` key keeps E05's hardcoded plan untouched, so differences from E05 isolate the large-`M` change. Candidates: unswapped TMA tiles `BLOCK_M×BLOCK_N` in {128×128, 128×256, 64×128, 64×256, 256×128} and swapped 256/128-row tiles, `BLOCK_K = 64`, split-K sized to ≈128–160 CTAs and half that, `REDUCE = 1`. The router keys also time E05's incumbent. 2% margin over cuBLAS, FP64 self-check of every plan as before. Official `okc check` protocol as in B00. Compare per-shape against E05 (scored, same small-`M` plans) and E04.
+- Result: pending.
+
+## H100 runs
+
+From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB L2) with a judge-matched environment (`tools/h100/`). The judge's H200 has ~1.43× its bandwidth, so absolute times differ; rankings of configurations should carry over. Entries prefixed `H` are H100 runs; `okc check` stays the source of truth for scored numbers. Timing method in `tools/h100/bench.py` mirrors TASK.md: CUDA-graph replays, a read of a buffer larger than L2 before each replay, replay overhead subtracted (one tiny kernel's graph minus the increment of a second), median of paired ratios against `baseline.py`.
+
+## H01 — Calibrate the H100 mini-judge with E05's plans
+
+- Date: 2026-10-23 PT
+- Hypothesis: if `bench.py` reproduces the judge's per-shape speedups for the same code, H100 runs can replace most `okc check` runs (which currently wait 0.5–2 h in the queue).
+- Setting: `tools/h100/run.sh python tools/h100/bench.py muse_bf16_proj --file .scratch/e05.py --tests --scored` (E05 = hardcoded E04 plans).
+- Result: 9/9 tests pass; geometric-mean speedup `1.1512×` vs the judge's E04 `1.1675×`. Per shape, H100 vs judge (E04): router `M=8` `4.25×` vs `4.15×`, `M=128` `1.72×` vs `1.69×`, `M=256` `1.64×` vs `1.60×`; `o M=1` `1.08×` vs `1.10×`; `qkv_gate M=1` `1.04×` vs `1.12×`; `pooler M=8` `1.03×` vs `1.04×`. Loads: `decode 1` `1.109×` (judge `1.131×`), `verify 1` `1.358×` (`1.425×`), `verify 16/32` `1.087/1.088×` (`1.079/1.067×`). Full run 15 s.
+- Analysis: speedups agree to within a few percent per shape and ~1.5% overall. The largest deviation is `qkv_gate` (H100 understates the gain), plausibly because its split-K tail is a larger share of a longer H100 kernel. Use the H100 for ranking and screening; confirm candidates on the judge before submitting.
+
+## H02 — E06 + E07 candidate sets on the H100 (tuner in `prepare()`)
+
+- Date: 2026-10-23 PT
+- Hypothesis: same as E06 (atomic reduction everywhere, tile-packed weights, wider router search) and E07 (wide tiles and unswapped orientation for `M >= 128`), tested here in minutes instead of waiting for the judge.
+- Setting: `.scratch/tune.py all`, i.e. the submission's own tuner over E06's small-`M` and E07's large-`M` candidates. Caveat found here: the tuner flushes L2 by writing a 512 MB buffer, the judge (and `bench.py`) by reading one. Writing leaves dirty lines, and the tuner's absolute times run ~2 µs above `bench.py`'s. Rankings within one key are still comparable.
+- Result: the tile-packed copy (`kind "q"`) wins wherever weight streaming dominates: unpooler slice `q(64,16,128,split 8,REDUCE 1)` `7.50` vs cuBLAS `8.93` (first plan to beat cuBLAS there, `-16%`); `pooler` `q(32,·,256,1)` `31.62` vs incumbent `33.57` (`-6%`); full unpooler `q(64,16,256,1)` `30.82` vs cuBLAS `32.69` (`-6%`); `o` unchanged (`9.31` vs `9.42`). `qkv_gate`: `REDUCE=1` slightly ahead of `REDUCE=0` (`20.61` vs `20.86`). Router `M<=32`: no candidate beats the incumbent by more than `1%`. Large `M`: every non-router GEMM still loses to cuBLAS by 6–20% in both orientations (e.g. `pooler M=128` best `39.49` vs cuBLAS `33.82`); router `M=128` improves `12.10 → 11.26` with an unswapped `128×64` tile.
+- Analysis: tile-contiguous weights help streaming, as hypothesized (each CTA reads one contiguous region instead of `BLOCK_N` rows 8–16 KB apart). Wide tiles do not rescue the large-`M` GEMMs in Triton, so the x re-read hypothesis (E07) is at best part of the story: Triton's wgmma pipeline itself trails cuBLAS here. Large-`M` non-router shapes stay on cuBLAS for now. Fix the tuner's flush to a read before relying on its absolute numbers.
+
+## H03 — How close to the read-bandwidth floor are we?
+
+- Date: 2026-10-23 PT
+- Hypothesis: after config tuning, the question is how much time is left between our kernels and the time to simply read the same bytes under the judge's timing method (launch, DRAM latency, tail included). That bounds what any kernel without fewer bytes can achieve and tells us where to work.
+- Setting: `.scratch/bw_probe.py`, a Triton streaming-read kernel (int32 loads, `evict_first`, per-program sum), best of 128–2048 programs × 3 tile shapes, timed with `bench.Timer`. Sizes 8.4 / 16.8 / 33.6 / 67.1 MB. (A first version rounded per-program work down and read only ~half the bytes; discarded.)
+- Result: floors `3.46 µs` (8.4 MB), `6.02` (16.8 MB), `11.17` (33.6 MB), `21.50` (67.1 MB), i.e. 2.4–3.1 TB/s effective including fixed costs. The best configs use many programs (2048 at ≤34 MB). Gap from E05 (H01) to the floor at the same bytes: router `+2.4–3.0 µs`; unpooler slice `+3.3`; `qkv_gate` (37.7 MB, floor ≈ `12.4`) `+2.8–4.3`; `pooler` `+2.8–3.4`; full unpooler `+0.9–1.4`; `o` `+0.2–0.4`.
+- Analysis:
+  - Two levers remain. (1) Reaching the floor on router, unpooler slice, `qkv_gate` and `pooler` would cut ~12 µs from a ~60 µs `decode 1` step on the H100 (~+20% on the four small-`M` loads).
+  - (2) Beyond the floor, only reading fewer bytes helps. A back-of-envelope with ~3 µs fixed cost per kernel and ~92% of peak bandwidth on the H200 bounds an uncompressed solution near `1.28–1.30×` overall. The board has 20+ entries above `1.35×` (leader `1.50×`), so the leaders very likely read fewer bytes: lossless weight compression, which the rules allow. BF16 weights drawn from N(0, 1/k) have ~2.6 bits of exponent entropy, so a 12-bit code (sign, 4-bit exponent offset, 7-bit mantissa, rare exceptions patched) saves 25% of the bytes.
+  - Plan: first a kernel that reaches the read floor, then compression on top of it.
+
+## H04 — Is the router gap a configuration problem or a structural one?
+
+- Date: 2026-10-23 PT
+- Hypothesis: if the router's `~2.7 µs` gap to the floor (H03) were a tuning problem, a broad random search over the existing kernel's parameters (kind, `BLOCK_N` 16–128, `BLOCK_K` 64–512, 1–64 splits, 2–8 warps, 2–8 stages) would find configurations near `3.5 µs`. If the best stays near the incumbent, the limit is the kernel's structure.
+- Setting: `.scratch/sweep.py router 8 120`: 120 random valid plans plus the incumbent, each checked against the reference, then timed with `bench.Timer` (16 paired reps against cuBLAS).
+- Result: 120/120 correct. Best `6.19 µs` (`t,64,16,128,32 splits,4 warps,4 stages,REDUCE 1`) vs incumbent `6.37 µs`, cuBLAS `15.90 µs`. The top 8 are all TMA, within `6.2–6.9 µs`.
+- Analysis: configuration is exhausted (`-3%` at best); the remaining `~2.7 µs` is structural. Rough decomposition: launch `~1 µs` + reading 8 MB with all of it in flight `~2.5 µs` + a serial split-K tail `~2 µs` (atomic adds → fence → counter atomic → last CTA reloads the tile → stores and re-zeroes). In Triton, W must pass through shared memory before the tensor cores, and the tail cannot be restructured. Decision: write a CUDA kernel (compiled in-process with CuPy's NVRTC, which the judge has) in the style of Marlin. W is repacked in `prepare()` into the `mma.m16n8k16` A-fragment register layout, so each lane loads its fragment with one coalesced 128-bit global load straight into registers (no shared memory, many loads in flight); x is staged in shared memory. This is also the natural base for compressed weights (byte-level decode needs PRMT/LOP3-style instructions that Triton does not expose). First test (H05): the simplest configuration on `pooler`/`o`, measured against the H03 floor.
