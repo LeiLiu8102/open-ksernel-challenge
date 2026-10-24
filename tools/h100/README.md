@@ -1,0 +1,19 @@
+# Rented H100 (Nebius): a local stand-in for the judge
+
+One H100 80GB HBM3 (SXM, 132 SMs, 3.35 TB/s, 50 MB L2), shared by everyone working in this repo. Reach it with `ssh lei1liu@89.169.112.153`. Its venv `~/okc-venv` matches the judge: torch 2.14.1+cu130, triton 3.8.0, SGLang at the baselines' commit `a55ab7d` (installed without its Rust extensions), sglang-kernel 0.4.9, flashinfer 0.7.0.post1, deep_gemm, cutlass DSL 4.8.0. So every `baseline.py` runs here.
+
+```bash
+tools/h100/run.sh python tools/h100/bench.py <problem_dir> --tests --scored      # mini-judge
+tools/h100/run.sh python tools/h100/bench.py <problem_dir> --file .scratch/x.py --case 'm=8,layer=router'
+tools/h100/run.sh python <any script in the repo>                                # ad-hoc work
+```
+
+`run.sh` rsyncs the repo (without `.git`/`profiles`) to `~/okc` and runs the command there from the repo root, in the venv.
+
+`bench.py` checks each case with the problem's `check_implementation`, then times CUDA-graph replays of the submission and `baseline.py` like the judge: cold L2 before every replay, the replay overhead subtracted, the speedup as the median of paired ratios with alternating order. `--scored` reads TASK.md's table and prints per-load and geometric-mean speedups; `--tests` runs TASK.md's correctness tests. For problems with judge-side steps (`case_fields` is applied; `weights_fields`, e.g. the layer problems' router-seed search, is not), extend it carefully: others use it.
+
+Rules for sharing the GPU:
+- Every timed run must hold `/tmp/okc_gpu.lock`. `bench.py` takes it itself; wrap your own timing scripts: `flock /tmp/okc_gpu.lock python my_probe.py`. Keep each locked run short (minutes, not tens of minutes) so others are not starved.
+- Don't leave processes running on the GPU; free large allocations.
+
+Calibration: muse_bf16_proj E05's plans measured 1.151× here vs 1.1675× on the judge's H200, with per-shape speedups close (router m=8: 4.25× here, 4.15× judge). Rankings of configurations carry over; absolute numbers do not (H200 has 1.43× the bandwidth and a larger L2). Confirm wins with `okc check` before submitting.
