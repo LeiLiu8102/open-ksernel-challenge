@@ -154,11 +154,7 @@ __device__ __forceinline__ void apply_one(float (*acc)[4], int p, u32 v, const b
     const int owner = pos >> 3, el = pos & 7;
     const int row = (owner >> 2) + 8 * ((el >> 1) & 1);
     if ((row & 7) != g) return;
-#if XPERM
-    const int k = (kb >> 1) * 32 + 8 * (owner & 3) + 4 * (kb & 1) + 2 * (el >> 2) + (el & 1);
-#else
-    const int k = kb * 16 + 2 * (owner & 3) + (el & 1) + 8 * (el >> 2);
-#endif
+    const int k = (kb >> 1) * 32 + 8 * (owner & 3) + 4 * (kb & 1) + 2 * (el >> 2) + (el & 1);   // permuted k
     const float wt = bf2f(v & 0xFFFFu), wd = bf2f(v >> 16);
     const int half = row >> 3;
 #pragma unroll
@@ -210,7 +206,10 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
          const bf16_t* __restrict__ x, void* __restrict__ out, float* __restrict__ ws, int* __restrict__ cnt,
          int m, int n, int K, int k_per_cta)
 {
-    extern __shared__ __align__(16) float red[];   // XSMEM: x tile [NTOK][k_per_cta + 8] bf16 first; then [KW][R*16][NTOK]
+    // Warp (r, kw) owns RW consecutive row blocks of 16 rows and the kw-th K slice of this CTA's K range.
+    // k is permuted per 32-k super-block (pack_frag), so each lane's x for a pair of k-blocks is one
+    // 16-byte load, reused for all RW row blocks.
+    extern __shared__ __align__(16) float red[];   // [KW][R*RW*16][NTOK]
     __shared__ int is_last;
     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
     const int r = warp % R, kw = warp / R;
@@ -220,53 +219,57 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
     const int nkb = kpw / 16;
     const int kstart = blockIdx.y * k_per_cta + kw * kpw;
     const long KB = K / 16;
-    const long rb = (long)blockIdx.x * R + r;
-    const long f0 = (rb * KB + kstart / 16) * 32 + lane;   // this lane's first fragment slot
+    const long rb0 = ((long)blockIdx.x * R + r) * RW;
+    long f0[RW];
+#pragma unroll
+    for (int rr = 0; rr < RW; ++rr) f0[rr] = ((rb0 + rr) * KB + kstart / 16) * 32 + lane;
     Stream hi;
     hi.a = wa; hi.b = wb; hi.base4 = (u32)base * 0x01010101u;
 #if HILO
     Stream lo;
     lo.a = la; lo.b = lb; lo.base4 = (u32)base_lo * 0x01010101u;
 #endif
-    const bf16_t* xp[NT];
     bool tv[NT];
-#pragma unroll
-    for (int j = 0; j < NT; ++j) {
-        const int tok = j * 8 + g;
-        tv[j] = tok < m;
-        xp[j] = x + (long)(tv[j] ? tok : 0) * K + kstart + 2 * t;
-    }
-    float acc[NT][4];
-#pragma unroll
-    for (int j = 0; j < NT; ++j) acc[j][0] = acc[j][1] = acc[j][2] = acc[j][3] = 0.f;
-
-#if COMP
-    const Escapes esc_hi = esc_prefetch(esc_off, esc_kp, esc_val, rb * KB + kstart / 16, nkb, lane);
-#if HILO
-    const Escapes esc_lo = esc_prefetch(esc_off_lo, esc_kp_lo, esc_val_lo, rb * KB + kstart / 16, nkb, lane);
-#endif
-#endif
-#if XPERM
-    // k permuted per 32-k super-block (see pack_frag): each lane's x for two k-blocks is 16 contiguous
-    // bytes, so one 128-bit load per n8 tile per slot; a slot holds a pair of k-blocks.
-    Frag buf[U][2];
-#if HILO
-    Frag bufl[U][2];
-#endif
-    uint4 xb[U][NT];
     const bf16_t* xq[NT];
 #pragma unroll
-    for (int j = 0; j < NT; ++j) xq[j] = x + (long)(tv[j] ? j * 8 + g : 0) * K + kstart + 8 * t;
+    for (int j = 0; j < NT; ++j) {
+        tv[j] = j * 8 + g < m;
+        xq[j] = x + (long)(tv[j] ? j * 8 + g : 0) * K + kstart + 8 * t;
+    }
+    float acc[RW][NT][4];
+#pragma unroll
+    for (int rr = 0; rr < RW; ++rr)
+#pragma unroll
+        for (int j = 0; j < NT; ++j) acc[rr][j][0] = acc[rr][j][1] = acc[rr][j][2] = acc[rr][j][3] = 0.f;
+#if COMP
+    Escapes esc_hi[RW];
+#pragma unroll
+    for (int rr = 0; rr < RW; ++rr) esc_hi[rr] = esc_prefetch(esc_off, esc_kp, esc_val, (rb0 + rr) * KB + kstart / 16, nkb, lane);
+#if HILO
+    Escapes esc_lo[RW];
+#pragma unroll
+    for (int rr = 0; rr < RW; ++rr) esc_lo[rr] = esc_prefetch(esc_off_lo, esc_kp_lo, esc_val_lo, (rb0 + rr) * KB + kstart / 16, nkb, lane);
+#endif
+#endif
+
+    // Rolling prefetch over pairs of k-blocks: slot u is reloaded right after it is consumed.
+    Frag buf[U][RW][2];
+#if HILO
+    Frag bufl[U][RW][2];
+#endif
+    uint4 xb[U][NT];
     const int npair = nkb / 2;
 #pragma unroll
     for (int u = 0; u < U; ++u) {
 #pragma unroll
-        for (int h = 0; h < 2; ++h) {
-            buf[u][h] = frag_load(hi, f0 + (2 * u + h) * 32);
+        for (int rr = 0; rr < RW; ++rr)
+#pragma unroll
+            for (int h = 0; h < 2; ++h) {
+                buf[u][rr][h] = frag_load(hi, f0[rr] + (2 * u + h) * 32);
 #if HILO
-            bufl[u][h] = frag_load(lo, f0 + (2 * u + h) * 32);
+                bufl[u][rr][h] = frag_load(lo, f0[rr] + (2 * u + h) * 32);
 #endif
-        }
+            }
 #pragma unroll
         for (int j = 0; j < NT; ++j) {
             if (tv[j]) xb[u][j] = ldg_x128(xq[j] + 32 * u);
@@ -276,180 +279,73 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
     for (int i = 0; i < npair; i += U) {
 #pragma unroll
         for (int u = 0; u < U; ++u) {
-            const uint4 a0 = frag_decode(buf[u][0], hi.base4);
-            const uint4 a1 = frag_decode(buf[u][1], hi.base4);
-#if HILO
-            const uint4 al0 = frag_decode(bufl[u][0], lo.base4);
-            const uint4 al1 = frag_decode(bufl[u][1], lo.base4);
-#endif
             uint4 q[NT];
 #pragma unroll
             for (int j = 0; j < NT; ++j) q[j] = xb[u][j];
+            uint4 a[RW][2];
+#if HILO
+            uint4 al[RW][2];
+#endif
+#pragma unroll
+            for (int rr = 0; rr < RW; ++rr)
+#pragma unroll
+                for (int h = 0; h < 2; ++h) {
+                    a[rr][h] = frag_decode(buf[u][rr][h], hi.base4);
+#if HILO
+                    al[rr][h] = frag_decode(bufl[u][rr][h], lo.base4);
+#endif
+                }
             const int nx = i + U + u;
             if (nx < npair) {
 #pragma unroll
-                for (int h = 0; h < 2; ++h) {
-                    buf[u][h] = frag_load(hi, f0 + (long)(2 * nx + h) * 32);
+                for (int rr = 0; rr < RW; ++rr)
+#pragma unroll
+                    for (int h = 0; h < 2; ++h) {
+                        buf[u][rr][h] = frag_load(hi, f0[rr] + (long)(2 * nx + h) * 32);
 #if HILO
-                    bufl[u][h] = frag_load(lo, f0 + (long)(2 * nx + h) * 32);
+                        bufl[u][rr][h] = frag_load(lo, f0[rr] + (long)(2 * nx + h) * 32);
 #endif
-                }
+                    }
 #pragma unroll
                 for (int j = 0; j < NT; ++j)
                     if (tv[j]) xb[u][j] = ldg_x128(xq[j] + 32 * nx);
             }
 #pragma unroll
-            for (int j = 0; j < NT; ++j) {
-                mma16816(acc[j], a0, q[j].x, q[j].y);
-                mma16816(acc[j], a1, q[j].z, q[j].w);
-#if HILO
-                mma16816(acc[j], al0, q[j].x, q[j].y);
-                mma16816(acc[j], al1, q[j].z, q[j].w);
-#endif
-            }
-        }
-    }
-#elif XSMEM
-    // Stage this CTA's x slice in shared memory (tokens >= m as zeros), rows padded by 16 bytes so the
-    // 8 rows an ldmatrix reads fall in distinct banks; W fragments are already being fetched meanwhile.
-    Frag buf[U];
-#if HILO
-    Frag bufl[U];
-#endif
-#pragma unroll
-    for (int u = 0; u < U; ++u) {
-        buf[u] = frag_load(hi, f0 + u * 32);
-#if HILO
-        bufl[u] = frag_load(lo, f0 + u * 32);
-#endif
-    }
-    bf16_t* xs = (bf16_t*)red;
-    const int xstride = k_per_cta + 8;
-    {
-        // cp.async: every 16-byte chunk is issued at once (no register round trip, no serial chain)
-        const int vec = k_per_cta / 8;
-        const long kc0 = (long)blockIdx.y * k_per_cta;
-        const u32 xs_addr = smem_addr(xs);
-        for (int i = threadIdx.x; i < NTOK * vec; i += blockDim.x) {
-            const int tok = i / vec, v = i % vec;
-            const bool valid = tok < m;
-            cp_async16(xs_addr + 2 * (tok * xstride + v * 8), x + (long)(valid ? tok : 0) * K + kc0 + v * 8, valid);
-        }
-        cp_async_wait_all();
-    }
-    __syncthreads();
-    // ldmatrix row addresses: lanes 0-7 rows (tokens) of k 0-7, lanes 8-15 the same rows at k 8-15;
-    // for .x4, lanes 16-31 repeat that for the next 8 tokens.
-    const int lrow = (lane & 7) + ((lane >> 4) << 3);
-    const int lcol = ((lane >> 3) & 1) * 8;
-    const u32 xbase = smem_addr(xs) + 2 * (lrow * xstride + kw * kpw + lcol);
-    for (int i = 0; i < nkb; i += U) {
-#pragma unroll
-        for (int u = 0; u < U; ++u) {
-            const uint4 a = frag_decode(buf[u], hi.base4);
-#if HILO
-            const uint4 al = frag_decode(bufl[u], lo.base4);
-#endif
-            const int nx = i + U + u;
-            if (nx < nkb) {
-                buf[u] = frag_load(hi, f0 + (long)nx * 32);
-#if HILO
-                bufl[u] = frag_load(lo, f0 + (long)nx * 32);
-#endif
-            }
-            const u32 kaddr = xbase + 2 * 16 * (i + u);
-#pragma unroll
-            for (int j = 0; j < NT; j += 2) {
-                u32 b0, b1, b2, b3;
-                if (j + 1 < NT) {
-                    ldsm_x4(kaddr + 2 * (j * 8) * xstride, b0, b1, b2, b3);
-                } else {
-                    ldsm_x2(kaddr + 2 * (j * 8) * xstride, b0, b1);
-                    b2 = b3 = 0u;
-                }
-                mma16816(acc[j], a, b0, b1);
-#if HILO
-                mma16816(acc[j], al, b0, b1);
-#endif
-                if (j + 1 < NT) {
-                    mma16816(acc[j + 1], a, b2, b3);
-#if HILO
-                    mma16816(acc[j + 1], al, b2, b3);
-#endif
-                }
-            }
-        }
-    }
-    __syncthreads();  // x tile no longer needed; smem is reused for the reduction
-#else
-    // Rolling prefetch: slot u is reloaded with fragment i+U+u right after it is consumed.
-    Frag buf[U];
-#if HILO
-    Frag bufl[U];
-#endif
-    u32 xb[U][NT][2];
-#pragma unroll
-    for (int u = 0; u < U; ++u) {
-        buf[u] = frag_load(hi, f0 + u * 32);
-#if HILO
-        bufl[u] = frag_load(lo, f0 + u * 32);
-#endif
-#pragma unroll
-        for (int j = 0; j < NT; ++j) {
-            xb[u][j][0] = tv[j] ? ldg_x(xp[j] + u * 16) : 0u;
-            xb[u][j][1] = tv[j] ? ldg_x(xp[j] + u * 16 + 8) : 0u;
-        }
-    }
-    for (int i = 0; i < nkb; i += U) {
-#pragma unroll
-        for (int u = 0; u < U; ++u) {
-            const uint4 a = frag_decode(buf[u], hi.base4);
-#if HILO
-            const uint4 al = frag_decode(bufl[u], lo.base4);
-#endif
-            u32 b[NT][2];
-#pragma unroll
-            for (int j = 0; j < NT; ++j) { b[j][0] = xb[u][j][0]; b[j][1] = xb[u][j][1]; }
-            const int nx = i + U + u;
-            if (nx < nkb) {
-                buf[u] = frag_load(hi, f0 + (long)nx * 32);
-#if HILO
-                bufl[u] = frag_load(lo, f0 + (long)nx * 32);
-#endif
+            for (int rr = 0; rr < RW; ++rr)
 #pragma unroll
                 for (int j = 0; j < NT; ++j) {
-                    xb[u][j][0] = tv[j] ? ldg_x(xp[j] + nx * 16) : 0u;
-                    xb[u][j][1] = tv[j] ? ldg_x(xp[j] + nx * 16 + 8) : 0u;
-                }
-            }
-#pragma unroll
-            for (int j = 0; j < NT; ++j) {
-                mma16816(acc[j], a, b[j][0], b[j][1]);
+                    mma16816(acc[rr][j], a[rr][0], q[j].x, q[j].y);
+                    mma16816(acc[rr][j], a[rr][1], q[j].z, q[j].w);
 #if HILO
-                mma16816(acc[j], al, b[j][0], b[j][1]);
+                    mma16816(acc[rr][j], al[rr][0], q[j].x, q[j].y);
+                    mma16816(acc[rr][j], al[rr][1], q[j].z, q[j].w);
 #endif
-            }
+                }
         }
     }
-#endif
 #if COMP
-    esc_apply(acc, esc_hi, esc_kp, esc_val, x, K, m, g, t);
+#pragma unroll
+    for (int rr = 0; rr < RW; ++rr) {
+        esc_apply(acc[rr], esc_hi[rr], esc_kp, esc_val, x, K, m, g, t);
 #if HILO
-    esc_apply(acc, esc_lo, esc_kp_lo, esc_val_lo, x, K, m, g, t);
+        esc_apply(acc[rr], esc_lo[rr], esc_kp_lo, esc_val_lo, x, K, m, g, t);
 #endif
+    }
 #endif
 
-    // C fragment: acc[j][0..1] row g, tokens j*8+2t(+1); acc[j][2..3] row g+8.
-    const int rows = R * 16;
+    // C fragment: acc[rr][j][0..1] row g, tokens j*8+2t(+1); [2..3] row g+8.
+    const int rows = R * RW * 16;
     const int total = rows * NTOK;
 #pragma unroll
-    for (int j = 0; j < NT; ++j) {
-        float* p = red + (kw * rows + r * 16 + g) * NTOK + j * 8 + 2 * t;
-        p[0] = acc[j][0];
-        p[1] = acc[j][1];
-        p[8 * NTOK] = acc[j][2];
-        p[8 * NTOK + 1] = acc[j][3];
-    }
+    for (int rr = 0; rr < RW; ++rr)
+#pragma unroll
+        for (int j = 0; j < NT; ++j) {
+            float* p = red + (kw * rows + (r * RW + rr) * 16 + g) * NTOK + j * 8 + 2 * t;
+            p[0] = acc[rr][j][0];
+            p[1] = acc[rr][j][1];
+            p[8 * NTOK] = acc[rr][j][2];
+            p[8 * NTOK + 1] = acc[rr][j][3];
+        }
     __syncthreads();
     const long n0 = (long)blockIdx.x * rows;
 #if CLUSTER
@@ -505,17 +401,16 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
 _modules = {}
 
 
-def kernel(ntok, R, KW, U, hilo, out_f32, comp, cluster, xsmem=0, xperm=0):
-    key = (ntok, R, KW, U, hilo, out_f32, comp, cluster, xsmem, xperm)
+def kernel(ntok, R, RW, KW, U, hilo, out_f32, comp, cluster):
+    key = (ntok, R, RW, KW, U, hilo, out_f32, comp, cluster)
     if key not in _modules:
-        opts = ("--std=c++17", "-arch=sm_90", f"-DNTOK={ntok}", f"-DR={R}", f"-DKW={KW}", f"-DU={U}",
-                f"-DHILO={int(hilo)}", f"-DOUTF32={int(out_f32)}", f"-DCOMP={int(comp)}", f"-DCLUSTER={cluster}",
-                f"-DXSMEM={int(xsmem)}", f"-DXPERM={int(xperm)}")
+        opts = ("--std=c++17", "-arch=sm_90", f"-DNTOK={ntok}", f"-DR={R}", f"-DRW={RW}", f"-DKW={KW}", f"-DU={U}",
+                f"-DHILO={int(hilo)}", f"-DOUTF32={int(out_f32)}", f"-DCOMP={int(comp)}", f"-DCLUSTER={cluster}")
         _modules[key] = cp.RawModule(code=SRC, options=opts).get_function("gemv_mma")
     return _modules[key]
 
 
-def pack_frag(w, kperm=False):
+def pack_frag(w, kperm=True):
     """[n, K] bf16 -> [n/16, K/16, 256]: per 16x16 block, 32 lanes x 8 elements in mma.m16n8k16 A order.
     kperm: within each 32-k super-block, logical column c of k-block h is physical k
     8*t + 4*h + 2*(c >> 3) + (c & 1) (t = (c % 8) // 2), so a lane's x for two k-blocks is contiguous."""
@@ -539,7 +434,7 @@ def pack_frag(w, kperm=False):
 class Packed:
     """A weight stream ready for the kernel: uncompressed fragments, or the 12-bit planes + escapes."""
 
-    def __init__(self, w, comp, kperm=False):
+    def __init__(self, w, comp, kperm=True):
         frag = pack_frag(w, kperm)                            # [nrb, KB, 256] bf16
         self.comp = comp
         self.kperm = kperm
@@ -582,23 +477,22 @@ class Packed:
         assert bool(((dec == bits) | ~inwin).all()), "12-bit decode mismatch"
 
 
-def launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False, xsmem=False):
-    """cfg = (ntok, R, KW, U, S). x [m, K] bf16; hi/lo: Packed; out [m, n] (bf16, or f32 with lo)."""
-    ntok, R, KW, U, S = cfg
+def launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False):
+    """cfg = (ntok, R, RW, KW, U, S): R x RW row blocks and KW K-slices per CTA, U k-block pairs in flight
+    per warp, S split-K CTAs. x [m, K] bf16; hi/lo: Packed (k-permuted); out [m, n] (bf16, or f32 with lo)."""
+    ntok, R, RW, KW, U, S = cfg
     m, K = x.shape
     n = out.shape[1]
     hilo = lo is not None
-    fn = kernel(ntok, R, KW, U, hilo, out.dtype == torch.float32, hi.comp, S if cluster and S > 1 else 0, int(xsmem),
-                int(hi.kperm))
-    smem = KW * R * 16 * ntok * 4
-    if xsmem:
-        smem = max(smem, ntok * (K // S + 8) * 2)
+    assert hi.kperm, "the kernel reads k-permuted fragments"
+    fn = kernel(ntok, R, RW, KW, U, hilo, out.dtype == torch.float32, hi.comp, S if cluster and S > 1 else 0)
+    smem = KW * R * RW * 16 * ntok * 4
     if smem > 48 * 1024:
         fn.max_dynamic_shared_size_bytes = smem
     stream = cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream)
     p = lambda t: np.uint64(t.data_ptr()) if t is not None else np.uint64(0)
     src = lo if hilo else hi
-    fn((n // 16 // R, S), (32 * R * KW,),
+    fn((n // 16 // (R * RW), S), (32 * R * KW,),
        (p(hi.a), p(hi.b), np.int32(hi.base), p(hi.esc_off), p(hi.esc_kp), p(hi.esc_val),
         p(src.a), p(src.b), np.int32(src.base), p(src.esc_off), p(src.esc_kp), p(src.esc_val),
         p(x), p(out), p(ws), p(cnt), np.int32(m), np.int32(n), np.int32(K), np.int32(K // S)),
@@ -606,15 +500,12 @@ def launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False, xsmem=False):
     return out
 
 
-def valid(cfg, m, n, K, xsmem=False, kperm=False):
-    ntok, R, KW, U, S = cfg
-    if xsmem and ntok * (K // S + 8) * 2 > 200 * 1024:
-        return False
-    if m > ntok or (n // 16) % R or K % S:
+def valid(cfg, m, n, K):
+    ntok, R, RW, KW, U, S = cfg
+    if m > ntok or (n // 16) % (R * RW) or K % S:
         return False
     kpc = K // S
-    if kpc % (KW * 16):
+    if kpc % (KW * 32):
         return False
     nkb = kpc // KW // 16
-    step = 2 * U if kperm else U
-    return nkb >= step and nkb % step == 0
+    return nkb >= 2 * U and nkb % (2 * U) == 0

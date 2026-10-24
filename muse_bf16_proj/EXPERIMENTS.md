@@ -247,3 +247,19 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
   - Confirmed in direction: permuting k cuts the x cost sharply at every `M` (`M=16` `pooler` `-18%` vs flat, `M=32` `-41%`). It even makes `M=8` `~10%` faster than H09's best, so x loads cost something there too.
   - At `M=8` the compressed kernel now leads clearly (`pooler`/`qkv_gate` `~-18%`); at `M=16` it ties or wins narrowly; at `M=32` x is still the bottleneck. A warp request still touches 8 cache lines (one per token) and `M=32` needs 4 of them per k-block pair.
   - Next lever (H13): each warp handles RW row blocks and reuses each x load for all of them, cutting x requests per weight byte by RW, at the cost of RW× the W ring and accumulators.
+
+## H13 — RW row blocks per warp: reuse each x load across row blocks
+
+- Date: 2026-10-23 PT
+- Hypothesis: after H12, x loads still bound `M=32` (one 8-line request per n8 tile per k-block pair). A warp that owns RW row blocks and feeds each x fragment to all RW W fragments cuts x requests per weight byte by RW. With RW=2–4, `M=32` should move toward `M=8`'s timing and `M=16` should become a clear win. Costs: RW× the W prefetch ring and accumulators (registers), fewer CTAs per weight.
+- Setting: `dev/mma_gemv.py` simplified to the k-permuted path only (H10/H11's alternatives removed as dominated), with a compile-time RW; configs `(NTOK, R, RW, KW, U, S)` chosen to keep 64–256 CTAs. `dev/run_h13.py`: RW = 1/2/4 at `M = 8/16/32` on `pooler`, `qkv_gate`, unpooler (slice at `M=8`, full above), `o`, and the router (raw and compressed), vs the E08 plan.
+- Result: all correct. Best paired µs per shape and RW (compressed unless noted | E08 plan or cuBLAS):
+  - `M=8`: `pooler` RW1 `19.10`, RW2 `19.94`, RW4 `22.40` `| 22.99`; `qkv_gate` RW1 `13.38`, RW2 `13.98` `| 15.52`; unpooler slice RW1 `5.30` `| 5.82`, RW2/4 `6.3–7.4`; `o` RW1 `6.50` `| 6.48`, RW2+ `7.1–11.6`; router raw RW1 `5.60` / compressed `6.32` `| 6.05`.
+  - `M=16`: `pooler` RW1 `23.17`, RW2 `21.82` `| 23.07` (`-5%`); `qkv_gate` RW2 S4 `14.98` `| 15.55` (`-4%`); full unpooler R2 RW1 `21.18` `| 23.12` (`-8%`); `o` best `7.36` `| 6.51`; router raw RW1 `5.50` `| 6.18` (`-11%`), compressed `8.2+`.
+  - `M=32`: `pooler` RW2 S2 cluster `26.99` `| 24.43`; `qkv_gate` `24.4` `| 16.0`; full unpooler `29.31` `| 23.30`; `o` `10.29` `| 6.59`; router raw `6.83` `| 6.46`. All behind.
+  - RW=4 is worse almost everywhere (up to `92.5 µs`: register spills).
+- Analysis:
+  - RW=2 helps where x was the limit (`pooler` `M=16/32` `-6% / -23%` vs RW1) and turns `M=16` `pooler`/`qkv_gate` into small wins. It does not rescue `M=32`, still `+10–50%` behind; RW=4 spills.
+  - Side result: the k-permuted kernel with uncompressed router weights beats the Triton router at `M=8/16` (`-7% / -11%`). The router's x loads were the cost: one 16-byte load per pair now serves both hi and lo streams.
+  - Net state of the CUDA path: clear wins at `M <= 8` (`pooler`/`qkv_gate` `-17–14%`, unpooler slice `-9%`, router raw `-7%`), modest wins at `M=16` (`pooler`, `qkv_gate`, full unpooler `-4–8%`, router raw `-11%`), losses at `M=32` and on `o`.
+  - Stopped here for a review at the user's request.
