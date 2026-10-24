@@ -12,7 +12,7 @@
 # command that runs on the GPU and doesn't lock by itself.
 # The node is preemptible: write result files under h100_out/ (repo-relative); they are copied back
 # to h100_out/$OKC_WS/ here after every command (git-ignored). Record results in EXPERIMENTS.md.
-host="${OKC_H100:-lei1liu@89.169.112.153}"
+host="${OKC_H100:-lei1liu@89.169.109.237}"
 ws="${OKC_WS:-main}"
 repo="$(cd "$(dirname "$0")/../.." && pwd)"
 lock=""

@@ -6,7 +6,7 @@ Our entries for the [Open Kernel Challenge](https://openkernelchallenge.dev): fi
 
 1. `git clone https://github.com/LeiLiu8102/open-ksernel-challenge.git && cd open-ksernel-challenge` (private repo; `okc-optimization` is the default and only working branch — `main` is just the pristine `okc init` scaffold, kept for reference, not used).
 2. Install `okc` (https://openkernelchallenge.dev/#get-started) and run `okc login` yourself: accepting the rules is a person's step, an agent cannot do it. Team `LeiLiu8102`. The CLI lands in `~/.okc/bin/okc`.
-3. H100 access: `ssh lei1liu@89.169.112.153` (rented from Nebius, preemptible). Add this machine's SSH key to it. If the node is gone, provision a new one and run `ssh <host> 'sh -s' < tools/h100/setup.sh`, then `export OKC_H100=user@host`.
+3. H100 access: `ssh lei1liu@89.169.109.237` (rented from Nebius, preemptible). Add this machine's SSH key to it. If the node is gone, provision a new one and run `ssh <host> 'sh -s' < tools/h100/setup.sh`, then `export OKC_H100=user@host`.
 4. Optional, for GPU-free logic checks: Docker Desktop running, then `docker build -t okc-interp tools/interp`.
 5. Run `python3 tools/okc_archive.py` to pull judge results that finished since the last commit, and fill pending entries in each problem's `EXPERIMENTS.md`.
 6. Read the problem's `TASK.md` (the spec, from `okc init`), its `EXPERIMENTS.md` (every experiment so far) and `LEARNINGS.md` (cross-problem findings) before planning.
