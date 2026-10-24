@@ -4,7 +4,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 ## Backlog (next steps; keep current)
 
-State at the 2026-10-24 pause: board `1.1671×` (E05), judge best check `1.2024×` (E06), E08/E09 scored runs queued, `submission.py` = E09 (H100 `1.2209×`). Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+State after the 2026-10-24 archive: board and judge best `1.2271×` (E09); E08/E09 both passed, and `submission.py` = E09 (H100 `1.2209×`, H200 `1.2271×`). Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
 
 Open:
 - **B1 (P1): hardcode the H12/H13 CUDA winners for m ≤ 16.** `submission.py` embeds the H09 kernel (no k-permutation, NTOK=8 only). Replace it with `dev/mma_gemv.py` (k-permuted fragments, RW rows per warp) and extend "c" plans to the 9–16 bucket.
@@ -12,7 +12,7 @@ Open:
   - `M=16`: `pooler` RW2 `21.82` vs `23.07`, `qkv_gate` RW2 S4 cluster `14.98` vs `15.55`, full unpooler R2 RW1 `21.18` vs cuBLAS `23.12` (H13).
   - Router with uncompressed k-permuted weights (`R1 RW1 KW8 U2 S8` cluster): `5.60` vs `6.05` at `M=8`, `5.50` vs `6.18` at `M=16` (H13).
   - Re-sweep configs around these with `dev/sweep.py`-style runs before hardcoding. Expected `+2–4%` on the judge.
-  - Check E09's judge result first: if the H200 gains less than the H100 from compression (decode is instruction work, and the H200 has 1.43× the bytes per cycle), re-rank.
+  - E09 settled the transfer question: relative to E08, the full score gained `+3.3%` on the H100 (`1.182× → 1.2209×`) and `+2.5%` on the H200 (`1.1967× → 1.2271×`). Compression transfers, slightly attenuated. The H200 profile says to re-rank per shape: the flat compressed path clearly wins `pooler`/unpooler at `M <= 8` and `qkv_gate M=1`, but `qkv_gate M=8` and `o M=1` did not beat E08 there. Re-sweep the H12/H13 k-permuted configs before hardcoding rather than enabling every H100 winner blindly.
 - **B2 (P2): `M = 32` (decode 32 load).** All CUDA variants lose at `M=32` (best `pooler` `26.99` vs `24.43 µs`, H13); the bottleneck is x loads.
   - Design (H10 analysis): all warps of a CTA advance over K in lockstep (KW = 1, R row blocks per CTA). x streams in K-chunks through a multi-stage `cp.async` ring in padded shared memory, shared by the R warps, read with conflict-free `LDS.128` (k-permuted layout) or `ldmatrix`. W stays a register ring with in-register 12-bit decode.
   - Expected: `pooler` `~21`, `qkv_gate` `~13.5`, full unpooler `~20 µs`, i.e. `~+10%` on decode 32.
@@ -216,7 +216,8 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
 - Date: 2026-10-23 PT
 - Hypothesis: E06's check (`1.2024×`, interval above E05) came from its plan choices, which hardcoded should reproduce in a scored run, as E05 reproduced E04.
 - Setting: `okc submit`, scored job `bdebee8305da4302` (queued at the 2026-10-24 pause); exact code `dev/versions/e08.py`. `TUNE = False`; `PLANS` = E06's printed plan table (router all buckets, unpooler slice, `qkv_gate`, `pooler`, `o` at `M<=32`); everything else cuBLAS. Pre-check on the H100: `bench.py --tests --scored` passes 9/9 and all 30 shapes, `1.182×` there (E05: `1.151×` on the H100), consistent with E06's `+3%` on the judge.
-- Result: pending.
+- Result: scored job `bdebee8305da4302` passed 9/9 correctness tests. Overall speedup `1.1967219726×` (95% interval `1.1787711431–1.2146728022×`); normalized score `4036.6937 µs`. Loads (speedup vs same-run SGLang): `decode 1` `1.203×`, `decode 16` `1.208×`, `decode 32` `1.191×`, `verify 1` `1.482×`, `verify 16` `1.080×`, `verify 32` `1.060×`. The profile confirms the intended hardcoded Triton/TMA plans at `M <= 32`, the retuned router at `M = 128/256`, and cuBLAS for every large-`M` non-router GEMM.
+- Analysis: this reproduces E06's tuned check (`1.2024×`) within `0.5%`, with overlapping confidence intervals, so the gain survives hardcoding. It replaces E05 as the scored baseline. The remaining large-`M` gap is unchanged: at `M=128`, all four non-router GEMMs are `0.964–0.986×` vs SGLang in this run while only the router wins (`1.975×`); at `M=256`, the non-router GEMMs are `0.981–0.993×`. Keep E08's plans as the fallback under later CUDA work; large-`M` needs the dedicated wgmma design rather than more Triton tuning.
 
 ## H09 — Prefetched escapes and coalesced output stores
 
@@ -239,7 +240,11 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
 - Date: 2026-10-23 PT
 - Hypothesis: H09's compressed CUDA kernel beats the E08 plans at `M <= 8` on `pooler` (`-12–16%`), `qkv_gate` (`-6–16%`), the unpooler slice and `o` at `M=1`. Routing those shapes to it should lift `decode 1` and `verify 1` (`~+11%` and `~+7%` on the H100) without touching other loads.
 - Setting: `okc submit`, scored job `7a3e5915e20b4c9e` (queued at the 2026-10-24 pause); exact code `dev/versions/e09.py`. The CUDA kernel (from `dev/mma_gemv.py`) is embedded in `submission.py` and compiled in `prepare()` with CuPy NVRTC (verified on the judge by the moe agent, job `f98a3ea8b0a0479e`). Without CuPy the "c" plans fall back to the bucket-16 Triton plans. Buckets are now `1`, `2–8`, `16`, `32`, …; "c" plans for `M=1` (`pooler`, `qkv_gate`, unpooler slice, `o`) and `M=2–8` (`pooler`, `qkv_gate`, unpooler slice), configs from H09; router and every other key keep E08's plans. Weights for "c" plans are stored only in the 12-bit format (built in `prepare()`, lossless with exact escape correction). Pre-check on the H100: `bench.py --tests --scored` passes 9/9 tests and all 30 shapes; `1.2209×` there vs E08's `1.182×` (`decode 1` `1.161 → 1.332×`, `verify 1` `1.419 → 1.520×`, other loads unchanged).
-- Result: pending.
+- Result: scored job `7a3e5915e20b4c9e` passed 9/9 correctness tests. Overall speedup `1.2270975674×` (95% interval `1.2086911038–1.2455040309×`); normalized score `3936.7693 µs`. Loads (speedup vs same-run SGLang): `decode 1` `1.302×`, `decode 16` `1.212×`, `decode 32` `1.203×`, `verify 1` `1.545×`, `verify 16` `1.089×`, `verify 32` `1.069×`. The profile confirms one `gemv_mma` launch on every intended CUDA shape: `qkv_gate`/`pooler`/unpooler at `M=1,8` and `o M=1`; all other dispatches stayed on E08's Triton/TMA/cuBLAS paths.
+- Analysis:
+  - E09 is the new board best. Versus E08 it improves overall speedup by `2.54%` and cuts the normalized score by `99.92 µs` (`2.47%`). The targeted load gains are `decode 1` `1.203× → 1.302×` and `verify 1` `1.482× → 1.545×`; the other four loads changed only within roughly `1%`, as expected from unchanged code.
+  - The compression gain transfers from H100 to H200, but not uniformly. Cross-run H200 times show the clear wins are `pooler M=1` `19.37 → 15.97 µs`, `pooler M=8` `19.33 → 17.41`, unpooler `M=1` `5.98 → 5.18`, unpooler `M=8` `6.26 → 5.96`, and `qkv_gate M=1` `12.82 → 11.86`. `qkv_gate M=8` regressed `12.91 → 13.21 µs`, and `o M=1` regressed `5.98 → 6.20`; treat differences across separate judge machines cautiously, but both are consistent with decode instructions failing to repay the byte saving on the H200's higher-bandwidth balance.
+  - Keep E09. Next, B1 should integrate the H12/H13 k-permuted implementation only after a same-run per-shape re-sweep, with the E08 plan retained whenever the CUDA candidate lacks a real margin. The judge result supports continuing compression, but refutes a blanket assumption that every H100 CUDA win carries to H200.
 
 ## H10 — x through shared memory + `ldmatrix`: compressed kernel at `M = 16/32`
 
