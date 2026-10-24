@@ -8,11 +8,11 @@ Leaderboard at start (2026-10-23): first place `2.3353×`, tenth `2.1615×`, 472
 
 ## Backlog (next steps; keep current)
 
-State at the 2026-10-24 pause: judge best check `1.2019×` (E01); E02/E03 checks and S01 scored run queued; not on the board. Candidate `dev/versions/submission_e04.py` measures H100 `1.648×`. `submission.py` = E04 plans plus small kernel edits that were not re-run end to end. Compiled from the agent's pause report. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+State after the 2026-10-24 judge archive: judge best check `1.5907×` (E03); scored S01 landed at `1.2126×`. E02/E03/S01 all passed with no flags. The best proven H100 candidate is the exact snapshot `dev/versions/submission_e04.py` at `1.6480×`; current `submission.py` keeps E04's default merged plans but also contains later, not-end-to-end-verified H09–H12 machinery, so it is not byte-identical to that candidate. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
 
 Open:
-- **M1 (P1): calibrate on the H200 and get on the board.** Fill E02/E03/S01. Then submit the E04 candidate (or `submission.py` after a full `bench.py --tests --scored` re-run) if it beats the judge best.
-  - Watch for H200 instruction-boundedness: the NVFP4 unpack costs ~2 instructions per weight, and the H200 has 1.43× the bytes per cycle, so the H100 rankings may not hold.
+- **M1 (P1): move the confirmed H200 gain onto the board.** Score the exact E03 snapshot (`dev/versions/submission_e03.py`): its `1.5907×` check has a `1.5668×` lower CI bound and is well clear of S01. In parallel, treat E04 as a separate candidate: first re-run the exact `dev/versions/submission_e04.py` snapshot end to end on the H100, then check it on the H200 only if it remains materially ahead of E03. Do not score current `submission.py` without that verification.
+  - E02/E03 settled the architecture-transfer risk: H100 `1.4948×` / `1.5778×` became H200 `1.5303×` / `1.5907×`; the instruction-trimmed E03 ranking held despite the H200's higher bytes per cycle.
 - **M2 (P2): bs256** (`336 µs` vs `~206 µs` ceiling, 61%). Each expert's weights are re-read and re-unpacked once per 16-token chunk. Unpack each weight tile once and use it for more tokens: a 32–64-token chunk shared across warps, or Hopper wgmma (the shared component in AGENTS.md).
 - **M3 (P2): bs1** (`38.3 µs` vs `~23 µs`, 60%). The merged kernel runs only ~10 warps per SM at 1.98 TB/s. More parallelism is needed; family C (in-CTA split-K) helped bs1's GEMM2 (H04).
 - **M4 (P3): bs128** at 78% of the ceiling (`252.8` vs `~198 µs`): same chunk-reuse levers as M2.
@@ -38,7 +38,8 @@ Tried and rejected:
 - Code: `submission.py` at E02 (not committed); E01 kept as `dev/versions/submission_e01.py`.
 - Hypothesis: E01's GEMMs are latency-bound on the x fragments (loaded one 64-wide K group ahead, so each of the 64 groups waits an L2 round trip; ~18 µs per GEMM at bs1 regardless of bytes), and at bs128/256 bandwidth-bound on per-warp x re-reads plus per-16-token-chunk weight re-streaming. (A) Moving x into a lane-private `cp.async` shared-memory ring 8 groups deep (no barriers: each lane reads back only what it copied) should take bs1–bs32 GEMMs close to the weight-streaming rate. (B) For large batches, a CTA of 4 warps that stages the chunk's x rows (up to 32 tokens) per 512-wide K slice in a 3-stage shared ring, with R tiles per warp, should cut x traffic by 4R× and weight re-streaming by up to 2×.
 - Setting: one `okc check`; `prepare()` self-checks every kernel variant (family A: NT ∈ {1,2} × x in registers/ring × round-robin/contiguous item assignment; family B: (NT, R) ∈ {(1,1),(2,1),(2,2),(4,1),(4,2)}) on bs 1/4/16/33/257 and skewed 128, then times each GEMM separately per scored shape (CTAs/SM ∈ {1..4}, cold L2, graph replay), picks the fastest per GEMM, and prints full-path vs SGLang plus route/finalize alone. kernel_fn uses the picked plans. Check job `f1e89fa67ff3415b`.
-- Result: pending.
+- Result: passed 5/5 tests with no flags. Overall speedup **`1.5303×`** (95% CI `1.5073–1.5532×`), score `8788.2 µs`. Per shape (ours vs same-run SGLang): bs1 `45.89` vs `76.91 µs` (`1.676×`); bs16 `127.95` vs `187.46` (`1.465×`); bs32 `172.12` vs `204.46` (`1.188×`); bs8 `93.12` vs `141.20` (`1.516×`); bs128 `264.84` vs `460.78` (`1.740×`); bs256 `380.72` vs `635.31` (`1.669×`). The profile attributes bs1 `16.1 + 15.0 + 2.0 + 1.1 µs` to GEMM1/GEMM2/finalize/route; bs8 `60.0 + 38.5 + 2.4 + 1.1`; bs128 `153.5 + 95.2 + 3.6 + 1.2`; bs256 `240.8 + 117.1 + 3.8 + 1.5`.
+- Analysis: E02 is a real architecture-level win: `+27.3%` geomean over E01 (`1.2019×`) and slightly stronger on H200 than its H100 calibration (`1.5303×` vs `1.4948×`). The deep/shared-x designs therefore survive the H200's higher bandwidth-to-instruction ratio. bs32 remains the weak shape (`1.188×`), while bs128/256 show that shared-x and larger items pay. Keep as the fallback; E03 tests whether the instruction trims and hardcoded plans improve it further.
 
 ## H01 — E02 on the rented H100 (calibration of the new kernels)
 
@@ -100,7 +101,8 @@ Tried and rejected:
 - Code: `submission.py` at E03 (= H06; copy in `dev/versions/submission_e03.py`).
 - Hypothesis: the H100 gains (H04–H06: family C for bs1 GEMM2, CTA-shared x for bs8+, trimmed per-group overhead, 3-seed plan choice) carry over to the H200. If the H200 is more issue-bound than the H100 (1.43× the bytes per SM-cycle), the instruction trims help more there and family rankings may shift towards fewer instructions per byte.
 - Setting: `okc check submission.py --json`; plans hardcoded (bs1 g1 `b112`, g2 `c123`; bs8/16 `b114`; bs32/128 `b214`; bs256 g1 `b422`, g2 `b214`); quick 6-shape guard in `prepare()`. Check job `39776739326444b3`.
-- Result: pending.
+- Result: passed 5/5 tests with no flags. Overall speedup **`1.5907×`** (95% CI `1.5668–1.6145×`), score `8454.7 µs`. Per shape (ours vs same-run SGLang): bs1 `44.11` vs `80.06 µs` (`1.815×`); bs16 `130.82` vs `187.02` (`1.430×`); bs32 `154.59` vs `204.03` (`1.320×`); bs8 `95.08` vs `141.26` (`1.486×`); bs128 `256.14` vs `469.33` (`1.832×`); bs256 `355.17` vs `616.98` (`1.737×`). Profile highlights: bs1 GEMM1/GEMM2 `14.2/12.6 µs`; bs8 `39.4/24.9`; bs32 `121.1/86.0`; bs128 `170.7/121.2`; bs256 `220.7/168.0`. At bs16/32/128/256 the profiler's summed kernel durations include overlap/wait artifacts, so the judge medians are the source of truth for full-path comparisons.
+- Analysis: `+3.9%` geomean over E02. The largest time reductions are bs32 (`172.12 → 154.59 µs`, `-10.2%`), bs256 (`-6.7%`), bs1 (`-3.9%`) and bs128 (`-3.3%`); bs16 and bs8 regress by about `2.2%` and `2.1%`, respectively, but the overall trade is clearly positive. The H100 `1.5778×` result transfers almost exactly to H200 `1.5907×` (`+0.8%`), confirming that the per-group instruction trims matter rather than collapsing on H200. E03 is the score-ready snapshot and the current judge best; E04's merged-kernel snapshot still needs exact-candidate verification and an H200 check.
 
 ## S01 — First scored submission: E01 code
 
@@ -108,7 +110,8 @@ Tried and rejected:
 - Code: `dev/versions/submission_e01.py` (byte-identical to the code of check `f98a3ea8b0a0479e`; includes E01's in-`prepare()` plan tuning).
 - Hypothesis: E01 passed the judge at `1.2019×` (95% CI `1.1839–1.2200×`, lower bound > 1.0), so a scored run should land at ≈1.20× and give the team a leaderboard entry while E02/E03 checks are queued.
 - Setting: `okc submit dev/versions/submission_e01.py --no-wait --json` → job `2d083f98fea34f1d` (scored; 1 of 3 submits allowed today).
-- Result: pending.
+- Result: passed 5/5 tests with no flags and entered the scored board at **`1.2126×`** (95% CI `1.1944–1.2308×`), score `11090.5 µs`. Per shape (ours vs same-run SGLang): bs1 `56.25` vs `76.82 µs` (`1.366×`); bs16 `155.09` vs `187.73` (`1.210×`); bs32 `203.81` vs `204.77` (`1.005×`); bs8 `106.42` vs `139.90` (`1.315×`); bs128 `384.70` vs `460.14` (`1.196×`); bs256 `511.30` vs `622.46` (`1.217×`).
+- Analysis: the scored result agrees with E01's `1.2019×` check within its confidence interval, so the submission pipeline is calibrated. It is now obsolete as a performance candidate: E03's confirmed `1.5907×` check is `31.2%` higher in geomean speedup and should replace it on the board.
 
 ## H07 — GEMM1 + GEMM2 merged into one persistent kernel (family M)
 
