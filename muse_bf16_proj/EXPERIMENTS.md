@@ -186,3 +186,19 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
 - Hypothesis: E06's check (`1.2024×`, interval above E05) came from its plan choices, which hardcoded should reproduce in a scored run, as E05 reproduced E04.
 - Setting: `okc submit`. `TUNE = False`; `PLANS` = E06's printed plan table (router all buckets, unpooler slice, `qkv_gate`, `pooler`, `o` at `M<=32`); everything else cuBLAS. Pre-check on the H100: `bench.py --tests --scored` passes 9/9 and all 30 shapes, `1.182×` there (E05: `1.151×` on the H100), consistent with E06's `+3%` on the judge.
 - Result: pending.
+
+## H09 — Prefetched escapes and coalesced output stores
+
+- Date: 2026-10-23 PT
+- Hypothesis: H08's compressed loss on short kernels (router `+1.5–2 µs`, unpooler slice `+0.3–0.7`) is the serial escape tail after the main loop. If each warp fetches its escape list (CSR bounds plus one entry per lane, up to 32) at kernel start with pinned loads, the latency hides behind the main loop. After the loop, entries are broadcast with `shfl`; their x values are L1 hits, since the main loop read the same k range. Compressed time should then drop below uncompressed on every shape, the router included. Separately, the epilogue wrote outputs token-fastest (stride `n` between neighbouring threads); writing row-fastest coalesces them, which should help most where the output is large relative to the weights (`o`, `M=32`).
+- Setting: `dev/mma_gemv.py` with `esc_prefetch`/`esc_apply` and row-fastest epilogues; `dev/h09.py`: compressed vs raw CUDA vs best Triton (E08 plans), `M` = 1, 8, 16, 32, a few configs per shape chosen from H06/H08.
+- Result: all correct. Paired µs (raw CUDA | compressed CUDA | E08 plan, Triton or cuBLAS), best config per shape:
+  - `M=1`: `pooler` `23.04 | 19.55 | 23.22` (`-16%`); `qkv_gate` `14.46 | 13.14 | 15.65` (`-16%`); unpooler slice (cluster) `5.76 | 5.50 | 5.92` (`-7%`); `o` `7.25 | 6.61 | 6.74` (`-2%`); router (cluster) `6.05 | 6.61 | 6.24` (`+6%`).
+  - `M=8`: `pooler` `23.70 | 20.46 | 23.28` (`-12%`); `qkv_gate` (cluster) `15.92 | 14.45 | 15.41` (`-6%`); unpooler slice (cluster) `6.80 | 5.94 | 6.03` (`-1%`); `o` `7.57 | 7.15 | 6.61` (`+8%`); router (cluster) `6.34 | 6.98 | 6.24` (`+12%`).
+  - `M=16`: CUDA far behind (`pooler` comp `26.7–28.1` vs `23.3`, `qkv_gate` `22.9` vs `15.6`, full unpooler `26.7` vs cuBLAS `23.1`).
+  - `M=32`: collapses (`pooler` `51–58` vs `24.9`, `o` `14–17` vs `6.9`).
+- Analysis:
+  - Prefetching escapes removed most of the tail: router compressed `7.86 → 6.6–7.0 µs`, unpooler slice now a win. But the router is still `+0.4–0.7 µs` over uncompressed. Its two streams double the decode work and escape lists, which the `2.1 MB` saved does not repay at this size. Keep the router on Triton.
+  - At `M <= 8` the compressed kernel wins on `pooler`, `qkv_gate`, the unpooler slice and (`M=1`) `o`: about `-6.5 µs` on the H100 `decode 1` step (`~-11%`) and `-4 µs` on `verify 1`.
+  - At `M >= 16` the kernel does not scale. Each lane loads its x B fragments from global/L1 inside the rolling loop (`2·NTOK/8` loads per fragment) and holds `U·NT·2` x registers, so `NTOK=32` spills and stalls. Fix: stage x in shared memory once per CTA and read B fragments with `ldmatrix` (what Triton does), keeping the x ring out of registers.
+  - Next: H10 (x via shared memory + `ldmatrix`) to extend compression to `M = 16/32`; meanwhile integrate the `M <= 8` compressed path into the submission (E09).

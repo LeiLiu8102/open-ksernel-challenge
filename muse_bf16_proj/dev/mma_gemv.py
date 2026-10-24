@@ -43,6 +43,11 @@ __device__ __forceinline__ u32 ldg_x(const bf16_t* p) {
     asm volatile("ld.global.nc.u32 %0, [%1];" : "=r"(r) : "l"(p));
     return r;
 }
+__device__ __forceinline__ int ld_pin(const int* p) {
+    int r;
+    asm volatile("ld.global.u32 %0, [%1];" : "=r"(r) : "l"(p));
+    return r;
+}
 __device__ __forceinline__ u32 prmt(u32 a, u32 b, u32 sel) {
     u32 d;
     asm("prmt.b32 %0, %1, %2, %3;" : "=r"(d) : "r"(a), "r"(b), "r"(sel));
@@ -124,34 +129,50 @@ __device__ __forceinline__ Frag frag_load(const Stream& s, long f) {
 __device__ __forceinline__ uint4 frag_decode(const Frag& f, u32) { return f.v; }
 #endif
 
-// Exact correction for escaped weights of one stream in this warp's (row block, k range).
-__device__ __forceinline__ void apply_escapes(float (*acc)[4], const int* off, const int* kp, const u32* val,
-                                              long fbase, int nkb, int kb_abs0, const bf16_t* x, int K, int m,
-                                              int g, int t) {
-    const int s = off[fbase], e = off[fbase + nkb];
-    for (int i = s; i < e; ++i) {
-        const int p = kp[i];
-        const int kb = p >> 8, pos = p & 255;
-        const int owner = pos >> 3, el = pos & 7;
-        const int row = (owner >> 2) + 8 * ((el >> 1) & 1);
-        if ((row & 7) != g) continue;
-        const int k = kb * 16 + 2 * (owner & 3) + (el & 1) + 8 * (el >> 2);
-        const u32 v = val[i];
-        const float wt = bf2f(v & 0xFFFFu), wd = bf2f(v >> 16);
-        const int half = row >> 3;
+// Exact correction for one escaped weight: acc += w_true * x - w_decoded * x on the lanes owning its row.
+__device__ __forceinline__ void apply_one(float (*acc)[4], int p, u32 v, const bf16_t* x, int K, int m, int g, int t) {
+    const int kb = p >> 8, pos = p & 255;
+    const int owner = pos >> 3, el = pos & 7;
+    const int row = (owner >> 2) + 8 * ((el >> 1) & 1);
+    if ((row & 7) != g) return;
+    const int k = kb * 16 + 2 * (owner & 3) + (el & 1) + 8 * (el >> 2);
+    const float wt = bf2f(v & 0xFFFFu), wd = bf2f(v >> 16);
+    const int half = row >> 3;
 #pragma unroll
-        for (int j = 0; j < NT; ++j) {
+    for (int j = 0; j < NT; ++j) {
 #pragma unroll
-            for (int q = 0; q < 2; ++q) {
-                const int tok = j * 8 + 2 * t + q;
-                if (tok < m) {
-                    const float xv = bf2f(x[(long)tok * K + k]);
-                    acc[j][2 * half + q] = fmaf(wt, xv, acc[j][2 * half + q]);
-                    acc[j][2 * half + q] = fmaf(-wd, xv, acc[j][2 * half + q]);
-                }
+        for (int q = 0; q < 2; ++q) {
+            const int tok = j * 8 + 2 * t + q;
+            if (tok < m) {
+                const float xv = bf2f(x[(long)tok * K + k]);
+                acc[j][2 * half + q] = fmaf(wt, xv, acc[j][2 * half + q]);
+                acc[j][2 * half + q] = fmaf(-wd, xv, acc[j][2 * half + q]);
             }
         }
     }
+}
+
+// This warp's escapes of one stream, fetched at kernel start (one entry per lane, up to 32) so their
+// latency hides behind the main loop; any beyond 32 are read after it.
+struct Escapes { int start, count, kp; u32 val; };
+__device__ __forceinline__ Escapes esc_prefetch(const int* off, const int* kp, const u32* val, long fbase, int nkb, int lane) {
+    Escapes e;
+    e.start = ld_pin(off + fbase);
+    e.count = ld_pin(off + fbase + nkb) - e.start;
+    e.kp = 0;
+    e.val = 0;
+    if (lane < e.count) {
+        e.kp = ld_pin(kp + e.start + lane);
+        e.val = (u32)ld_pin((const int*)val + e.start + lane);
+    }
+    return e;
+}
+__device__ __forceinline__ void esc_apply(float (*acc)[4], const Escapes& e, const int* kp, const u32* val,
+                                          const bf16_t* x, int K, int m, int g, int t) {
+    const int first = e.count < 32 ? e.count : 32;
+    for (int i = 0; i < first; ++i)
+        apply_one(acc, __shfl_sync(0xffffffffu, e.kp, i), (u32)__shfl_sync(0xffffffffu, (int)e.val, i), x, K, m, g, t);
+    for (int i = e.start + 32; i < e.start + e.count; ++i) apply_one(acc, kp[i], val[i], x, K, m, g, t);
 }
 
 #if CLUSTER
@@ -196,6 +217,12 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
 #pragma unroll
     for (int j = 0; j < NT; ++j) acc[j][0] = acc[j][1] = acc[j][2] = acc[j][3] = 0.f;
 
+#if COMP
+    const Escapes esc_hi = esc_prefetch(esc_off, esc_kp, esc_val, rb * KB + kstart / 16, nkb, lane);
+#if HILO
+    const Escapes esc_lo = esc_prefetch(esc_off_lo, esc_kp_lo, esc_val_lo, rb * KB + kstart / 16, nkb, lane);
+#endif
+#endif
     // Rolling prefetch: slot u is reloaded with fragment i+U+u right after it is consumed.
     Frag buf[U];
 #if HILO
@@ -246,9 +273,9 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
         }
     }
 #if COMP
-    apply_escapes(acc, esc_off, esc_kp, esc_val, rb * KB + kstart / 16, nkb, kstart / 16, x, K, m, g, t);
+    esc_apply(acc, esc_hi, esc_kp, esc_val, x, K, m, g, t);
 #if HILO
-    apply_escapes(acc, esc_off_lo, esc_kp_lo, esc_val_lo, rb * KB + kstart / 16, nkb, kstart / 16, x, K, m, g, t);
+    esc_apply(acc, esc_lo, esc_kp_lo, esc_val_lo, x, K, m, g, t);
 #endif
 #endif
 
@@ -276,19 +303,20 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
     const u32 sbase = smem_addr(red);
     const u32 me = cluster_rank();
     for (int e = me + CLUSTER * threadIdx.x; e < total; e += CLUSTER * blockDim.x) {
+        const int ri = (e % rows) * NTOK + e / rows;   // e is row-fastest; red is [row][tok]
         float v = 0.f;
 #pragma unroll
-        for (int q = 0; q < CLUSTER; ++q) v += ld_cluster(sbase + 4 * e, q);
-        const int row = e / NTOK, tok = e % NTOK;
+        for (int q = 0; q < CLUSTER; ++q) v += ld_cluster(sbase + 4 * ri, q);
+        const int row = e % rows, tok = e / rows;
         if (tok < m) store_out(out, (long)tok * n + n0 + row, v);
     }
     cluster_sync();  // keep this CTA's shared memory alive until every peer has read it
 #else
     for (int e = threadIdx.x; e < total; e += blockDim.x) {
-        const int row = e / NTOK, tok = e % NTOK;
+        const int row = e % rows, tok = e / rows;   // row-fastest: coalesced output stores
         float v = 0.f;
 #pragma unroll
-        for (int q = 0; q < KW; ++q) v += red[q * total + e];
+        for (int q = 0; q < KW; ++q) v += red[q * total + row * NTOK + tok];
         if (tok < m) {
             if (S == 1) store_out(out, (long)tok * n + n0 + row, v);
             else atomicAdd(ws + (n0 + row) * NTOK + tok, v);
@@ -302,7 +330,7 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
     if (!is_last) return;
     __threadfence();
     for (int e = threadIdx.x; e < total; e += blockDim.x) {
-        const int row = e / NTOK, tok = e % NTOK;
+        const int row = e % rows, tok = e / rows;
         if (tok < m) {
             volatile float* p = ws + (n0 + row) * NTOK + tok;
             store_out(out, (long)tok * n + n0 + row, *p);
