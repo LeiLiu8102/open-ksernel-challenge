@@ -1,4 +1,4 @@
-"""A local stand-in for the okc judge, for the rented H100 (see README.md).
+"""A local stand-in for the okc judge, for the rented H100 (see AGENTS.md, Tools).
 
     python tools/h100/bench.py <problem_dir> [--file submission.py] [--scored] [--tests] [--case 'k=v,...']
                                [--no-time] [--reps 40]
@@ -12,12 +12,11 @@ TASK.md's table and reports per-load and geometric-mean speedups as the judge do
 TASK.md's correctness tests.
 
 The GPU is an H100 SXM (3.35 TB/s, 50 MB L2), not the judge's H200 (4.8 TB/s): absolute times and
-speedups differ, rankings of configurations mostly carry over. A file lock serializes every run on
-the GPU, so concurrent users do not disturb each other's timings.
+speedups differ, rankings of configurations mostly carry over. Holds the shared GPU lock (gpu_lock.py) for
+the whole run, so concurrent users do not disturb each other's timings.
 """
 
 import argparse
-import fcntl
 import importlib.util
 import inspect
 import math
@@ -159,11 +158,9 @@ def main():
     if args.scored:
         cases += [(load, c, w, True) for load, c, w in _scored_cases(task_md)]
 
-    lock = open(LOCK_PATH, "w")
-    t_wait = time.time()
-    fcntl.flock(lock, fcntl.LOCK_EX)
-    if time.time() - t_wait > 1:
-        print(f"waited {time.time() - t_wait:.0f}s for the GPU lock", flush=True)
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from gpu_lock import gpu_lock
+    gpu_lock(f"bench.py {os.path.basename(problem)}").__enter__()  # held until this process exits
 
     submission = _load(os.path.join(problem, args.file), "submission")
     baseline = _load(os.path.join(problem, args.baseline), "baseline") if not args.no_time else None
