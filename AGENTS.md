@@ -6,7 +6,7 @@ Our entries for the [Open Kernel Challenge](https://openkernelchallenge.dev): fi
 
 1. `git clone https://github.com/LeiLiu8102/open-ksernel-challenge.git && cd open-ksernel-challenge` (private repo; `okc-optimization` is the default and only working branch — `main` is just the pristine `okc init` scaffold, kept for reference, not used).
 2. Install `okc` (https://openkernelchallenge.dev/#get-started) and run `okc login` yourself: accepting the rules is a person's step, an agent cannot do it. Team `LeiLiu8102`. The CLI lands in `~/.okc/bin/okc`.
-3. H100 access: `ssh lei1liu@89.169.109.237` (rented from Nebius, preemptible). Add this machine's SSH key to it. If the node is gone, provision a new one and run `ssh <host> 'sh -s' < tools/h100/setup.sh`, then `export OKC_H100=user@host`.
+3. H100 access: `ssh lei1liu@89.169.109.237` (rented from Nebius, preemptible). Add this machine's SSH key to it. If the authorized key is not a default SSH identity, set `export OKC_H100_IDENTITY="$HOME/.ssh/<key>"`; `run.sh` and `status.sh` pass it to both SSH and rsync. On first use, run an interactive `ssh -i "$OKC_H100_IDENTITY" "$OKC_H100" true` once and verify/accept the host key. If the node is gone, provision a new one and run `ssh <host> 'sh -s' < tools/h100/setup.sh`, then `export OKC_H100=user@host`.
 4. Optional, for GPU-free logic checks: Docker Desktop running, then `docker build -t okc-interp tools/interp`.
 5. Run `python3 tools/okc_archive.py` to pull judge results that finished since the last commit, and fill pending entries in each problem's `EXPERIMENTS.md`.
 6. Read the problem's `TASK.md` (the spec, from `okc init`), its `EXPERIMENTS.md` (every experiment so far) and `LEARNINGS.md` (cross-problem findings) before planning.
@@ -120,6 +120,7 @@ Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists ever
 - The H100 mini-judge (`tools/h100/bench.py`) reproduces the judge's method and takes seconds; the judge queue takes 0.5–3 h. Develop and decide on the H100; use the judge only to confirm and to score.
 - Isolation: each problem/agent uses its own workspace `OKC_WS=<name>` (separate remote copy of the repo, mirrored with `--delete`). Anything that runs on the GPU (timing, correctness checks, Triton/NVRTC compiles that launch kernels) holds the GPU lock: `bench.py` does; use `tools/h100/gpu_lock.py` in your scripts, or `run.sh --lock`. Keep each locked run to a few minutes; split long sweeps. 80 GB of GPU memory is shared.
 - The node is preemptible. Code lives here and is copied over on every call. Write result files under `h100_out/` (copied back to `h100_out/$OKC_WS/`) and record results in `EXPERIMENTS.md` immediately.
+- On a resumed or replaced node, first re-run one exact, versioned best candidate end to end. Record its SHA-256 and require it to reproduce the prior score within a pre-registered tolerance before changing `submission.py`; this distinguishes machine drift from a code change.
 - H100 vs H200: the H200 has 1.43× the bandwidth at the same instruction rate. Rankings of memory-bound configurations carry over; instruction-heavy kernels (weight decode/unpack) may gain less on the H200. That is what judge checks calibrate.
 
 ### Judge budget (per problem, per day)
@@ -146,7 +147,9 @@ Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists ever
 
 ### H100 (`tools/h100/`)
 - `run.sh [--lock] <cmd>`: mirrors the repo to `~/okc-ws/$OKC_WS` on the H100 and runs `<cmd>` there from the repo root, in `~/okc-venv`, then copies `h100_out/` back. The venv matches the judge: torch 2.14.1+cu130, triton 3.8.0, SGLang at the baselines' commit `a55ab7d`, sglang-kernel 0.4.9, flashinfer 0.7.0.post1, deep_gemm, cutlass DSL 4.8.0, CuPy 14.2, so every `baseline.py` runs.
+- Set `OKC_H100_IDENTITY=/path/to/key` when the node uses a non-default SSH identity. This is preferable to a session-local `ssh-agent`, because every agent and resumed shell gets the same explicit transport configuration.
 - `bench.py <problem> [--file F] [--tests] [--scored] [--case 'k=v,...'] [--no-time]`: the mini-judge.
+  - `--file` and `--baseline` are relative to `<problem>/`, not the repository root. For example use `--file dev/versions/e04.py`, not `--file muse_x/dev/versions/e04.py`.
   - Checks every case with the problem's `check_implementation` (calls `reference.collect()` and `case_fields()` when defined).
   - Times CUDA-graph replays of the submission and `baseline.py` like the judge: cold L2 before each replay (reading a buffer larger than L2), replay overhead subtracted, speedup as the median of paired ratios.
   - Prints per-load and geometric-mean speedups from TASK.md's table.
