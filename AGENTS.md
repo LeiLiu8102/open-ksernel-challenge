@@ -19,12 +19,13 @@ LEARNINGS.md         append-only cross-problem findings (judge behaviour, kernel
 <problem>/           muse_bf16_proj, muse_attention_decode, muse_moe_w4a16, muse_decode_layer, muse_prefill_layer
   TASK.md, AGENTS.md, reference.py, checks.py, baseline.py, nvfp4.py   from `okc init` (spec; don't edit)
   submission.py      current best candidate (first line `# okc: problem=...` must stay)
-  EXPERIMENTS.md     every experiment, E (judge) and H (H100) entries, in order
-  judge/             archived judge results: <job>.json + INDEX.md (tools/okc_archive.py)
+  EXPERIMENTS.md     Backlog (open ideas, rejected ideas) at the top, then every experiment, E (judge) and H (H100) entries, in order
+  judge/             SUBMITTED.md (what was sent, tools/okc_submit.py); <job>.json, <job>.profile.txt, INDEX.md (results, tools/okc_archive.py)
   dev/               tracked dev scripts and probes; dev/versions/ = snapshots of checked/submitted code
   .scratch/          throwaway files only (git-ignored)
 tools/h100/          H100 workflow: run.sh, bench.py (mini-judge), gpu_lock.py, status.sh, setup.sh
 tools/interp/        CPU Triton-interpreter harness (Docker)
+tools/okc_submit.py  send code to the judge (budget, snapshot, ledger, commit)
 tools/okc_archive.py archive judge results into <problem>/judge/
 h100_out/            files copied back from the H100 (git-ignored)
 ```
@@ -62,21 +63,15 @@ Every one has an entry in its problem's `EXPERIMENTS.md` (Result: pending). When
 | prefill_layer | `b8ddb838d9334261` | check | E03 | `dev/versions/e03_submission.py` |
 | prefill_layer | `cbedc208da8849ff` | check | E04 | `dev/versions/e04_submission.py` |
 
-### Where each problem's gap is and what to do next
+### Per-problem backlogs
 
-Details at the end of each problem's `EXPERIMENTS.md`.
+Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists every open idea with its evidence, expected gain and starting files, plus a "tried and rejected" list. Read it before planning; keep it current (mark items done/refuted with the deciding entry, add new ideas there, not here). One-line summaries:
 
-- **bf16_proj** (dense projections, m = 1…256). The streaming shapes sit at the read-bandwidth floor. A lossless 12-bit weight code in a CUDA GEMV-MMA kernel (`dev/mma_gemv.py`, k-permuted fragments, CuPy NVRTC) wins at m ≤ 16 (H12/H13).
-  - Next: hardcode H12/H13's m ≤ 16 winners and the k-permuted router kernel (`~+2–4%`). m = 32 needs x streamed in chunks through shared memory, with warps in lockstep.
-  - verify16/32 (m = 128/256) are still cuBLAS-level: this needs a Hopper wgmma/TMA GEMM.
-- **attention_decode** (gated attention, FP8 page-size-1 KV). Fused Triton split-KV kernels. Verify-full is the weakest (`1.16–1.17×`, bound by Triton's softmax arithmetic).
-  - Next: split verify's 64 query rows over two 32-row programs, then a CUDA kernel for verify-full.
-- **moe_w4a16** (NVFP4 routed experts). CUDA grouped GEMMs via NVRTC, merged GEMM1+GEMM2. bs8–32 run at ~88% of the read ceiling; bs1 at 60%, bs256 at 61% (weights re-unpacked per 16-token chunk).
-  - Next: calibrate on the H200 (unpack may be instruction-bound there), then bs256 tile reuse / wgmma.
-- **decode_layer** (whole decoder layer). Integrates the other four problems' kernels (`dev/sync_*.py` copies them in) plus fused glue and side-stream router GEMVs.
-  - Next: confirm H19 on the judge and submit; then pull improvements from the component problems.
-- **prefill_layer** (whole layer at 753–16K tokens). MoE is 65–70% of the time. Per-expert hybrid: grouped BF16 GEMM for heavy experts, CUDA W4A16 kernel for the rest.
-  - Next: finish the Hopper wgmma expert kernel (`dev/versions/h18_wgmma_draft_submission.py`, the risky parts proven in `dev/wgmma_t1.py`).
+- **bf16_proj**: streaming shapes at the read floor. Lossless 12-bit compressed CUDA kernel wins at m ≤ 16; m = 32 needs pipelined x; m ≥ 128 needs wgmma.
+- **attention_decode**: verify-full is the weakest (softmax-bound in Triton); sliding shapes are latency-bound.
+- **moe_w4a16**: bs8–32 at ~88% of the read ceiling; bs1 and bs256 at ~60%; H200 instruction-boundedness unverified.
+- **decode_layer**: assembled from the component kernels; gains come from syncing them in plus glue fusion.
+- **prefill_layer**: MoE is 65–70% of the time; the next step is the wgmma expert kernel.
 
 ## Next round plan (proposal, pending the user's decision)
 
@@ -97,13 +92,13 @@ Details at the end of each problem's `EXPERIMENTS.md`.
      - `muse_prefill_layer/dev/versions/h18_wgmma_draft_submission.py`: the expert kernel draft.
      - `LEARNINGS.md` wgmma entry; bf16 `dev/mma_gemv.py` (decode, k-permutation, escapes); moe `submission.py` (NVFP4 unpack).
    - First milestone: a standalone wgmma GEMM that beats cuBLAS on bf16_proj's `pooler`/`unpooler` at m = 128 on the H100 (cuBLAS ~24.9 µs vs a ~19.7 µs read floor). Then each consumer integrates it.
-3. **Per-problem next steps** as listed above (bf16 m ≤ 16 hardcoding and router kernel; attention verify-full; moe bs1/bs256; decode_layer sync; prefill wgmma experts, which overlaps with item 2).
+3. **Per-problem backlogs**: the P1 items in each problem's `EXPERIMENTS.md` Backlog (bf16 B1, attention A1–A2, moe M1, decode_layer D1–D2, prefill P1–P2).
 
 ## How we work
 
 ### Roles
-- One **main session** coordinates: it assigns problems to agents, reviews their reports, relays cross-problem findings, and owns git commits and the status table above.
-- One **agent per problem** works only inside its problem directory, plus appending to `LEARNINGS.md` and careful, announced edits to shared tools.
+- One **main session** coordinates: it assigns problems to agents, reviews their reports, relays cross-problem findings, commits shared files (`AGENTS.md`, `LEARNINGS.md`, `tools/`), keeps the status table current and pushes.
+- One **agent per problem** works only inside its problem directory and commits it (see Git), plus appending to `LEARNINGS.md` and careful, announced edits to shared tools.
 - Agents read other problems' files freely to reuse kernels; the decode/prefill layers are built from the component problems' kernels.
 - Agent briefs must include this file's rules (or point to it), the problem's current state and next step, the check/submit budget, the H100 workspace name, and the final report format:
   - best judge result;
@@ -130,13 +125,22 @@ Details at the end of each problem's `EXPERIMENTS.md`.
 ### Judge budget (per problem, per day)
 - The platform allows 10–20 checks and 10 scored runs per problem per day (reset 00:00 UTC = 17:00 PT); `okc problems --json` shows what is left. We cap ourselves at **at most 3 judge jobs per problem per day, at most one in flight**, because the queue makes more of them pointless.
 - Submit (`okc submit`) a candidate that passed `bench.py --tests --scored` on the H100 and beats the problem's current best there by ≥ 2%. A scored run both confirms and scores. Use `okc check` only for calibration questions (does an H100 gain hold on the H200?).
-- Submitted code must be hardcoded: no tuning inside `prepare()` or at import. Save the exact file to `dev/versions/` and log an E entry before submitting. The entry must name the job id and the snapshot path; decode_layer E03/E04 lost their code because this wasn't done. Identical code returns the earlier result.
+- Submitted code must be hardcoded: no tuning inside `prepare()` or at import. Identical code returns the earlier result.
+- **Send every judge job through `python3 tools/okc_submit.py <problem> <check|submit> <entry>`**, never `okc` directly. Write the `## <entry> — ...` entry (hypothesis, setting) first. The tool:
+  - enforces the budget above;
+  - copies the exact file to `<problem>/dev/versions/<entry>.py`;
+  - sends it and logs the job id, snapshot path and hash in `<problem>/judge/SUBMITTED.md`;
+  - commits the snapshot and the ledger at once.
+  This exists because decode_layer E03/E04 lost their code: it was neither snapshotted nor committed before `submission.py` moved on.
 - After jobs finish, run `python3 tools/okc_archive.py` and fill the E entries. Before every judge job, check `okc jobs`: a cancelled local command may already have queued one.
 
 ### Git
-- Branch `okc-optimization`; remote is private. The main session commits; agents don't. This avoids index races between concurrent sessions.
-- One commit per experiment or coherent step: code + its log entry together, explicit paths (never `git add -A` while agents run), a message saying what changed and the result. Push at checkpoints (`git push origin okc-optimization`) so another machine can resume.
-- Everything needed to resume must be tracked: logs, judge archives, dev scripts, version snapshots. `.scratch/` is for throwaway files only.
+- Branch `okc-optimization`; remote is private.
+- **Commit at the end of every experiment, not at checkpoints.** Each agent commits its own problem directory right after writing an entry's result: code + its log entry together, as a path-limited commit, e.g. `git add muse_x/EXPERIMENTS.md muse_x/submission.py muse_x/dev && git commit -m "..." -- muse_x/EXPERIMENTS.md muse_x/submission.py muse_x/dev`. Path-limited commits leave other agents' uncommitted work alone; if git reports `index.lock`, wait a second and retry.
+  - The message says what changed and the result, and ends with the attribution line `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
+  - Never `git add -A`, never commit other problems' files.
+- The main session commits shared files and pushes (`git push origin okc-optimization`) at least after every review and before a pause, so another machine can resume from GitHub.
+- Everything needed to resume must be tracked: logs, judge archives and ledgers, dev scripts, version snapshots. `.scratch/` is for throwaway files only; anything an entry refers to belongs in `dev/`.
 
 ## Tools
 
@@ -157,6 +161,9 @@ Details at the end of each problem's `EXPERIMENTS.md`.
 - It patches a Triton 3.8 interpreter bug: bf16 `tl.dot` multiplied raw uint16 bits.
 - It catches indexing/mask/layout/reduction-logic bugs. It does not catch races, shared-memory limits, compiler errors or speed. Its fp32→bf16 casts truncate, so expect ~4e-3 error on bf16 outputs.
 - Mostly superseded by the H100, but useful when the node is gone.
+
+### Judge submission (`tools/okc_submit.py`)
+- `python3 tools/okc_submit.py <problem> <check|submit> <entry> [--file F] [--force]`: budget check, snapshot to `dev/versions/<entry>.py`, send, ledger `judge/SUBMITTED.md`, commit. `--force` bypasses the budget; justify it in the entry.
 
 ### Judge archive (`tools/okc_archive.py`)
 - `python3 tools/okc_archive.py` stores every finished job as `<problem>/judge/<job>.json` (profiler spam stripped) and rewrites `<problem>/judge/INDEX.md`.
