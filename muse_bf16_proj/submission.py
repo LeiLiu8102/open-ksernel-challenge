@@ -14,6 +14,7 @@ import time
 from typing import TypedDict
 
 import torch
+import torch.nn.functional as F
 import triton
 import triton.language as tl
 from sglang.srt.layers.quantization.unquant import _bf16_gemm_dispatch_impl
@@ -41,7 +42,9 @@ class Inputs(TypedDict):
 
 TUNE = True             # dev: autotune and self-check in prepare(), print the results
 TUNE_BUDGET_S = 200.0
-MAX_TRITON_M = 256      # above this, cuBLAS
+MAX_TRITON_M = 64       # above this, cuBLAS (E02: Triton swap-AB loses 1.2-2.5x at m >= 128)
+ROUTER_FP32_MAX_TOKENS = 7  # cuBLAS router fallback: FP32 GEMV up to here, hi/lo GEMMs above (E01)
+MIN_K_STEPS = 4         # split-K never leaves a CTA fewer BLOCK_K steps than this (E02)
 WS_BYTES = 64 << 20
 NUM_COUNTERS = 8192
 
@@ -116,22 +119,18 @@ def _fits(plan, m, n, k):
 
 def _candidates(m, n, k):
     """Plans (BLOCK_N, BLOCK_M, BLOCK_K, SPLIT_K, num_warps, num_stages) for this shape bucket."""
-    bucket = _bucket(m)
-    if bucket <= 64:
-        bases = [(64, bucket, 128, 4, 4), (128, bucket, 128, 4, 4), (64, bucket, 256, 4, 3), (32, bucket, 256, 4, 4)]
-    else:
-        bases = [(64, 128, 64, 4, 4), (128, 128, 64, 8, 4), (128, 128, 128, 8, 3)]
-        if bucket >= 256:
-            bases += [(64, 256, 64, 4, 3), (128, 256, 64, 8, 3)]
+    bm = _bucket(m)
+    bases = [(16, 256, 2, 4), (16, 512, 4, 3), (32, 256, 4, 4), (64, 128, 4, 4), (64, 256, 4, 3), (128, 128, 4, 4)]
     plans = []
-    for bn, bm, bk, nw, ns in bases:
-        tiles = (n // bn) * triton.cdiv(bucket, bm)
+    for bn, bk, nw, ns in bases:
+        tiles = n // bn
         for target in (132, 264):
             sk = 1
-            while tiles * sk < 0.85 * target and k % (2 * sk * bk) == 0:
+            while (tiles * sk < 0.85 * target and k % (2 * sk * bk) == 0
+                   and k // (2 * sk) >= MIN_K_STEPS * bk):
                 sk *= 2
             plan = (bn, bm, bk, sk, nw, ns)
-            if plan not in plans and _fits(plan, bucket, n, k):
+            if plan not in plans and _fits(plan, bm, n, k):
                 plans.append(plan)
     return plans
 
@@ -143,6 +142,8 @@ def _default_plan(m, n, k):
 def _cublas(x, layer, n, state):
     if layer != "router":
         return _bf16_gemm_dispatch_impl(x, state[layer][:n], None)
+    if x.shape[0] <= ROUTER_FP32_MAX_TOKENS:
+        return F.linear(x.float(), state["router"])
     output = torch.mm(x, state["router_hi_t"], out_dtype=torch.float32)
     output += torch.mm(x, state["router_lo_t"], out_dtype=torch.float32)
     return output
@@ -200,7 +201,7 @@ def _tune(state, weights):
     gen = torch.Generator(device="cuda").manual_seed(1)
     # Tune on the scored shapes, keyed by (layer, n, bucket of m).
     shapes = []
-    for m in (1, 8, 16, 32, 128, 256):
+    for m in (1, 8, 16, 32):
         for layer in ("router", "unpooler", "o", "qkv_gate", "pooler"):
             key = (layer, _out_n(layer, m), _bucket(m))
             if key not in [s[1] for s in shapes]:
