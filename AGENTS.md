@@ -30,75 +30,42 @@ tools/okc_archive.py archive judge results into <problem>/judge/
 h100_out/            files copied back from the H100 (git-ignored)
 ```
 
-## Status (2026-10-24 ~00:30 PT, paused for review)
+## Status (2026-10-24 ~12:35 PT, H100 promotion set ready)
 
-Speedups are geometric means over loads vs SGLang. "H100" is our mini-judge on the H100 (runs ~1–4% below the H200 judge for bf16_proj; unknown for the others until their queued checks report).
+Speedups are geometric means over loads vs SGLang. Every archived judge job passed and **no judge job is queued**. The current UTC-day promotion budget is deliberately closed; the next judge window opens at **17:00 PT**. Until then, use only the H100 loop.
 
-| Problem | Judge best (job) | On the board | H100, current `submission.py` | Leader | Queued at pause |
-|---|---|---|---|---|---|
-| muse_bf16_proj | check 1.2024× (`6f6c3be5`) | 1.1671×, rank 360 (`d9252f69`) | 1.2209× (E09) | 1.508× | E08 `bdebee83`, E09 `7a3e5915` (both scored) |
-| muse_attention_decode | check 1.2397× (`a9c94526`) | no | 1.628× (H08) | 2.726× | E03 check `c1c6353a`, S01 scored `9cf3b07c` |
-| muse_moe_w4a16 | check 1.2019× (`f98a3ea8`) | no | 1.648× (`dev/versions/submission_e04.py`) | 2.349× | E02 `f1e89fa6`, E03 `39776739`, S01 scored `2d083f98` |
-| muse_decode_layer | check 1.0760× (`4460efa1`, E03) | no | 1.570× (H19) | 2.101× | checks E04–E07 (`2fafa7af`, `e67c0767`, `3a07d245`, `c96be557`) |
-| muse_prefill_layer | ~1.00× (fast path off) | no | 1.287× (H14) | 1.745× | checks E02–E04 (`4753dd8e`, `b8ddb838`, `cbedc208`) |
+At ~11:00 PT a workflow audit found that the old `bench.py` called a temporary context manager's bare `.__enter__()`; CPython immediately finalized it, so runs without an outer `run.sh --lock` were not actually serialized. The lock lifecycle and remote wrapper are now fixed and smoke-tested. All five promotion candidates were then rerun one at a time under the repaired outer lock and passed their pre-registered gates. Older affected timings are explicitly marked provisional in the problem logs; the table below is authoritative.
 
-### Judge jobs still queued at the pause
-
-Every one has an entry in its problem's `EXPERIMENTS.md` (Result: pending). When they finish, run `python3 tools/okc_archive.py` and fill the entry from `<problem>/judge/<job>.json`.
-
-| Problem | Job | Mode | Entry | Exact code |
+| Problem | Judge best | On the board | Authoritative locked H100 candidate | Exact candidate state |
 |---|---|---|---|---|
-| bf16_proj | `bdebee8305da4302` | scored | E08 | `dev/versions/e08.py` |
-| bf16_proj | `7a3e5915e20b4c9e` | scored | E09 | `dev/versions/e09.py` (= `submission.py`) |
-| attention_decode | `c1c6353aa3a249d5` | check | E03 | `dev/versions/e03.py` |
-| attention_decode | `9cf3b07c6b4f4bcb` | scored | S01 | `dev/versions/e02_hard.py` |
-| moe_w4a16 | `f1e89fa67ff3415b` | check | E02 | `dev/versions/submission_e02.py` |
-| moe_w4a16 | `39776739326444b3` | check | E03 | `dev/versions/submission_e03.py` |
-| moe_w4a16 | `2d083f98fea34f1d` | scored | S01 | `dev/versions/submission_e01.py` |
-| decode_layer | `2fafa7af24c54d97` | check | E04 | not preserved (see E03's note) |
-| decode_layer | `e67c0767f5b64415` | check | E05 | `dev/versions/submission_e05.py` |
-| decode_layer | `3a07d245fd774fea` | check | E06 | `dev/versions/submission_e06.py` |
-| decode_layer | `c96be557b7d04de0` | check | E07 | `dev/versions/submission_e07.py` |
-| prefill_layer | `4753dd8eaa964c47` | check | E02 | `dev/versions/e02_submission.py` |
-| prefill_layer | `b8ddb838d9334261` | check | E03 | `dev/versions/e03_submission.py` |
-| prefill_layer | `cbedc208da8849ff` | check | E04 | `dev/versions/e04_submission.py` |
+| muse_bf16_proj | scored E09 `1.2271×` (`7a3e5915`) | `1.2271×` | H16/H19 `1.2512×`, 9/9 tests and 30/30 shapes; same-session E09 `1.2169×` | `dev/versions/h16_b1_flat.py`; `submission.py` intentionally remains judge-proven E09 |
+| muse_attention_decode | check E03 `1.4644×` (`c1c6353a`) | S01 `1.2323×` | H08/H12 `1.6268×`, 16/16 tests | current `submission.py` |
+| muse_moe_w4a16 | check E03 `1.5907×` (`39776739`) | S01 `1.2126×` | E04/H14 `1.6473×`, 5/5 tests plus 6 quick guards | current `submission.py` = `dev/versions/submission_e04.py` |
+| muse_decode_layer | check E07 `1.5013×` (`c96be557`) | no scored run | H23/H24 `1.5853×`; H25 adds BF16 B1 and is `1.0039×` vs H23, 13/13 tests | current `submission.py` = `dev/versions/submission_h25_bf16_b1.py`; H26 reproduced `1.0035×` under a second router seed |
+| muse_prefill_layer | check E04 `1.2948×` (`cbedc208`) | no scored run | E04/H24 `1.2841×`, 5/5 tests | current `submission.py` = `dev/versions/e04_submission.py` |
 
 ### Per-problem backlogs
 
 Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists every open idea with its evidence, expected gain and starting files, plus a "tried and rejected" list. Read it before planning; keep it current (mark items done/refuted with the deciding entry, add new ideas there, not here). One-line summaries:
 
-- **bf16_proj**: streaming shapes at the read floor. Lossless 12-bit compressed CUDA kernel wins at m ≤ 16; m = 32 needs pipelined x; m ≥ 128 needs wgmma.
-- **attention_decode**: verify-full is the weakest (softmax-bound in Triton); sliding shapes are latency-bound.
-- **moe_w4a16**: bs8–32 at ~88% of the read ceiling; bs1 and bs256 at ~60%; H200 instruction-boundedness unverified.
-- **decode_layer**: assembled from the component kernels; gains come from syncing them in plus glue fusion.
-- **prefill_layer**: MoE is 65–70% of the time; the next step is the wgmma expert kernel.
+- **bf16_proj**: B1's lossless 12-bit CUDA path is score-ready at m ≤ 16. H20/H21 reject pair-scoped shared-X and static stream-K; H22 rejects underfilled WGMMA. H23 amortized shared-X synchronization from 128 to 8 barriers and cut H20 by 37%, but still lost `32.16` vs `28.38/25.60 µs` to raw/cuBLAS. Do not try another shared-X stage-size variant.
+- **attention_decode**: verify-full is the weakest (softmax-bound in Triton), but H13–H15 close the single-producer CUDA branch: WGMMA reached `902.8 µs`, while its gather+convert producer floor alone was `636.4 µs` versus the complete H08 call at `191.5 µs`. H16/H17 validate 16-CTA clusters, DSMEM merge and a WMMA core, but the complete fixed sliding call still loses `41.12/27.52` vs H08 `11.33 µs`; that cluster branch is closed. A fresh verify-full attempt must first beat the producer floor with wider/coalesced gather and conversion.
+- **moe_w4a16**: E04 is score-ready. H15–H18 reject larger token chunks, early dependent-phase interleave, implicit L1 weight reuse and fused finalize. H19's four-CTA TMA multicast path is correct, deterministic, spill-free and reaches 3 CTA/SM, but its bs256 GEMM1 is `1738.16` vs incumbent `238.00 µs`; fine-grained cluster multicast is closed.
+- **decode_layer**: H25 synchronizes BF16 B1 into H23 and wins `1.0035–1.0039×` in matched A/B, chiefly verify-1 (`1.018–1.021×`), across two router seeds. H26 shows why MoE-heavy sub-percent decisions need a second routing seed: local route counts moved by more than 5% even though this candidate's conclusion held.
+- **prefill_layer**: E04 is score-ready and locally bounded. H22 rejected fixed WGMMA integration. Corrected fixed-spread H28 confirms under `0.378%` optimistic geomean headroom outside MoE. H25 validates the 16K threshold; corrected fixed-router H26 and recovered-load proxy H27 both retain the 3012 threshold `512` (wins `3.5–4.8%` over `256`).
 
-## Next round plan (proposal, pending the user's decision)
+## Next round plan
 
-1. **Land every problem on the board first.** Each agent re-verifies its current `submission.py` with `bench.py --tests --scored` on the H100, then submits it within the judge budget. Expected from H100 numbers: attention ~1.6×, moe ~1.6×, decode_layer ~1.5×, prefill ~1.25×, bf16 ~1.2×. Confirm the H100→H200 transfer for decode-heavy kernels (moe unpack, bf16 12-bit decode) along the way.
-2. **A shared Hopper wgmma GEMM component.** Suggested owner: the prefill agent; it has already proven the risky parts.
-   - Why. Four problems stall on large-batch GEMMs built on `mma.sync`, far from the hardware:
-     - bf16_proj m = 128/256 is cuBLAS-level (verify16/32 loads only ~1.08–1.11×). Triton cannot beat cuBLAS there (E02, E07, H02).
-     - moe_w4a16 bs256 reaches 61% of its read ceiling: weights are re-unpacked per 16-token chunk.
-     - prefill_layer's small-expert CUDA path runs at ~207 TFLOP/s, and ncu says it is `mma.sync`-bound.
-     - decode_layer at T = 128–256 takes 340 µs vs a ~200 µs read floor for its experts, plus dense projections on cuBLAS.
-   - What:
-     - A CUDA (CuPy NVRTC, `-arch=sm_90a`) GEMM building block: wgmma m64nNk16 with FP32 accumulation, B (activations) through TMA/`cp.async` into swizzled shared memory, multi-stage pipeline.
-     - A (weights) from registers, after a pluggable decode: BF16 passthrough, bf16_proj's lossless 12-bit code, NVFP4 with E4M3 block scales.
-     - Grouped (per-expert) and plain variants, split-K with the atomic reduction.
-     - Lives in a shared place (e.g. `tools/kernels/`); each problem copies or syncs it in, since a submission must be one file.
-   - Starting points:
-     - `muse_prefill_layer/dev/wgmma_t1.py`: wgmma with A from registers and the 128-byte-swizzle B descriptor, bit-exact vs torch.
-     - `muse_prefill_layer/dev/versions/h18_wgmma_draft_submission.py`: the expert kernel draft.
-     - `LEARNINGS.md` wgmma entry; bf16 `dev/mma_gemv.py` (decode, k-permutation, escapes); moe `submission.py` (NVFP4 unpack).
-   - First milestone: a standalone wgmma GEMM that beats cuBLAS on bf16_proj's `pooler`/`unpooler` at m = 128 on the H100 (cuBLAS ~24.9 µs vs a ~19.7 µs read floor). Then each consumer integrates it.
-3. **Per-problem backlogs**: the P1 items in each problem's `EXPERIMENTS.md` Backlog (bf16 B1, attention A1–A2, moe M1, decode_layer D1–D2, prefill P1–P2).
+1. **Use the next judge window only for promotion.** First H200-check BF16 H16 because its same-session H100 ratio-of-geomeans margin over E09 is `2.82%`, while unchanged-load drift makes the conservative candidate-only gain about `1.51%` and 12-bit decode is architecture-sensitive. Directly score attention H08, MoE E04 and prefill E04. For decode, use H25 after BF16 H16 transfers cleanly; otherwise retain H23. At most one job per problem may be in flight, and every job uses a fresh pending entry through `okc_submit.py`.
+2. **Keep the H100 as the only development loop.** Start another implementation only when a pre-registered stage profile or roofline supports at least a 2%-of-score opportunity, and fail at the smallest structural gate. Decode D2b/H25 is complete and seed-robust but only a `0.35–0.39%` layer gain. The standalone BF16 H20–H23, attention H13–H17, MoE H15–H19 and prefill H25–H28 branches are closed by their measured synchronization, occupancy, producer, routing or score floors; do not turn them into parameter sweeps.
+3. **Treat WGMMA as a consumer-specific integration problem, not a magic primitive.** The natural-K NVFP4 primitive beat its matched MMA control, but real routing was `5.30×` slower than the optimized baseline. BF16's newer two-warpgroup/triple-buffer H22 remained `8.04×` slower than cuBLAS because only 32 CTAs / 64 warpgroups served 132 SMs. Attention H14's multi-group core beat its WMMA control `1.66×`, but its single-producer gather+convert floor alone was `3.32×` slower than the complete incumbent. A future design must prove production-shape occupancy and producer throughput before adding compression, merge or output machinery.
+4. **Per-problem backlogs remain authoritative.** Keep completed/refuted ideas and exact starting files there; keep this section limited to cross-problem sequencing.
 
 ## How we work
 
 ### Roles
 - One **main session** coordinates: it assigns problems to agents, reviews their reports, relays cross-problem findings, commits shared files (`AGENTS.md`, `LEARNINGS.md`, `tools/`), keeps the status table current and pushes.
-- One **agent per problem** works only inside its problem directory and commits it (see Git), plus appending to `LEARNINGS.md` and careful, announced edits to shared tools.
+- One **agent per problem** works only inside its problem directory and commits it (see Git). It reports transferable findings to the main session; the main session alone integrates them into `LEARNINGS.md`. An agent edits a shared tool only after the main session explicitly assigns that change.
 - Agents read other problems' files freely to reuse kernels; the decode/prefill layers are built from the component problems' kernels.
 - Freeze `tools/h100/run.sh`, `bench.py` and `gpu_lock.py` while any remote run is in flight. A shell may still be reading its script after the remote benchmark has printed, so a concurrent edit can turn a successful GPU run into a local wrapper `exit 2`. Check `status.sh` and get the running agent's acknowledgement before changing shared execution tools; commit those edits separately.
 - Agent briefs must include this file's rules (or point to it), the problem's current state and next step, the check/submit budget, the H100 workspace name, and the final report format:
@@ -107,6 +74,9 @@ Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists ever
   - gap with numbers;
   - next step;
   - judge jobs still queued.
+- Keep one writer per path. Agents may read any problem, but only the assigned owner edits a problem directory during that experiment. The main session owns root files and shared tools. This makes path-limited commits reliable even though every agent sees the same worktree.
+- The main session is the sole judge coordinator across machines. Pause the owner of a problem while `okc_submit.py` or `okc_archive.py` writes its `judge/`, `dev/versions/` or `EXPERIMENTS.md` paths. Another machine must pull the branch and confirm no in-flight job before sending anything.
+- Before committing shared workflow code, run `python3 -m unittest discover -s tools/tests -v`, Python compilation, shell syntax checks and `git diff --check`. The regression suite is CPU-only and must never contact the H100 or judge.
 
 ### Experiment discipline (non-negotiable)
 - Every run is an experiment with an entry in the problem's `EXPERIMENTS.md`, written as follows:
@@ -120,8 +90,9 @@ Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists ever
 ### Iterate on the H100, confirm on the judge
 - The H100 mini-judge (`tools/h100/bench.py`) reproduces the judge's method and takes seconds; the judge queue takes 0.5–3 h. Develop and decide on the H100; use the judge only to confirm and to score.
 - The judge is not a tuning loop. Search, paired A/B, correctness, scored-shape evaluation and candidate promotion happen on the H100 first. A judge job should answer one remaining architecture-transfer question or put an already H100-proven candidate on the board; never send a parameter sweep or an unverified current working file.
-- Isolation: each problem/agent uses its own workspace `OKC_WS=<name>` (separate remote copy of the repo, mirrored with `--delete`). Anything that runs on the GPU (timing, correctness checks, Triton/NVRTC compiles that launch kernels) holds the GPU lock: `bench.py` does; use `tools/h100/gpu_lock.py` in your scripts, or `run.sh --lock`. Keep each locked run to a few minutes; split long sweeps. 80 GB of GPU memory is shared.
+- Isolation: every call sets a globally unique `OKC_WS=<name>` for its problem/agent (there is deliberately no default). Each name gets a separate remote copy, mirrored with `--delete`. `run.sh` normalizes SSH aliases through `ssh -G` and serializes callers that resolve to the same user/hostname/port plus workspace on one local machine across rsync, execution and result copy-back. Different machines must still use different workspace names. Remote rsync and execution enter a physically validated workspace before operating, so path replacement cannot redirect `--delete`. **Invoke every command that can touch CUDA through `tools/h100/run.sh --lock ...`**, including `bench.py`; this outer lock is the auditable boundary. `bench.py` and scripts using `tools/h100/gpu_lock.py` also lock internally as defense in depth and become no-ops under the outer lock. Keep each locked run to a few minutes; split long sweeps. 80 GB of GPU memory is shared.
 - Agents may prepare code and pre-register experiments in parallel, but GPU work is deliberately serialized by the lock. Stage the script and hypothesis before joining the lock queue, then release the GPU before analyzing and writing the result.
+- Keep a ready H100 queue: while one owner runs, the other owners prepare their next smallest decision-changing correctness, paired-A/B or profiling gate off-GPU. When the lock becomes free, launch the next ready gate before doing long-form analysis. Stop failed gates early and immediately record/reassign them. Optimize for useful GPU duty cycle, not synthetic utilization: redundant incumbent replays or burn loops that cannot change a decision are still prohibited.
 - The node is preemptible. Code lives here and is copied over on every call. Write result files under `h100_out/` (copied back to `h100_out/$OKC_WS/`) and record results in `EXPERIMENTS.md` immediately.
 - On a resumed or replaced node, first re-run one exact, versioned best candidate end to end. Record its SHA-256 and require it to reproduce the prior score within a pre-registered tolerance before changing `submission.py`; this distinguishes machine drift from a code change.
 - H100 vs H200: the H200 has 1.43× the bandwidth at the same instruction rate. Rankings of memory-bound configurations carry over; instruction-heavy kernels (weight decode/unpack) may gain less on the H200. That is what judge checks calibrate.
@@ -134,9 +105,11 @@ Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists ever
   - enforces the budget above;
   - copies the exact file to `<problem>/dev/versions/<entry>.py`;
   - sends it and logs the job id, snapshot path and hash in `<problem>/judge/SUBMITTED.md`;
-  - commits the snapshot and the ledger at once.
+  - commits the snapshot, ledger and pre-registered `EXPERIMENTS.md` entry at once.
   This exists because decode_layer E03/E04 lost their code: it was neither snapshotted nor committed before `submission.py` moved on.
 - After jobs finish, run `python3 tools/okc_archive.py` and fill the E entries. Before every judge job, check `okc jobs`: a cancelled local command may already have queued one.
+- Use a fresh entry id whose section contains `- Result: pending.` Historical submissions predate `SUBMITTED.md`; never reuse one of their E/S ids. The tool rejects finalized entries, path escapes, wrong problem markers, duplicate ledger rows and concurrent same-problem sends, and it submits the hashed snapshot rather than the mutable working file.
+- The submit tool writes a durable intent in the repository's common Git directory before contacting the judge. If the connection drops after acceptance, rerun the exact same command from the recorded originating worktree: it reconciles the new job from `okc jobs`, writes the ledger and commits without sending twice. Recovery accepts only a matching mode and a bounded acceptance-time window. If reconciliation is ambiguous, it fails closed and tells the coordinator to inspect jobs; never delete that intent merely to make the command proceed.
 
 ### Git
 - Branch `okc-optimization`; remote is private.
@@ -149,15 +122,16 @@ Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists ever
 ## Tools
 
 ### H100 (`tools/h100/`)
-- `run.sh [--lock] <cmd>`: mirrors the repo to `~/okc-ws/$OKC_WS` on the H100 and runs `<cmd>` there from the repo root, in `~/okc-venv`, then copies `h100_out/` back. The venv matches the judge: torch 2.14.1+cu130, triton 3.8.0, SGLang at the baselines' commit `a55ab7d`, sglang-kernel 0.4.9, flashinfer 0.7.0.post1, deep_gemm, cutlass DSL 4.8.0, CuPy 14.2, so every `baseline.py` runs.
+- `run.sh --lock <cmd>`: serializes the full same-workspace lifecycle locally, mirrors the repo to `~/okc-ws/$OKC_WS`, runs `<cmd>` there from the repo root under the shared remote GPU lock in `~/okc-venv`, then copies `h100_out/` back. `--lock` is required for every CUDA-capable command. The wrappers preserve argument boundaries (including Python `-c` and values containing spaces), record the live owner and clear it on exit. The venv matches the judge: torch 2.14.1+cu130, triton 3.8.0, SGLang at the baselines' commit `a55ab7d`, sglang-kernel 0.4.9, flashinfer 0.7.0.post1, deep_gemm, cutlass DSL 4.8.0, CuPy 14.2, so every `baseline.py` runs.
 - Set `OKC_H100_IDENTITY=/path/to/key` when the node uses a non-default SSH identity. This is preferable to a session-local `ssh-agent`, because every agent and resumed shell gets the same explicit transport configuration.
 - `bench.py <problem> [--file F] [--tests] [--scored] [--case 'k=v,...'] [--no-time]`: the mini-judge.
   - `--file` and `--baseline` are relative to `<problem>/`, not the repository root. For example use `--file dev/versions/e04.py`, not `--file muse_x/dev/versions/e04.py`.
   - Checks every case with the problem's `check_implementation` (calls `reference.collect()` and `case_fields()` when defined).
   - Times CUDA-graph replays of the submission and `baseline.py` like the judge: cold L2 before each replay (reading a buffer larger than L2), replay overhead subtracted, speedup as the median of paired ratios.
   - Prints per-load and geometric-mean speedups from TASK.md's table.
-  - Judge-side steps it does not replicate: `weights_fields` (the layer problems' router-seed search). Problems needing them add their own probe scripts in `dev/`.
+  - It is not fully judge-input-matched for the two layer problems: raw public case dictionaries omit the routing targets consumed by `weights_fields`, and the judge combines public case seeds with a per-run seed. Exact archived floors let us recover decode `router_distinct` and prefill `router_load`, but not either problem's complete target pair. Decode H26 measured a 19-second proxy search and >5% route-count movement; prefill H27 used the recoverable load-only target and is still explicitly partial. Use problem probes and a second router seed for MoE-heavy sub-percent decisions; never label plain `bench.py` or a one-axis target search as exact judge routing.
 - `gpu_lock.py`: `with gpu_lock(label): ...`; no-op under `run.sh --lock`; reports the holder while waiting.
+- Lock and owner metadata must be private regular single-link files owned by the remote user (`0600`). A host created by an older workflow may have `/tmp/okc_gpu.lock` at `0664`; first verify its uid/type/link count and that no process holds it, then tighten it to `0600`. Never delete or replace a live lock path to bypass this fail-closed check.
 - `status.sh`: lock owner, GPU processes and memory, workspaces.
 - `setup.sh`: rebuilds the venv on a fresh Ubuntu 24.04 node with a CUDA 13 driver (~10 min).
 - Calibration: bf16_proj E05 measured 1.151× on the H100 vs 1.1675× on the judge; per-shape speedups agree within a few percent.
@@ -169,11 +143,14 @@ Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists ever
 - Mostly superseded by the H100, but useful when the node is gone.
 
 ### Judge submission (`tools/okc_submit.py`)
-- `python3 tools/okc_submit.py <problem> <check|submit> <entry> [--file F] [--force]`: budget check, snapshot to `dev/versions/<entry>.py`, send, ledger `judge/SUBMITTED.md`, commit. `--force` bypasses the budget; justify it in the entry.
+- `python3 tools/okc_submit.py <problem> <check|submit> <entry> [--file F] [--force]`: budget check, immutable/atomic snapshot to `dev/versions/<entry>.py`, durable pre-send intent, send/reconcile, ledger `judge/SUBMITTED.md`, commit. Per-problem submit locks live in the common Git directory so linked worktrees cannot race. `--force` bypasses the budget; justify it in the entry.
 
 ### Judge archive (`tools/okc_archive.py`)
-- `python3 tools/okc_archive.py` stores every finished job as `<problem>/judge/<job>.json` (profiler spam stripped) and rewrites `<problem>/judge/INDEX.md`.
+- `python3 tools/okc_archive.py` stores every terminal job as `<problem>/judge/<job>.json` (profiler spam stripped) and rewrites `<problem>/judge/INDEX.md`.
 - `python3 tools/okc_archive.py <job.json>` prints that job's per-shape summary.
+
+### Workflow regression tests (`tools/tests/`)
+- `python3 -m unittest discover -s tools/tests -v`: hermetic tests for H100 lock lifetime, signal handling, workspace containment, judge intent recovery, immutable snapshots and archive input validation. They use temporary files/directories, mocked external services and real temporary Git repositories; they never contact the H100 or judge.
 
 ## Things everyone should know
 
@@ -192,7 +169,7 @@ From `LEARNINGS.md`; read the full file.
 - Weight bytes are the remaining lever at the floor. BF16 weights from N(0, 1/k) have ~1.6 bits of exponent entropy, so a 12-bit code (low byte + sign/3-bit window code, ~1e-4 escapes corrected exactly) is lossless and saves 25%.
   - Decode it in CUDA, straight into `mma` A-fragment registers (`LOP3`/`IADD`/`PRMT`, ~1.75 instr/weight). In Triton the layout conversions cost more than the bytes saved (bf16 H11).
 - With a per-lane global B-fragment read, L1 request throughput becomes the bottleneck at larger m. Permute k in the prepacked weights so each lane's activations are one contiguous 16-byte load (bf16 H12).
-- `mma.sync` kernels plateau well below wgmma for large batches (prefill, moe). wgmma from NVRTC works with `-arch=sm_90a` (prefill `dev/wgmma_t1.py`).
+- WGMMA from NVRTC works with `-arch=sm_90a` (prefill `dev/wgmma_t1.py`), but a matched primitive win is insufficient: H22/H17 show that only a pipelined, multi-tile schedule that beats the production incumbent on the exact routed shape is worth integrating.
 - Triton `inline_asm_elementwise` with `pack > 1` depends on Triton's register layout and can silently read wrong bytes (prefill E01).
 - PDL (programmatic dependent launch) saves ~0.5 µs per kernel boundary at best. `.ca` (L1-caching) `cp.async` beats `.cg` when blocks on an SM share activation rows (moe H07).
 
