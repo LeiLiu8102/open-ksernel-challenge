@@ -274,6 +274,14 @@ Tried and rejected:
 - Result (µs, cur → mf for the shape's own bucket): d1s `113.9 → 112.4`, v1s `186.8 → 185.4`, d16s `175.2 → 173.3`, d32s `239.7 → 237.3`, v16s `350.3 → 349.1`; control variants on the same shapes moved by up to ±2.9 µs (d32s: all variants `236.8–238.4`).
 - Analysis: inconclusive: −1.2 to −2.4 µs against ±1.5–3 µs probe noise. Not adopted (the fused finalize is also newer, less-validated code in muse_moe_w4a16).
 
+## H22 — Re-verify the current H19 submission on the resumed H100
+
+- Date: 2026-10-24 PT
+- Hypothesis: `submission.py` is byte-identical to `dev/versions/submission_h19.py`, so it should still pass all 13 tests and reproduce H19's `1.5703×` geomean within normal cross-run / resumed-node noise. Success gate: 13/13 tests, geomean at least `1.54×` (within 2% of H19), and no load-level speedup regressing by more than about 5% without a matching baseline or routing-load shift.
+- Setting: `SSH_AUTH_SOCK=/tmp/okc-agent-codex.sock OKC_WS=decode-codex tools/h100/run.sh python tools/h100/bench.py muse_decode_layer --tests --scored`; current `submission.py` (SHA-256 `a2694676061e8254cbeef1a09f8a2437c879f7e373b06b20de4b87e611740553`), H100 mini-judge protocol, isolated remote workspace and GPU lock. The local harness still does not reproduce the judge's `weights_fields` router-seed search, so load-level routing can differ from the archived H19 run.
+- Result: 13/13 tests passed; geomean `1.5712×`. Load speedups: decode 1 `1.768×`, decode 16 `1.535×`, decode 32 `1.517×`, verify 1 `1.708×`, verify 16 `1.479×`, verify 32 `1.446×`. Per shape, ours / SGLang (µs): d1 `108.37/194.59`, `121.04/205.58`; d16 `229.12/347.68`, `298.75/470.26`; d32 `193.06/259.87`, `486.94/833.66`; v1 `166.43/287.70`, `190.88/316.05`; v16 `352.08/546.94`, `550.42/739.09`; v32 `472.34/719.74`, `852.99/1127.95`. Replay overhead `3.49 µs`; all in-`prepare()` dense/router/MoE/attention correctness gates passed.
+- Analysis: confirmed. Geomean is effectively identical to H19 (`1.5712×` vs `1.5703×`), and every load-level speedup is within about 0.4% of H19 (`1.763/1.538/1.512/1.702/1.480/1.451×`). Keep `submission.py`; the resumed node and shared-agent workflow are stable enough for the H23 plan-only attention integration test.
+
 ## Status after judge archive (2026-10-24 PT)
 
 - `submission.py` = `dev/versions/submission_h19.py` (H100 mini-judge `1.5703×`, 13/13 tests; `TUNE = False`, correctness gates on). No experiment running.
