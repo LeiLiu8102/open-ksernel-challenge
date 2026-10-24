@@ -4,15 +4,15 @@ Each experiment changes one implementation choice where practical. The official 
 
 ## Backlog (next steps; keep current)
 
-State at the 2026-10-24 pause: judge best check `1.2397×` (E02); E03 check and S01 scored run queued; `submission.py` = `dev/h08.py` (H100 `1.628×`, 16/16 tests), not yet judge-checked; not on the board. Compiled from the agent's pause report. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+State after the 2026-10-24 archive: judge best check `1.4644×` (E03); S01 passed as a scored run at `1.2323×`, so the problem is on the board. `submission.py` = `dev/h08.py` byte-for-byte (H100 `1.6284×`, 16/16 tests), but its H07/H08 plan changes have not been judge-checked. E03 transferred from H100 `1.5436×` to H200 `1.4644×` (-5.1% in speedup); S01 transferred from `1.3555×` to `1.2323×` (-9.1%). No judge job is queued. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
 
 Open:
-- **A1 (P1): get on the board.** Fill E03/S01 when they finish. Verify `submission.py` (H08 state) with `bench.py --tests --scored`, then submit it if it beats the best judge result.
+- **A1 (P1): score the current H08 state.** Getting on the board is done (S01: `1.2323×`); E03 establishes the newer kernel structure at `1.4644×`. Re-verify `submission.py` with `bench.py --tests --scored`, then submit it: H08 is +5.5% over E03's code on the same H100 (`1.6284×` vs `1.5436×`) and differs only in six hardcoded plans.
 - **A2 (P1): verify-full, cheap test.** Split verify's 64 query rows over two 32-row programs, so Triton takes the per-warp `mma.sync` path instead of a wgmma path whose softmax step dominates. Designed, not started at the pause.
-  - Why: verify full is the weakest shape, `1.16–1.17×`. H100: verify 16 full `189` vs SGLang `222 µs` (floor ~112), verify 32 full `365` vs `424` (floor ~221). It is bound by Triton's softmax arithmetic (H06 probe: +110 µs).
+  - Why: verify full remains the weakest shape. E03 on H200 reached only `1.076×` / `1.044×` at B=16/32 (`190.55` / `372.56 µs`, floors `63.39` / `126.78 µs`); H08 on H100 reached `196` / `365 µs` versus SGLang `222` / `424`. It is bound by Triton's softmax arithmetic (H06 probe: +110 µs).
 - **A3 (P2): verify-full CUDA kernel** (CuPy NVRTC, as in moe/bf16). Each warp owns 16 query rows and does its own softmax; cache tiles are converted once in shared memory. Agent estimate: verify full `-35%` → geomean `~+11%` (H100 `≈1.63 → ≈1.8×`).
 - **A4 (P3): sliding shapes** (`8–32 µs` vs `0.2–5 µs` of bytes). They are latency-bound: about a `3 µs` floor of dependent loads, plus `~2 µs` for any cross-program merge (H05). The straight-line sliding kernel (H06) took decode 1 sliding `11.0 → 8.3 µs`. Remaining levers: fewer dependent loads per step; avoid a merge when one program suffices.
-- **A5 (P3): decode full.** `123 / 238 µs` at B=16/32 vs gather ceilings `~112 / 221 µs` (H100); little headroom left. 2-warp programs with deeper load pipelines already gave `-8%` (H08).
+- **A5 (P3): decode full.** E03 on H200 measured `123.56 / 234.42 µs` at B=16/32; on H100 the gather ceilings are `~112 / 221 µs`. H08's 2-warp, six-stage plans gave another `-8%` on H100 but still need judge confirmation.
 
 Tried and rejected:
 - FP8 query path: 6–9% error for at most 7% speed (E02).
@@ -93,7 +93,8 @@ Tried and rejected:
 - Code: `dev/versions/e02_hard.py` = E02's checked file with `DEV_HARNESS = False` and the 12 plans its on-GPU sweep chose written into `_STATE["plans"]` (no import-time work). H100: 16/16 tests, `1.3555×`.
 - Hypothesis: holds a leaderboard rank at about E02's `1.24×` (the user asked for an early submit of judge-verified kernels).
 - Setting: `okc submit` (scored). Job `9cf3b07c6b4f4bcb`.
-- Result: pending.
+- Result: 16/16 tests passed; scored speedup `1.2323×` (95% interval `1.2138–1.2508×`), score `3056.36 µs`. Load speedups: decode 1 `1.751×`, decode 16 `1.476×`, decode 32 `1.407×`, verify 1 `1.071×`, verify 16 `0.981×`, verify 32 `0.916×`. Per shape, ours / SGLang (µs): d1 `10.44/20.77`, `22.06/31.50`; d16 `14.44/26.70`, `146.55/200.78`; d32 `18.90/31.15`, `283.28/385.46`; v1 `21.04/22.82`, `34.83/36.53`; v16 `23.36/29.07`, `227.69/205.79`; v32 `32.34/34.58`, `441.52/390.10`.
+- Analysis: confirmed the early-board hypothesis and reproduced E02 (`1.2397×`) within noise, as expected for identical checked code with the harness disabled. H100 over-predicted this code's H200 speedup by 9.1% (`1.3555×` → `1.2323×`). This is a safe scored fallback, not the best candidate: E03's checked structure is materially faster, and current H08 improves its plans further.
 
 ## E03 — Judge check of v3 + sliding kernel with H100-tuned plans
 
@@ -101,7 +102,8 @@ Tried and rejected:
 - Code: `submission.py`: `_attn_kernel` (HPC 1/2 block-diagonal tile, parallel spin merge, unmasked full blocks) and `_slide_kernel`; PLANS hardcoded from H03/H04/H06; FP16 QK everywhere; no import-time work.
 - Hypothesis: the H100 gains over E02 (1.356× → 1.544×, +14%) carry to the H200, giving ~1.40× on the judge. Expect the biggest per-shape gains on decode 1 sliding (H100 −10%), decode full (−7–11%), verify 1 (−25–30%) and verify 16/32 full (−12%).
 - Setting: `okc check submission.py --json`. Job `c1c6353aa3a249d5`.
-- Result: pending.
+- Result: 16/16 tests passed; check speedup `1.4644×` (95% interval `1.4424–1.4863×`), score `2571.96 µs`. Load speedups: decode 1 `2.019×`, decode 16 `1.754×`, decode 32 `1.630×`, verify 1 `1.450×`, verify 16 `1.128×`, verify 32 `1.045×`. Per shape, ours / SGLang (µs): d1 `8.69/20.53`, `19.74/31.30`; d16 `12.06/26.66`, `123.56/200.85`; d32 `19.71/31.34`, `234.42/384.40`; v1 `14.92/22.98`, `27.73/36.35`; v16 `22.88/29.23`, `190.55/205.06`; v32 `32.75/34.34`, `372.56/388.86`.
+- Analysis: confirmed, and exceeded the `~1.40×` prediction. Relative to E02, the overall speedup rose 18.1% and score time fell 15.3%; the structural changes cut most targeted shapes by 9–29%. Decode-32 sliding and verify-32 sliding regressed slightly, exactly the occupancy case H07 later retuned. H100 over-predicted by 5.1% (`1.5436×` → `1.4644×`), but the gain over E02 transferred decisively. Keep E03 as the best judge-verified structure; current H08 is the same code with six later H07/H08 plan changes and remains the best local candidate.
 
 ## H07 — Why are batched sliding shapes 3× their byte time? (ncu, H100)
 
@@ -119,8 +121,8 @@ Tried and rejected:
 - Result: decode 16 full `124.7 µs` with `(2, 32 splits, BN 32, 2 warps, 6 stages, 8 mergers)` (was 136.4); decode 32 full `240.1` with `(2, 16, 32, 2, 6, 4)` (was 261.7); decode 1 full `19.5` with `(2, 256, 32, 2, 6)` (was 20.4–21.0); verify 16 full `196.1` `(1, 16, 32, 4, 6, 16)`, verify 32 full `368.0` `(1, 16, 64, 4, 5, 16)`; sliding shapes unchanged. Bench: 16/16 pass; decode 16 full `123.1`, decode 32 full `238.3` (2.54 TB/s), verify 32 full `364.9`; loads 2.359 / 1.907 / 1.782 / 1.622 / 1.232 / 1.164; geomean **`1.6284×`** on the H100 (H06: 1.5436×).
 - Analysis: confirmed: memory-level parallelism, not the gather, limited the decode-full kernel; 2-warp programs with 6-stage pipelines gave −8% on decode 16/32 full. Keep. Verify full remains the weakest (softmax-bound, H06). Saved as `dev/h08.py`.
 
-## Status at pause (2026-10-23 PT)
+## Status after judge archive (2026-10-24 PT)
 
-- Judge: E03 check `c1c6353aa3a249d5` (code = `dev/versions/e03.py`, H06 plans) and S01 scored submit `9cf3b07c6b4f4bcb` (`dev/versions/e02_hard.py`) are still queued; results to be filled into E03/S01.
-- `submission.py` now = `dev/h08.py` (E03's kernels + H07/H08 plans; H100 `1.6284×`, 16/16 tests). Not yet judge-checked.
+- Judge: best check E03 `1.4644×` (`c1c6353aa3a249d5`, `dev/versions/e03.py`); scored S01 `1.2323×` (`9cf3b07c6b4f4bcb`, `dev/versions/e02_hard.py`). Both passed all 16 tests; no job remains queued.
+- `submission.py` = `dev/h08.py` byte-for-byte (E03's kernels + H07/H08 plans; H100 `1.6284×`, 16/16 tests). It is the best local candidate but has not been judge-checked or scored.
 - Not started: splitting verify's 64 query rows over 2 programs (M=32, mma.sync instead of wgmma) to cut the softmax cost.
