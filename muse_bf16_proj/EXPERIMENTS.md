@@ -215,4 +215,12 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
 - Date: 2026-10-23 PT
 - Hypothesis: H09's collapse at `M >= 16` comes from per-lane global x loads in the rolling loop (`2·NTOK/8` per fragment) and a `U·NT·2`-register x ring. Staging each CTA's x slice in padded shared memory once (overlapped with the first W fragment loads) and reading B fragments with `ldmatrix.x4` (both b registers of two n8 tiles per instruction) removes both. More row blocks per CTA (`R = 2–4`) amortize the x staging traffic. Expected: compressed beats the E08 plans at `M = 16/32` by roughly the margins seen at `M = 8` (`pooler` `~-12%`, full unpooler vs cuBLAS `~-15%`, `qkv_gate` `~-6%`).
 - Setting: `dev/mma_gemv.py` `XSMEM=1` (x tile `[NTOK][K/S + 8]` bf16; `ldmatrix.x4`/`x2`); shared memory caps `K/S` (`NTOK=32`: `K/S <= ~3000`). `dev/h10.py`: compressed `XSMEM` configs at `M = 16, 32` (and `M = 8` for comparison with H09) vs the E08 plan in the same run, correctness via `check_implementation`.
-- Result: pending.
+- Result: all variants correct, all much slower than the E08 plans. Three rounds, paired µs (compressed + `XSMEM` | E08 plan or cuBLAS):
+  - (1) Plain staging loop, U=8: `pooler` `M=8` `(8,1,8,8,1)` `44.75 | 23.10` (H09 without `XSMEM`: `20.46`); `M=16` best `33.68 | 23.47`; `M=32` best `52.21 | 24.70`; `o` `M=16` `17.22 | 6.56`.
+  - (2) U=16/32 and non-volatile `mma`/`ldmatrix`: no better (`pooler` `M=16` `39.5–46.7`, `o` `M=16` `17.12`).
+  - (3) `cp.async` staging: `pooler` `M=8/16/32` best `24.08 / 27.76 / 41.28` vs `22.96 / 23.18 / 24.78`; `qkv_gate` `M=16/32` `18.37 / 23.39` vs `15.54 / 16.00`; full unpooler `25.31 / 42.02` vs cuBLAS `22.86 / 23.41`; `o` `11.06 / 15.20` vs `6.50 / 6.78`.
+- Analysis:
+  - Round 1's culprit was not prefetch depth (round 2 refutes that) but the staging loop. Its trip count is a runtime value and each iteration's shared store waits on its global load, so every thread runs a serial chain of `NTOK·(K/S)/8/threads` round trips (`~16` for `o` at `M=16`, `~10 µs`). `cp.async` (round 3) removes the chain (`o` `17.1 → 11.1 µs`).
+  - The design is still structurally wrong for `M >= 16`. It makes each CTA wait for its whole x slice (tens of KB) before the first MMA, and that slice's shared memory lowers occupancy (fewer resident warps to keep W loads in flight).
+  - Triton avoids both by pipelining x together with W along K. The matching CUDA design: all warps of a CTA advance over K in lockstep (`KW = 1`, R row blocks per CTA), x streamed in chunks through a multi-stage `cp.async` ring shared by the R warps, W still decoded from registers.
+  - Not pursued yet; the `M <= 8` path (H09, no `XSMEM`) stays as is. Weigh this against other levers once E08/E09 report.
