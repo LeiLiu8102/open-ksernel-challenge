@@ -121,6 +121,14 @@ Tried and rejected:
 - Result: decode 16 full `124.7 µs` with `(2, 32 splits, BN 32, 2 warps, 6 stages, 8 mergers)` (was 136.4); decode 32 full `240.1` with `(2, 16, 32, 2, 6, 4)` (was 261.7); decode 1 full `19.5` with `(2, 256, 32, 2, 6)` (was 20.4–21.0); verify 16 full `196.1` `(1, 16, 32, 4, 6, 16)`, verify 32 full `368.0` `(1, 16, 64, 4, 5, 16)`; sliding shapes unchanged. Bench: 16/16 pass; decode 16 full `123.1`, decode 32 full `238.3` (2.54 TB/s), verify 32 full `364.9`; loads 2.359 / 1.907 / 1.782 / 1.622 / 1.232 / 1.164; geomean **`1.6284×`** on the H100 (H06: 1.5436×).
 - Analysis: confirmed: memory-level parallelism, not the gather, limited the decode-full kernel; 2-warp programs with 6-stage pipelines gave −8% on decode 16/32 full. Keep. Verify full remains the weakest (softmax-bound, H06). Saved as `dev/h08.py`.
 
+## H09 — Re-verify the current H08 submission on the resumed H100
+
+- Date: 2026-10-24 PT
+- Hypothesis: `submission.py` is byte-identical to `dev/h08.py`, so it should still pass all 16 tests and reproduce H08's `1.6284×` geomean within normal cross-run / resumed-node noise. Success gate: 16/16 tests, geomean at least `1.59×` (within 2.4% of H08), and no load-level speedup regressing by more than about 5% without a matching baseline shift.
+- Setting: `SSH_AUTH_SOCK=/tmp/okc-agent-codex.sock OKC_WS=attn-codex tools/h100/run.sh python tools/h100/bench.py muse_attention_decode --tests --scored`; current `submission.py` (SHA-256 `f4cff109d8c039b5c2157fce533e6db4e990fa194a6d94f5c7ceb35a81beba25`), H100 mini-judge protocol, isolated remote workspace and GPU lock.
+- Result: 16/16 tests passed; geomean `1.6236×`. Load speedups: decode 1 `2.336×`, decode 16 `1.910×`, decode 32 `1.785×`, verify 1 `1.609×`, verify 16 `1.228×`, verify 32 `1.164×`. Per shape, ours / SGLang (µs): d1 `8.42/23.15`, `19.01/34.37`; d16 `12.08/28.59`, `123.28/219.54`; d32 `18.30/34.43`, `238.66/421.01`; v1 `14.59/25.28`, `27.42/38.93`; v16 `22.00/30.98`, `191.82/224.27`; v32 `32.14/37.60`, `365.94/425.44`. Replay overhead `2.98 µs`.
+- Analysis: confirmed. Geomean is only 0.3% below H08 (`1.6236×` vs `1.6284×`), and every load-level speedup is within about 1% of H08 (`2.359/1.907/1.782/1.622/1.232/1.164×`). Absolute SGLang times shifted on the resumed node, but paired ratios and our kernel times are stable. Keep `submission.py`; it is ready for a scored run after the daily judge budget resets.
+
 ## Status after judge archive (2026-10-24 PT)
 
 - Judge: best check E03 `1.4644×` (`c1c6353aa3a249d5`, `dev/versions/e03.py`); scored S01 `1.2323×` (`9cf3b07c6b4f4bcb`, `dev/versions/e02_hard.py`). Both passed all 16 tests; no job remains queued.
