@@ -100,6 +100,7 @@ Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists ever
 - One **main session** coordinates: it assigns problems to agents, reviews their reports, relays cross-problem findings, commits shared files (`AGENTS.md`, `LEARNINGS.md`, `tools/`), keeps the status table current and pushes.
 - One **agent per problem** works only inside its problem directory and commits it (see Git), plus appending to `LEARNINGS.md` and careful, announced edits to shared tools.
 - Agents read other problems' files freely to reuse kernels; the decode/prefill layers are built from the component problems' kernels.
+- Freeze `tools/h100/run.sh`, `bench.py` and `gpu_lock.py` while any remote run is in flight. A shell may still be reading its script after the remote benchmark has printed, so a concurrent edit can turn a successful GPU run into a local wrapper `exit 2`. Check `status.sh` and get the running agent's acknowledgement before changing shared execution tools; commit those edits separately.
 - Agent briefs must include this file's rules (or point to it), the problem's current state and next step, the check/submit budget, the H100 workspace name, and the final report format:
   - best judge result;
   - timeline of one-line conclusions;
@@ -118,7 +119,9 @@ Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists ever
 
 ### Iterate on the H100, confirm on the judge
 - The H100 mini-judge (`tools/h100/bench.py`) reproduces the judge's method and takes seconds; the judge queue takes 0.5–3 h. Develop and decide on the H100; use the judge only to confirm and to score.
+- The judge is not a tuning loop. Search, paired A/B, correctness, scored-shape evaluation and candidate promotion happen on the H100 first. A judge job should answer one remaining architecture-transfer question or put an already H100-proven candidate on the board; never send a parameter sweep or an unverified current working file.
 - Isolation: each problem/agent uses its own workspace `OKC_WS=<name>` (separate remote copy of the repo, mirrored with `--delete`). Anything that runs on the GPU (timing, correctness checks, Triton/NVRTC compiles that launch kernels) holds the GPU lock: `bench.py` does; use `tools/h100/gpu_lock.py` in your scripts, or `run.sh --lock`. Keep each locked run to a few minutes; split long sweeps. 80 GB of GPU memory is shared.
+- Agents may prepare code and pre-register experiments in parallel, but GPU work is deliberately serialized by the lock. Stage the script and hypothesis before joining the lock queue, then release the GPU before analyzing and writing the result.
 - The node is preemptible. Code lives here and is copied over on every call. Write result files under `h100_out/` (copied back to `h100_out/$OKC_WS/`) and record results in `EXPERIMENTS.md` immediately.
 - On a resumed or replaced node, first re-run one exact, versioned best candidate end to end. Record its SHA-256 and require it to reproduce the prior score within a pre-registered tolerance before changing `submission.py`; this distinguishes machine drift from a code change.
 - H100 vs H200: the H200 has 1.43× the bandwidth at the same instruction rate. Rankings of memory-bound configurations carry over; instruction-heavy kernels (weight decode/unpack) may gain less on the H200. That is what judge checks calibrate.
