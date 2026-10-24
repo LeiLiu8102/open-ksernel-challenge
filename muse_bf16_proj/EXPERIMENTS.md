@@ -4,15 +4,12 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 ## Backlog (next steps; keep current)
 
-State after the 2026-10-24 archive: board and judge best `1.2271×` (E09); E08/E09 both passed, and `submission.py` = E09 (H100 `1.2209×`, H200 `1.2271×`). Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+State after H15: board and judge best `1.2271×` (E09); `submission.py` remains E09 (H100 `1.2209×`, H200 `1.2271×`). The tracked B1 candidate passes the H100 gate at `1.2484×` but has not been flattened or sent to the judge. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+
+Validated, waiting for the next judge window:
+- **B1 (H14/H15): k-permuted/RW CUDA winners for `M <= 16`.** H14 re-swept directly against E09 and selected 11/12 shape keys; `pooler M=1` retained E09. The tracked development candidate `dev/versions/h15_b1.py` passed 9/9 tests, 30/30 scored shapes, and the `1.245×` H100 gate (`1.2484×`, `+2.25%` over E09's H100 result). It composes two tracked modules and must be flattened into one file before a later judge run; do not change `submission.py` until then.
 
 Open:
-- **B1 (P1): hardcode the H12/H13 CUDA winners for m ≤ 16.** `submission.py` embeds the H09 kernel (no k-permutation, NTOK=8 only). Replace it with `dev/mma_gemv.py` (k-permuted fragments, RW rows per warp) and extend "c" plans to the 9–16 bucket.
-  - Measured winners (H100, paired vs the E08 plan): `M=8` `pooler` `18.77` vs `22.85 µs`, `qkv_gate` `12.50` vs `15.41`, unpooler slice `5.09` vs `5.62` (H12).
-  - `M=16`: `pooler` RW2 `21.82` vs `23.07`, `qkv_gate` RW2 S4 cluster `14.98` vs `15.55`, full unpooler R2 RW1 `21.18` vs cuBLAS `23.12` (H13).
-  - Router with uncompressed k-permuted weights (`R1 RW1 KW8 U2 S8` cluster): `5.60` vs `6.05` at `M=8`, `5.50` vs `6.18` at `M=16` (H13).
-  - Re-sweep configs around these with `dev/sweep.py`-style runs before hardcoding. Expected `+2–4%` on the judge.
-  - E09 settled the transfer question: relative to E08, the full score gained `+3.3%` on the H100 (`1.182× → 1.2209×`) and `+2.5%` on the H200 (`1.1967× → 1.2271×`). Compression transfers, slightly attenuated. The H200 profile says to re-rank per shape: the flat compressed path clearly wins `pooler`/unpooler at `M <= 8` and `qkv_gate M=1`, but `qkv_gate M=8` and `o M=1` did not beat E08 there. Re-sweep the H12/H13 k-permuted configs before hardcoding rather than enabling every H100 winner blindly.
 - **B2 (P2): `M = 32` (decode 32 load).** All CUDA variants lose at `M=32` (best `pooler` `26.99` vs `24.43 µs`, H13); the bottleneck is x loads.
   - Design (H10 analysis): all warps of a CTA advance over K in lockstep (KW = 1, R row blocks per CTA). x streams in K-chunks through a multi-stage `cp.async` ring in padded shared memory, shared by the R warps, read with conflict-free `LDS.128` (k-permuted layout) or `ldmatrix`. W stays a register ring with in-register 12-bit decode.
   - Expected: `pooler` `~21`, `qkv_gate` `~13.5`, full unpooler `~20 µs`, i.e. `~+10%` on decode 32.
@@ -313,3 +310,14 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
   - The hypothesis is confirmed for 11 of 12 shapes. Only `pooler M=1` fails the pre-registered gate (`+0.76%`, `0.14 µs`); it must retain E09's flat-compressed plan. Every other shape clears both `2%` and `0.15 µs`, so those 11 alone advance to the tracked B1 candidate.
   - The large `qkv_gate M=8` margin (`14.49%`) shows that k permutation fixes a real x-load cost on top of E09, not just the older E08 comparison. The `M=16` gains are smaller for `qkv_gate`/`pooler` (`3–4%`) but repeat over 64 pairs; full unpooler and the uncompressed router remain stronger (`8–11%`).
   - E09 remains the fallback per shape, preserving all E08-derived Triton/TMA/cuBLAS choices and E09's `pooler M=1`; `o`, `M=32`, and all larger shapes are untouched. This is still H100 evidence. In particular, E09's cross-run H200 `qkv_gate M=8` regression means the full candidate must clear the aggregate H100 gate before any later judge check.
+
+## H15 — B1 gated candidate: H14 winners over E09
+
+- Date: 2026-10-24 PT
+- Hypothesis: routing only H14's 11 confirmed winners to the k-permuted/RW kernel, with exact E09 fallback everywhere else, will preserve 9/9 tests and all 30 scored-shape checks while lifting E09's H100 geometric mean from `1.2209×` to at least `1.245×` (the pre-registered `+2%` gate). The largest contribution should come from `qkv_gate M=8` (`14.49%` faster per H14), with raw router and unpooler wins adding across decode/verify loads.
+- Setting: tracked candidate `dev/versions/h15_b1.py`, composing immutable `dev/versions/e09.py` with the tracked k-permuted `dev/mma_gemv.py`. Override exactly H14's 11 selected keys: `qkv_gate`/unpooler/router at buckets 1, 8, 16, plus `pooler` at buckets 8 and 16; keep E09 for `pooler M=1`, all `o`, `M>=32`, and every unlisted shape. The candidate is an H100 development composition and must be flattened before any later judge run. Command: `SSH_AUTH_SOCK=/tmp/okc-agent-codex.sock OKC_WS=bf16-codex tools/h100/run.sh python tools/h100/bench.py muse_bf16_proj --file dev/versions/h15_b1.py --tests --scored`. Success gate: 9/9 tests, 30/30 scored shapes, geometric mean `>=1.245×`. Do not replace `submission.py` or submit to the judge if the gate fails.
+- Result: passed all 9 correctness tests and all 30 scored shapes. H100 load totals (candidate | SGLang, speedup): `decode 1` `3090.1 | 4224.9 µs` (`1.367×`), `decode 16` `4431.3 | 5504.6` (`1.242×`), `decode 32` `4863.8 | 5633.6` (`1.158×`), `verify 1` `3105.0 | 5100.9` (`1.643×`), `verify 16` `5192.1 | 5770.5` (`1.111×`), and `verify 32` `6140.5 | 6470.8` (`1.054×`). Geometric mean: `1.2484×`.
+- Analysis:
+  - The hypothesis passes its hard gate: `1.2484× >= 1.245×`, and is `2.25%` above E09's `1.2209×` H100 result. The excess over the absolute gate is only `0.0034×` (`0.27%`), so H200 transfer still needs a later official check rather than extrapolation.
+  - The expected targeted loads moved in the right direction: `decode 1` is `1.367×` and `verify 1` is `1.643×`; unchanged `M >= 32` paths keep the weaker `decode 32`/`verify 16`/`verify 32` loads near E09 behavior. This supports moving next to the standalone large-`M` wgmma harness rather than broadening B1.
+  - Keep `dev/versions/h15_b1.py` as the B1 candidate. Per instruction, `submission.py` remains the E09 judge snapshot and no judge submission was made. The candidate intentionally imports two repository-tracked modules for local validation; flatten it into a single submission file before any future check or submit.
