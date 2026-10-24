@@ -45,11 +45,10 @@ class Inputs(TypedDict):
     config: Config
 
 
-TUNE = False            # dev: autotune and self-check in prepare(), print the results
+TUNE = True             # dev: autotune and self-check in prepare(), print the results
 TUNE_BUDGET_S = 210.0
 MAX_TRITON_M = 256      # above this, cuBLAS
 ROUTER_FP32_MAX_TOKENS = 7  # cuBLAS router fallback: FP32 GEMV up to here, hi/lo GEMMs above (E01)
-MIN_K_STEPS = 4         # split-K never leaves a CTA fewer BLOCK_K steps than this (E02)
 WS_BYTES = 64 << 20
 NUM_COUNTERS = 8192
 
@@ -215,44 +214,51 @@ def _fits(plan, m, n, k):
     return sk == 1 or (tiles <= NUM_COUNTERS and tiles * ws_tiles * bn * bm * 4 <= WS_BYTES)
 
 
-def _splits(tiles, k, bk, targets):
-    """Split-K factors that bring tiles * split near each CTA-count target, keeping >= MIN_K_STEPS per CTA."""
-    out = []
-    for target in targets:
-        sk = 1
-        while (tiles * sk < 0.85 * target and k % (2 * sk * bk) == 0
-               and k // (2 * sk) >= MIN_K_STEPS * bk):
-            sk *= 2
-        if sk not in out:
-            out.append(sk)
-    return out
-
-
-def _candidates(m, n, k, router):
-    """Plans to time for this (layer, bucket of m), the E03 pointer-kernel winners first."""
+def _candidates(m, n, k, layer):
+    """Plans to time for this (layer, bucket of m), from E04's results: atomic reduction (REDUCE=1)
+    for split-K, tile-packed weights ("q") for streaming, and a wider router search."""
     bucket = _bucket(m)
-    tile_m = max(16, bucket)
+    tm = max(16, bucket)
     plans = []
 
-    def add(kind, bn, bm, bk, nw, ns, targets=(132,), reduces=(0,)):
-        for sk in _splits((n // bn) * triton.cdiv(bucket, bm), k, bk, targets):
-            for red in (reduces if sk > 1 else (0,)):
-                plan = (kind, bn, bm, bk, sk, nw, ns, red)
-                if plan not in plans and _fits(plan, bucket, n, k):
-                    plans.append(plan)
+    def add(kind, bn, bm, bk, sk, nw, ns, red):
+        plan = (kind, bn, min(bm, tm), bk, sk, nw, ns, red if sk > 1 else 0)
+        if plan not in plans and _fits(plan, bucket, n, k) and k // sk >= 2 * bk:
+            plans.append(plan)
 
-    if bucket <= 32:
-        for bn, bk, nw, ns in [(16, 256, 2, 4), (16, 512, 4, 3), (32, 256, 4, 4), (64, 128, 4, 4), (64, 256, 4, 3)]:
-            add("p", bn, tile_m, bk, nw, ns, targets=(132, 264))
-        for bn, bk, nw, ns in [(16, 128, 4, 6), (32, 128, 4, 6), (64, 128, 4, 4), (64, 64, 4, 8)]:
-            add("t", bn, tile_m, bk, nw, ns, reduces=(0, 1) if router else (0,))
-    else:
-        bm_max = min(bucket, 256)
-        bases = [(64, 128, 64, 4, 4), (128, 128, 64, 8, 4), (64, 128, 128, 4, 3)]
-        if bm_max >= 256:
-            bases += [(64, 256, 64, 4, 3), (128, 256, 64, 8, 3)]
-        for bn, bm, bk, nw, ns in bases:
-            add("t", bn, bm, bk, nw, ns, targets=(132, 264) if router else (132,), reduces=(0, 1))
+    if layer == "router" and bucket <= 32:
+        for bn, bk, sk, ns in [(64, 128, 16, 4), (64, 128, 32, 4), (64, 64, 32, 8), (64, 256, 8, 3), (64, 256, 16, 3),
+                               (32, 128, 16, 6), (32, 128, 32, 4), (32, 256, 8, 4), (128, 128, 16, 4), (128, 128, 32, 4),
+                               (128, 64, 64, 4)]:
+            add("t", bn, tm, bk, sk, 4, ns, 1)
+        add("t", 64, tm, 128, 16, 8, 4, 1)
+        for bn, bk, sk, ns in [(64, 128, 16, 4), (64, 128, 32, 4), (32, 256, 8, 4), (32, 128, 16, 6)]:
+            add("q", bn, tm, bk, sk, 4, ns, 1)
+    elif layer == "router":
+        for bn, bm, bk, sk, nw, ns in [(64, 128, 64, 32, 4, 4), (64, 128, 128, 16, 4, 3), (64, 128, 64, 16, 4, 4),
+                                       (64, 128, 128, 32, 4, 3), (32, 128, 64, 32, 4, 4), (32, 128, 128, 16, 4, 4),
+                                       (64, 64, 64, 32, 4, 4), (64, 64, 128, 16, 4, 4), (128, 128, 64, 32, 8, 4),
+                                       (64, 256, 64, 32, 4, 3)]:
+            add("t", bn, bm, bk, sk, nw, ns, 1)
+    elif layer == "unpooler" and n == 1024:  # the M <= 8 slice: 8 MB, few output tiles
+        for bn, bk, sk, ns in [(32, 128, 4, 6), (32, 128, 8, 4), (64, 128, 8, 4), (64, 128, 4, 4), (64, 256, 4, 3),
+                               (128, 128, 8, 4), (128, 128, 16, 4), (32, 256, 4, 4), (64, 64, 16, 8)]:
+            add("t", bn, tm, bk, sk, 4, ns, 1)
+        for bn, bk, sk, ns in [(64, 128, 8, 4), (32, 256, 4, 4), (64, 256, 4, 3), (16, 256, 4, 4)]:
+            add("q", bn, tm, bk, sk, 4, ns, 1)
+    elif layer == "qkv_gate":
+        for red in (0, 1):
+            add("t", 64, tm, 128, 4, 4, 4, red)
+            add("q", 64, tm, 128, 4, 4, 4, red)
+        for kind, bn, bk, sk, ns in [("t", 64, 128, 8, 4), ("t", 128, 128, 8, 4), ("t", 32, 128, 4, 6), ("t", 64, 256, 4, 3),
+                                     ("t", 64, 64, 4, 8), ("q", 64, 256, 4, 3), ("q", 32, 256, 4, 4), ("q", 128, 128, 8, 4)]:
+            add(kind, bn, tm, bk, sk, 4, ns, 1)
+    else:  # o, pooler, full unpooler: enough output tiles to stream without (much) split-K
+        for kind in ("p", "q"):
+            for bn, bk, sk, ns in [(32, 256, 1, 4), (64, 256, 1, 3), (64, 128, 1, 4), (64, 256, 2, 3), (64, 128, 2, 4)]:
+                add(kind, bn, tm, bk, sk, 4, ns, 1)
+        for kind, bn, bk, sk, ns in [("q", 128, 128, 1, 4), ("q", 128, 128, 2, 4), ("q", 16, 512, 1, 3), ("t", 64, 128, 2, 4)]:
+            add(kind, bn, tm, bk, sk, 4, ns, 1)
     return plans
 
 
@@ -310,7 +316,7 @@ def _graph_times_us(fn, flush, reps=30):
     return 1000 * statistics.median(s.elapsed_time(e) for s, e in zip(starts, ends))
 
 
-def _tune(state, weights):
+def _tune(state, weights, incumbents):
     t0 = time.time()
     props = torch.cuda.get_device_properties(0)
     print(f"OKC| torch {torch.__version__} triton {triton.__version__} {props.name} sms {props.multi_processor_count}", flush=True)
@@ -326,8 +332,7 @@ def _tune(state, weights):
     # expected gain), then small m, then large m, so a budget cut-off lands on large-m shapes.
     keys = {}
     for layers, ms in ((("router",), (1, 8, 32, 128, 256)),
-                       (("unpooler", "qkv_gate", "pooler", "o"), (1, 8, 16, 32)),
-                       (("unpooler", "qkv_gate", "pooler", "o"), (128, 256))):
+                       (("unpooler", "qkv_gate", "pooler", "o"), (1, 8, 16, 32))):
         for layer in layers:
             for m in ms:
                 keys.setdefault((layer, _out_n(layer, m), _bucket(m)), m)
@@ -336,7 +341,8 @@ def _tune(state, weights):
         k = LAYER_K[layer]
         x = torch.randn((m, k), device="cuda", generator=gen).to(torch.bfloat16)
         base = _graph_times_us(lambda: _cublas(x, layer, n, state), flush) - overhead
-        cands = _candidates(m, n, k, layer == "router")
+        incumbent = incumbents.get((layer, n, bucket))
+        cands = ([incumbent] if incumbent else []) + [p for p in _candidates(m, n, k, layer) if p != incumbent]
         if time.time() - t0 > TUNE_BUDGET_S:
             cands = []
         results = []
@@ -352,7 +358,8 @@ def _tune(state, weights):
         # Replace cuBLAS only with a clear margin: in-prepare() ties have lost in the judge (E03).
         plans[(layer, n, bucket)] = best if best_us < 0.98 * base else None
         top = " ".join(f"{p[0]}{p[1:]}={t:.2f}" for t, p in results[:4])
-        print(f"OKC| {layer} n{n} b{bucket} m{m}: cublas {base:.2f} | {top}", flush=True)
+        inc = next((f"{t:.2f}" for t, p in results if p == incumbent), "-")
+        print(f"OKC| {layer} n{n} b{bucket} m{m}: cublas {base:.2f} inc {inc} n{len(results)} | {top}", flush=True)
     for msg, failed in errors.items():
         print(f"OKC| ERR x{len(failed)} {msg} e.g. {failed[0]}", flush=True)
     print(f"OKC| tuned in {time.time() - t0:.1f}s", flush=True)
@@ -399,8 +406,9 @@ def prepare(weights: Weights) -> dict:
     state["ws_acc"] = torch.zeros(WS_BYTES // 4, dtype=torch.float32, device=router.device)  # kept zeroed
     state["cnt"] = torch.zeros(NUM_COUNTERS, dtype=torch.int32, device=router.device)
     if TUNE:
+        incumbents = dict(PLANS)
         PLANS.clear()
-        PLANS.update(_tune(state, weights))
+        PLANS.update(_tune(state, weights, incumbents))
         _self_check(state, weights, PLANS)
         print("OKC| PLANS " + repr({key: plan for key, plan in PLANS.items() if plan}), flush=True)
     for (layer, n, bucket), plan in PLANS.items():  # compile every plan (and pack its weights) up front
