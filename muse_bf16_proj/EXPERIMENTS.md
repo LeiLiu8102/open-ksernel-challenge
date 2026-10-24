@@ -185,7 +185,7 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
 
 - Date: 2026-10-23 PT
 - Hypothesis: E06's check (`1.2024×`, interval above E05) came from its plan choices, which hardcoded should reproduce in a scored run, as E05 reproduced E04.
-- Setting: `okc submit`. `TUNE = False`; `PLANS` = E06's printed plan table (router all buckets, unpooler slice, `qkv_gate`, `pooler`, `o` at `M<=32`); everything else cuBLAS. Pre-check on the H100: `bench.py --tests --scored` passes 9/9 and all 30 shapes, `1.182×` there (E05: `1.151×` on the H100), consistent with E06's `+3%` on the judge.
+- Setting: `okc submit`, scored job `bdebee8305da4302` (queued at the 2026-10-24 pause); exact code `dev/versions/e08.py`. `TUNE = False`; `PLANS` = E06's printed plan table (router all buckets, unpooler slice, `qkv_gate`, `pooler`, `o` at `M<=32`); everything else cuBLAS. Pre-check on the H100: `bench.py --tests --scored` passes 9/9 and all 30 shapes, `1.182×` there (E05: `1.151×` on the H100), consistent with E06's `+3%` on the judge.
 - Result: pending.
 
 ## H09 — Prefetched escapes and coalesced output stores
@@ -208,7 +208,7 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
 
 - Date: 2026-10-23 PT
 - Hypothesis: H09's compressed CUDA kernel beats the E08 plans at `M <= 8` on `pooler` (`-12–16%`), `qkv_gate` (`-6–16%`), the unpooler slice and `o` at `M=1`. Routing those shapes to it should lift `decode 1` and `verify 1` (`~+11%` and `~+7%` on the H100) without touching other loads.
-- Setting: `okc submit`. The CUDA kernel (from `dev/mma_gemv.py`) is embedded in `submission.py` and compiled in `prepare()` with CuPy NVRTC (verified on the judge by the moe agent, job `f98a3ea8b0a0479e`). Without CuPy the "c" plans fall back to the bucket-16 Triton plans. Buckets are now `1`, `2–8`, `16`, `32`, …; "c" plans for `M=1` (`pooler`, `qkv_gate`, unpooler slice, `o`) and `M=2–8` (`pooler`, `qkv_gate`, unpooler slice), configs from H09; router and every other key keep E08's plans. Weights for "c" plans are stored only in the 12-bit format (built in `prepare()`, lossless with exact escape correction). Pre-check on the H100: `bench.py --tests --scored` passes 9/9 tests and all 30 shapes; `1.2209×` there vs E08's `1.182×` (`decode 1` `1.161 → 1.332×`, `verify 1` `1.419 → 1.520×`, other loads unchanged).
+- Setting: `okc submit`, scored job `7a3e5915e20b4c9e` (queued at the 2026-10-24 pause); exact code `dev/versions/e09.py`. The CUDA kernel (from `dev/mma_gemv.py`) is embedded in `submission.py` and compiled in `prepare()` with CuPy NVRTC (verified on the judge by the moe agent, job `f98a3ea8b0a0479e`). Without CuPy the "c" plans fall back to the bucket-16 Triton plans. Buckets are now `1`, `2–8`, `16`, `32`, …; "c" plans for `M=1` (`pooler`, `qkv_gate`, unpooler slice, `o`) and `M=2–8` (`pooler`, `qkv_gate`, unpooler slice), configs from H09; router and every other key keep E08's plans. Weights for "c" plans are stored only in the 12-bit format (built in `prepare()`, lossless with exact escape correction). Pre-check on the H100: `bench.py --tests --scored` passes 9/9 tests and all 30 shapes; `1.2209×` there vs E08's `1.182×` (`decode 1` `1.161 → 1.332×`, `verify 1` `1.419 → 1.520×`, other loads unchanged).
 - Result: pending.
 
 ## H10 — x through shared memory + `ldmatrix`: compressed kernel at `M = 16/32`

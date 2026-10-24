@@ -38,10 +38,33 @@ Speedups are geometric means over loads vs SGLang. "H100" is our mini-judge on t
 | muse_bf16_proj | check 1.2024× (`6f6c3be5`) | 1.1671×, rank 360 (`d9252f69`) | 1.2209× (E09) | 1.508× | E08 `bdebee83`, E09 `7a3e5915` (both scored) |
 | muse_attention_decode | check 1.2397× (`a9c94526`) | no | 1.628× (H08) | 2.726× | E03 check `c1c6353a`, S01 scored `9cf3b07c` |
 | muse_moe_w4a16 | check 1.2019× (`f98a3ea8`) | no | 1.648× (`dev/versions/submission_e04.py`) | 2.349× | E02 `f1e89fa6`, E03 `39776739`, S01 scored `2d083f98` |
-| muse_decode_layer | check 1.0153× (`f36e4473`) | no | 1.570× (H19) | 2.101× | checks E03–E07 (`4460efa1`, `2fafa7af`, `e67c0767`, `3a07d245`, `c96be557`) |
+| muse_decode_layer | check 1.0760× (`4460efa1`, E03) | no | 1.570× (H19) | 2.101× | checks E04–E07 (`2fafa7af`, `e67c0767`, `3a07d245`, `c96be557`) |
 | muse_prefill_layer | ~1.00× (fast path off) | no | 1.287× (H14) | 1.745× | checks E02–E04 (`4753dd8e`, `b8ddb838`, `cbedc208`) |
 
-Where each problem's gap is and what to do next (details at the end of each `EXPERIMENTS.md`):
+### Judge jobs still queued at the pause
+
+Every one has an entry in its problem's `EXPERIMENTS.md` (Result: pending). When they finish, run `python3 tools/okc_archive.py` and fill the entry from `<problem>/judge/<job>.json`.
+
+| Problem | Job | Mode | Entry | Exact code |
+|---|---|---|---|---|
+| bf16_proj | `bdebee8305da4302` | scored | E08 | `dev/versions/e08.py` |
+| bf16_proj | `7a3e5915e20b4c9e` | scored | E09 | `dev/versions/e09.py` (= `submission.py`) |
+| attention_decode | `c1c6353aa3a249d5` | check | E03 | `dev/versions/e03.py` |
+| attention_decode | `9cf3b07c6b4f4bcb` | scored | S01 | `dev/versions/e02_hard.py` |
+| moe_w4a16 | `f1e89fa67ff3415b` | check | E02 | `dev/versions/submission_e02.py` |
+| moe_w4a16 | `39776739326444b3` | check | E03 | `dev/versions/submission_e03.py` |
+| moe_w4a16 | `2d083f98fea34f1d` | scored | S01 | `dev/versions/submission_e01.py` |
+| decode_layer | `2fafa7af24c54d97` | check | E04 | not preserved (see E03's note) |
+| decode_layer | `e67c0767f5b64415` | check | E05 | `dev/versions/submission_e05.py` |
+| decode_layer | `3a07d245fd774fea` | check | E06 | `dev/versions/submission_e06.py` |
+| decode_layer | `c96be557b7d04de0` | check | E07 | `dev/versions/submission_e07.py` |
+| prefill_layer | `4753dd8eaa964c47` | check | E02 | `dev/versions/e02_submission.py` |
+| prefill_layer | `b8ddb838d9334261` | check | E03 | `dev/versions/e03_submission.py` |
+| prefill_layer | `cbedc208da8849ff` | check | E04 | `dev/versions/e04_submission.py` |
+
+### Where each problem's gap is and what to do next
+
+Details at the end of each problem's `EXPERIMENTS.md`.
 
 - **bf16_proj** (dense projections, m = 1…256). The streaming shapes sit at the read-bandwidth floor. A lossless 12-bit weight code in a CUDA GEMV-MMA kernel (`dev/mma_gemv.py`, k-permuted fragments, CuPy NVRTC) wins at m ≤ 16 (H12/H13).
   - Next: hardcode H12/H13's m ≤ 16 winners and the k-permuted router kernel (`~+2–4%`). m = 32 needs x streamed in chunks through shared memory, with warps in lockstep.
@@ -54,7 +77,27 @@ Where each problem's gap is and what to do next (details at the end of each `EXP
   - Next: confirm H19 on the judge and submit; then pull improvements from the component problems.
 - **prefill_layer** (whole layer at 753–16K tokens). MoE is 65–70% of the time. Per-expert hybrid: grouped BF16 GEMM for heavy experts, CUDA W4A16 kernel for the rest.
   - Next: finish the Hopper wgmma expert kernel (`dev/versions/h18_wgmma_draft_submission.py`, the risky parts proven in `dev/wgmma_t1.py`).
-- **Shared opportunity:** four problems are limited by large-batch GEMMs on `mma.sync` (bf16 m ≥ 128, moe bs256, prefill experts, decode_layer T ≥ 128). One shared wgmma GEMM building block, with weight decode hooks, would serve all four.
+
+## Next round plan (proposal, pending the user's decision)
+
+1. **Land every problem on the board first.** Each agent re-verifies its current `submission.py` with `bench.py --tests --scored` on the H100, then submits it within the judge budget. Expected from H100 numbers: attention ~1.6×, moe ~1.6×, decode_layer ~1.5×, prefill ~1.25×, bf16 ~1.2×. Confirm the H100→H200 transfer for decode-heavy kernels (moe unpack, bf16 12-bit decode) along the way.
+2. **A shared Hopper wgmma GEMM component.** Suggested owner: the prefill agent; it has already proven the risky parts.
+   - Why. Four problems stall on large-batch GEMMs built on `mma.sync`, far from the hardware:
+     - bf16_proj m = 128/256 is cuBLAS-level (verify16/32 loads only ~1.08–1.11×). Triton cannot beat cuBLAS there (E02, E07, H02).
+     - moe_w4a16 bs256 reaches 61% of its read ceiling: weights are re-unpacked per 16-token chunk.
+     - prefill_layer's small-expert CUDA path runs at ~207 TFLOP/s, and ncu says it is `mma.sync`-bound.
+     - decode_layer at T = 128–256 takes 340 µs vs a ~200 µs read floor for its experts, plus dense projections on cuBLAS.
+   - What:
+     - A CUDA (CuPy NVRTC, `-arch=sm_90a`) GEMM building block: wgmma m64nNk16 with FP32 accumulation, B (activations) through TMA/`cp.async` into swizzled shared memory, multi-stage pipeline.
+     - A (weights) from registers, after a pluggable decode: BF16 passthrough, bf16_proj's lossless 12-bit code, NVFP4 with E4M3 block scales.
+     - Grouped (per-expert) and plain variants, split-K with the atomic reduction.
+     - Lives in a shared place (e.g. `tools/kernels/`); each problem copies or syncs it in, since a submission must be one file.
+   - Starting points:
+     - `muse_prefill_layer/dev/wgmma_t1.py`: wgmma with A from registers and the 128-byte-swizzle B descriptor, bit-exact vs torch.
+     - `muse_prefill_layer/dev/versions/h18_wgmma_draft_submission.py`: the expert kernel draft.
+     - `LEARNINGS.md` wgmma entry; bf16 `dev/mma_gemv.py` (decode, k-permutation, escapes); moe `submission.py` (NVFP4 unpack).
+   - First milestone: a standalone wgmma GEMM that beats cuBLAS on bf16_proj's `pooler`/`unpooler` at m = 128 on the H100 (cuBLAS ~24.9 µs vs a ~19.7 µs read floor). Then each consumer integrates it.
+3. **Per-problem next steps** as listed above (bf16 m ≤ 16 hardcoding and router kernel; attention verify-full; moe bs1/bs256; decode_layer sync; prefill wgmma experts, which overlaps with item 2).
 
 ## How we work
 
@@ -87,7 +130,7 @@ Where each problem's gap is and what to do next (details at the end of each `EXP
 ### Judge budget (per problem, per day)
 - The platform allows 10–20 checks and 10 scored runs per problem per day (reset 00:00 UTC = 17:00 PT); `okc problems --json` shows what is left. We cap ourselves at **at most 3 judge jobs per problem per day, at most one in flight**, because the queue makes more of them pointless.
 - Submit (`okc submit`) a candidate that passed `bench.py --tests --scored` on the H100 and beats the problem's current best there by ≥ 2%. A scored run both confirms and scores. Use `okc check` only for calibration questions (does an H100 gain hold on the H200?).
-- Submitted code must be hardcoded: no tuning inside `prepare()` or at import. Save the exact file to `dev/versions/` and log an E entry before submitting. Identical code returns the earlier result.
+- Submitted code must be hardcoded: no tuning inside `prepare()` or at import. Save the exact file to `dev/versions/` and log an E entry before submitting. The entry must name the job id and the snapshot path; decode_layer E03/E04 lost their code because this wasn't done. Identical code returns the earlier result.
 - After jobs finish, run `python3 tools/okc_archive.py` and fill the E entries. Before every judge job, check `okc jobs`: a cancelled local command may already have queued one.
 
 ### Git
