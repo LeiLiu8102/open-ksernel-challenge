@@ -8,7 +8,7 @@ spec = importlib.util.spec_from_file_location("submission", "muse_bf16_proj/subm
 sub = importlib.util.module_from_spec(spec); spec.loader.exec_module(sub)
 sub.TUNE = False
 
-lock = open(LOCK_PATH, "w"); fcntl.flock(lock, fcntl.LOCK_EX)
+from gpu_lock import gpu_lock; gpu_lock("bf16 " + __file__).__enter__()  # held until exit
 weights = reference.generate_weights(reference.WEIGHTS_SEED)
 state = sub.prepare(weights)
 FLOOR = {"router": 3.46, "unpooler1024": 3.46, "o": 6.02, "qkv_gate": 12.4, "pooler": 21.5}

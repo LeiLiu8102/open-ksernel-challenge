@@ -838,7 +838,7 @@ def _repack_fp4(w):
 
 
 
-# >>> muse_attention_decode kernels (copied by .scratch/sync_attn.py from muse_attention_decode/submission.py; top-level
+# >>> muse_attention_decode kernels (copied by dev/sync_attn.py from muse_attention_decode/submission.py; top-level
 # names prefixed _at_/AT_). v3: split-KV attention with a block-diagonal query tile over both KV heads,
 # QK norm/RoPE/cache store fused, parallel merge + RMSNorm x sigmoid(gate); slide: straight-line
 # sliding-window decode kernel. Plans keyed by (batch, q_len, Hq, Hkv, sliding, page).
@@ -1407,7 +1407,7 @@ def _at_run(data, choice=None):
 # <<< muse_attention_decode kernels
 
 
-# >>> muse_bf16_proj kernels (copied by .scratch/sync_bf16.py from muse_bf16_proj/submission.py; top-level names
+# >>> muse_bf16_proj kernels (copied by dev/sync_bf16.py from muse_bf16_proj/submission.py; top-level names
 # prefixed _bp_/BP_). Swap-AB split-K Triton projections with in-launch (atomic) reduction, tile-packed
 # and TMA variants, and a Marlin-style CUDA GEMV-MMA on losslessly 12-bit-compressed BF16 weights
 # (exact escape correction) for <= 8 tokens. Plans keyed by (layer, n, bucket of m).
@@ -2125,7 +2125,7 @@ def _bp_project(x, layer, n, state, plan):
 # <<< muse_bf16_proj kernels
 
 
-# >>> muse_moe_w4a16 kernels (copied by .scratch/sync_moe.py from /tmp/dl_moe_snapshot.py; local_start patched
+# >>> muse_moe_w4a16 kernels (copied by dev/sync_moe.py from /tmp/dl_moe_snapshot.py; local_start patched
 # to come from device memory). Swap-AB mma.sync grouped GEMMs on repacked NVFP4 (BF16x2-FMA dequant),
 # SiLU*up fused in GEMM1, (1+w) scale and per-route sum of squares in GEMM2, a one-CTA route kernel and a
 # finalize kernel (RMSNorm + routing-weighted sum); families A/B/C and merged GEMM1+GEMM2 (M).

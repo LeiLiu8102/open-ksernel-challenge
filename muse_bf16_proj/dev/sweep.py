@@ -49,8 +49,8 @@ while len(plans) < n_samples and tries < 100000:
         plans.add(plan)
 plans = sorted(plans)
 
-lock = open(LOCK_PATH, "w")
-fcntl.flock(lock, fcntl.LOCK_EX)
+from gpu_lock import gpu_lock
+gpu_lock("bf16 " + __file__).__enter__()  # held until exit
 weights = reference.generate_weights(reference.WEIGHTS_SEED)
 state = sub.prepare(weights)
 data = reference.generate_input(m, layer, seed=7)
@@ -75,7 +75,6 @@ results = []
 for plan in ok_plans:
     ours, base, speedup = timer.paired(lambda: sub._project(x, layer, n, state, plan), cublas)
     results.append((ours, base, plan))
-fcntl.flock(lock, fcntl.LOCK_UN)
 results.sort()
 inc = sub.PLANS.get(key)
 inc_t = next((f"{o:.2f}" for o, b, p in results if p == inc), "-")

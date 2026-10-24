@@ -9,7 +9,7 @@ spec = importlib.util.spec_from_file_location("submission", "muse_bf16_proj/subm
 sub = importlib.util.module_from_spec(spec); spec.loader.exec_module(sub)
 sub.TUNE = False
 m = int(sys.argv[1]) if len(sys.argv) > 1 else 8
-lock = open(LOCK_PATH, "w"); fcntl.flock(lock, fcntl.LOCK_EX)
+from gpu_lock import gpu_lock; gpu_lock("bf16 " + __file__).__enter__()  # held until exit
 weights = reference.generate_weights(reference.WEIGHTS_SEED)
 state = sub.prepare(weights)
 TRITON = {"router": ("t", 64, 16, 128, 32, 4, 4, 1), "unpooler": ("q", 64, 16, 128, 8, 4, 4, 1),

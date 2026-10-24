@@ -5,10 +5,10 @@ warnings.filterwarnings("ignore")
 sys.path.insert(0, "tools/h100"); sys.path.insert(0, "muse_bf16_proj"); sys.path.insert(0, "muse_bf16_proj/dev")
 from bench import Timer, LOCK_PATH
 import reference, mma_gemv as mg
-spec = importlib.util.spec_from_file_location("submission", "muse_bf16_proj/.scratch/e08.py")
+spec = importlib.util.spec_from_file_location("submission", "muse_bf16_proj/dev/versions/e08.py")
 sub = importlib.util.module_from_spec(spec); spec.loader.exec_module(sub)
 sub.TUNE = False
-lock = open(LOCK_PATH, "w"); fcntl.flock(lock, fcntl.LOCK_EX)
+from gpu_lock import gpu_lock; gpu_lock("bf16 " + __file__).__enter__()  # held until exit
 weights = reference.generate_weights(reference.WEIGHTS_SEED)
 state = sub.prepare(weights)
 # (layer, m, (ntok, R, KW, U, S), cluster)

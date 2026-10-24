@@ -1,6 +1,6 @@
 """Dev tool: run one plan on one scored shape a few times (eager), for ncu.
 
-    ncu --kernel-name regex:_slide_kernel --launch-skip 2 --launch-count 1 python ncu_run.py dec32s "slide:(256,8,1)"
+    ncu --kernel-name regex:_slide_kernel --launch-skip 2 --launch-count 1 python dev/ncu_run.py dec32s "slide:(256,8,1)"
 """
 import os
 import sys

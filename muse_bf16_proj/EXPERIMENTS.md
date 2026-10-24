@@ -90,7 +90,7 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
 
 - Date: 2026-10-23 PT
 - Hypothesis: if `bench.py` reproduces the judge's per-shape speedups for the same code, H100 runs can replace most `okc check` runs (which currently wait 0.5–2 h in the queue).
-- Setting: `tools/h100/run.sh python tools/h100/bench.py muse_bf16_proj --file .scratch/e05.py --tests --scored` (E05 = hardcoded E04 plans).
+- Setting: `tools/h100/run.sh python tools/h100/bench.py muse_bf16_proj --file dev/versions/e05.py --tests --scored` (E05 = hardcoded E04 plans).
 - Result: 9/9 tests pass; geometric-mean speedup `1.1512×` vs the judge's E04 `1.1675×`. Per shape, H100 vs judge (E04): router `M=8` `4.25×` vs `4.15×`, `M=128` `1.72×` vs `1.69×`, `M=256` `1.64×` vs `1.60×`; `o M=1` `1.08×` vs `1.10×`; `qkv_gate M=1` `1.04×` vs `1.12×`; `pooler M=8` `1.03×` vs `1.04×`. Loads: `decode 1` `1.109×` (judge `1.131×`), `verify 1` `1.358×` (`1.425×`), `verify 16/32` `1.087/1.088×` (`1.079/1.067×`). Full run 15 s.
 - Analysis: speedups agree to within a few percent per shape and ~1.5% overall. The largest deviation is `qkv_gate` (H100 understates the gain), plausibly because its split-K tail is a larger share of a longer H100 kernel. Use the H100 for ranking and screening; confirm candidates on the judge before submitting.
 

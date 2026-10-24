@@ -24,7 +24,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 - Date: 2026-10-23 PT
 - Hypothesis: running the PTX with `pack=1` on whole int32 words (8 codes in, 4 bf16x2 words out) makes the result independent of Triton's register layout, so every tile config is correct. With the nibbles permuted so that each bf16x2 half covers a contiguous 16-element K chunk (one scale group), a 128-element K block becomes 8 K=16 dots whose operands are plain bit-casts. That should keep dequant near 2.4 instructions per element and let SWAP (A from registers) configs work.
-- Setting: H100 (judge-matched env), `tools/h100/run.sh "flock /tmp/okc_gpu.lock python muse_prefill_layer/.scratch/run_prepare.py"`, i.e. E01's tuner in `prepare()` with v3 kernels: 9 GEMM1 and 8 GEMM2 configs (SWAP and not, BM 32–256, register prefetch of the next block's words on/off) at 753 / 3012 / 16384 tokens, each checked against v1. Plus a `torch._grouped_mm` (CUTLASS BF16 grouped GEMM) throughput probe at GEMM1's shape (R = 29964, [R, 4096] x [32, 4096, 8192]).
+- Setting: H100 (judge-matched env), `tools/h100/run.sh "flock /tmp/okc_gpu.lock python muse_prefill_layer/dev/run_prepare.py"`, i.e. E01's tuner in `prepare()` with v3 kernels: 9 GEMM1 and 8 GEMM2 configs (SWAP and not, BM 32–256, register prefetch of the next block's words on/off) at 753 / 3012 / 16384 tokens, each checked against v1. Plus a `torch._grouped_mm` (CUTLASS BF16 grouped GEMM) throughput probe at GEMM1's shape (R = 29964, [R, 4096] x [32, 4096, 8192]).
 - Result: all configs correct (err `0` vs v1). Best GEMM1 / GEMM2: 16K `7520 / 3347` µs (267 / 300 TFLOP/s), 3012 `1675 / 1026`, 753 `697 / 508`. Register prefetch hurt everywhere (e.g. 753 GEMM1 `1353` with vs `697` without). Whole path vs Marlin: 16K `11107` vs `13442` (enabled), 3012 `2720` vs `2536`, 753 `1233` vs `1001`. `torch._grouped_mm`: `3037 µs`, 662 TFLOP/s, err `1.7e-3`. Triton route prep (2 kernels): 19 µs vs 64–71 µs for the torch version.
 - Analysis: layout independence is solved. Speed is not: 16 K=16 dots per K block, each converting its operand to the wgmma layout, are slower than v2's 2 K=64 dots. A BF16 grouped GEMM runs at 662 TFLOP/s, about twice our best, which sets the target for a dequantize-then-GEMM path at large token counts. Next (H02): (a) v4, which permutes nibbles inside each word so that joining the asm outputs rebuilds a K-ordered `[BN, KB]` tile (one dot per block); (b) "DG", which dequantizes all 32 local experts to exact BF16 and runs `torch._grouped_mm`.
 
@@ -32,7 +32,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 - Date: 2026-10-23 PT
 - Hypothesis: (a) v4 keeps each word's 8 codes in place but permutes them (c3,c1,c2,c0,c7,c5,c6,c4), so `join`/`reshape` of the 4 PTX outputs is exactly K order (verified bit-exactly in Python). That means one dot per K block and no extra layout conversions, so v4 should beat v3's 16 small dots. (b) DG pays a fixed dequant cost (write 3.2 GB of BF16, ~1.2 ms at 3.35 TB/s) but then runs at ~660 TFLOP/s, so it should win at 16K tokens and lose at 753.
-- Setting: `.scratch/probe_moe.py 753,16384` with `G1`/`G2` config lists (SWAP and not, BM 64/128, BN 64–256, KB 128/256), DG = Triton dequant → gather → `torch._grouped_mm` (GEMM1) → SiLU kernel → `torch._grouped_mm` (GEMM2) → finalize kernel (gs applied after the GEMMs, BF16 rounding as SGLang). Correctness vs v1 (GEMMs) and vs an FP32 reference on 12 tokens (whole path).
+- Setting: `dev/probe_moe.py 753,16384` with `G1`/`G2` config lists (SWAP and not, BM 64/128, BN 64–256, KB 128/256), DG = Triton dequant → gather → `torch._grouped_mm` (GEMM1) → SiLU kernel → `torch._grouped_mm` (GEMM2) → finalize kernel (gs applied after the GEMMs, BF16 rounding as SGLang). Correctness vs v1 (GEMMs) and vs an FP32 reference on 12 tokens (whole path).
 - Result: all v4 configs correct; KB = 256 runs out of shared memory. Best at 16K: GEMM1 `5629 µs` (357 TFLOP/s, `(False,128,128,8w,3st)`), GEMM2 `2629 µs` (382 TFLOP/s, `(False,128,256,8w)`), whole path ≈ 8.5 ms vs Marlin `13394`. At 753: GEMM1 `766`, GEMM2 `355` vs Marlin `987` total. DG: 16K `7640 µs` (err `4.85e-3`, Marlin `4.84e-3`); 753 `3190 µs`.
 - Analysis: v4 is the best fused variant (+33% over v3 at 16K) but still ~half of grouped_mm's rate. DG is the fastest at 16K (1.75x Marlin's MoE time) and, as expected, hopeless at 753. At 753 the fused kernel is still ~10% slower than Marlin. Next: is the small-T gap tuning (stages, CTAs/SM, warp specialization) or structure?
 
@@ -40,7 +40,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 - Date: 2026-10-23 PT
 - Hypothesis: at 753 tokens (avg ~42 routes/expert) a 128-row tile wastes ~2/3 of the MMA work and the kernel has 1 CTA/SM (233 KB smem). Smaller footprints (2–3 CTAs/SM), fewer stages, or Triton's `warp_specialize=True` loop option should overlap one CTA's dequant with another's MMA. Marlin's own block size (64 chosen by SGLang) is a second knob.
-- Setting: `.scratch/probe_moe.py 753,3012` with stages 1–3, 1–4 programs/SM, BN 64–256, `tl.range(..., warp_specialize=True)`; Marlin with `moe_block_size` 8/16/32.
+- Setting: `dev/probe_moe.py 753,3012` with stages 1–3, 1–4 programs/SM, BN 64–256, `tl.range(..., warp_specialize=True)`; Marlin with `moe_block_size` 8/16/32.
 - Result: 753 best GEMM1 `688 µs` (`(False,64,64,4w,2st,3/SM)`, 57 KB smem), GEMM2 `348` (`(False,128,256,8w,ws)`), ~1.05 ms total vs Marlin `994`. 3012: GEMM1 `1550` (`(False,128,128,8w,3st,ws)`), GEMM2 `693` (`(False,128,256,8w,3st,ws)`), ~2.27 ms total vs Marlin `2548` (–11%). `warp_specialize` compiles for some tiles (and fails in `NVGPUWarpSpecialization` for `(64,128,4w)`). Marlin: bs 8 / 16 / 32 = `1928 / 1127 / 967` at 753 (default 64: `1000`), worse at 3012.
 - Analysis: tuning gives ~10% at most, so the limit is structural. ncu on `(False,64,64,4w,2st,3/SM)` at 753: L1/TEX (incl. shared) throughput 83%, SM throughput 34%, 0.34 issued instructions/cycle/scheduler, top stall L1TEX scoreboard. The TTGIR shows why: each K block runs dequant → `local_alloc` (B tile to smem) → `warp_group_dot` → `warp_group_dot_wait pendings=0`, so MMA never overlaps dequant within a CTA. The weight words are also staged through an unswizzled (`vec=1`) smem buffer. A register-produced wgmma operand cannot be multi-buffered by Triton's pipeliner. Decision: use the fused kernel only where it wins (3012); look at DG for large T; small T stays on Marlin until a different kernel structure is available.
 
@@ -48,7 +48,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 - Date: 2026-10-23 PT
 - Hypothesis: DG's 7.6 ms at 16K should be ~1.2 ms dequant + 4.4 ms of GEMMs + <0.5 ms of glue. Anything above that is a fixable glue kernel.
-- Setting: `.scratch/probe_dg.py 16384`, each component timed alone (cold L2, graph replay); dequant tiles (BN x KB) 8–128 x 128–1024, SiLU and gather tiles.
+- Setting: `dev/probe_dg.py 16384`, each component timed alone (cold L2, graph replay); dequant tiles (BN x KB) 8–128 x 128–1024, SiLU and gather tiles.
 - Result: dequant w13 (2.15 GB written) `1000–1296 µs` (best `BN=8, KB=1024` or `16x1024`, ~2.7 TB/s); gather `180 µs`; GEMM1 `2934` (R = 30022, 671 TFLOP/s); SiLU `634–901` (best `BR=8, BC=512`); GEMM2 `1470`; finalize `163`; route prep `34`; whole DG `7572`.
 - Analysis: the GEMMs are at ~670 TFLOP/s (near cuBLAS's dense rate). SiLU at ~0.65 ms is still ~2.5x its traffic floor (735 MB). The dequant (~1.5 ms for w13 + w2) depends only on the weights, so it can run on a side stream from the start of `kernel_fn`, concurrently with the compute-bound QKV GEMM, attention, O projection and pooler (SGLang already uses a side stream for the router). It is still recomputed every call; nothing derived from the weights is stored at another precision. Next: side-stream dequant inside the full layer, measured with `bench.py`, for the 16K and 3012 buckets.
 
@@ -63,7 +63,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 ## E02 — H05's layer on the judge (DG at 16K, fused v4 at 3012, Marlin at 753)
 
 - Date: 2026-10-23 PT
-- Code: H05's `submission.py` (snapshot `.scratch/e02_submission.py`): `BENCH = False`, hardcoded `MOE_ROUTE`, Triton route alignment, DG with side-stream dequant.
+- Code: H05's `submission.py` (snapshot `dev/versions/e02_submission.py`): `BENCH = False`, hardcoded `MOE_ROUTE`, Triton route alignment, DG with side-stream dequant.
 - Hypothesis: H05 measured 1.134x on the H100. On the H200, the memory-bound dequant runs ~1.4x faster and Marlin's MoE share is similar (B00 profile), so expect ≈1.13–1.18x: first turn ≈1.35–1.45x, turn 4 ≈1.05–1.08x, turn 1 ≈1.0x.
 - Setting: `okc check submission.py --json`, official protocol. Job `4753dd8eaa964c47`.
 - Result: still queued at the 2026-10-23 pause (submitted 22:42 PT).
@@ -72,7 +72,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 - Date: 2026-10-23 PT
 - Hypothesis: SGLang's `moe_align_block_size` puts every non-local route (~7/8 of them) first, in padded expert −1 blocks (~80 blocks of 64 at 753 tokens), which Marlin must schedule and skip. If that unbalances its CTAs, an alignment of only the local routes should speed Marlin up noticeably at 753 tokens, where it reads weights at only ~0.9 TB/s.
-- Setting: `.scratch/probe_marlin.py 753,3012`: Marlin GEMM1 + `silu_and_mul` + GEMM2 + finalize with (a) SGLang's alignment and (b) a host-built local-only alignment, `moe_block_size` 16/32/48/64, `use_atomic_add` on/off; compared with SGLang's default path (bs 64).
+- Setting: `dev/probe_marlin.py 753,3012`: Marlin GEMM1 + `silu_and_mul` + GEMM2 + finalize with (a) SGLang's alignment and (b) a host-built local-only alignment, `moe_block_size` 16/32/48/64, `use_atomic_add` on/off; compared with SGLang's default path (bs 64).
 - Result: 753 tokens: default `999 µs`; best `916 µs` (bs 48, local alignment), bs 32 local `937`, bs 64 local `982`, bs 16 `1069`. Local alignment helps 1.5–3% at every bs. Atomic add: no gain, larger error (`3e-3` vs `1e-4`). 3012 tokens: default `2555`; bs 64 local `2543–2556`; smaller bs worse.
 - Analysis: the expert −1 blocks are not Marlin's problem (only 2–3%); Marlin is simply slow at ~42 tokens/expert. bs 48 + local alignment is worth −8% on the 753-token MoE, at no risk. Implemented on the device as `_marlin_pad_kernel` (one program per expert pads its routes from the Triton alignment).
 
@@ -80,7 +80,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 - Date: 2026-10-23 PT
 - Hypothesis: (a) turn 1 gains ~8% of its MoE (~80 µs of ~980 µs per layer), i.e. ~1.07–1.09x. (b) At 3012 tokens, DG with the side-stream dequant might beat the fused v4 kernel: GEMMs ~0.9 ms plus glue ~0.3 ms, and a ~1.5 ms dequant that overlaps the ~0.7–1.7 ms pre-MoE phase. The fused kernel costs ~2.27 ms.
-- Setting: `bench.py muse_prefill_layer --tests` + `--case` for the four turn-1/turn-4 shapes, with `submission.py` (`MOE_ROUTE[0] = marlin_local`, bucket 1 fused) and `.scratch/h07_dg3012.py` (same, bucket 1 = DG).
+- Setting: `bench.py muse_prefill_layer --tests` + `--case` for the four turn-1/turn-4 shapes, with `submission.py` (`MOE_ROUTE[0] = marlin_local`, bucket 1 fused) and `dev/h07_dg3012.py` (same, bucket 1 = DG).
 - Result: all tests pass. (a) turn 1 sliding `992.9` vs SGLang `986.1 µs` (0.992x), full `1366.8` vs `1380.1` (1.010x): no gain. (b) Turn 4 with the fused kernel: sliding `2761.5` vs `2938.5` (1.065x), full `4352.7` vs `4625.6` (1.063x). With DG: sliding `3865.8` vs `3062.1` (0.791x), full `5469.9` vs `4672.1` (0.855x).
 - Analysis: (a) the 8% from H06's synthetic routing does not carry over to the judge-style inputs (real routing, `case_fields` local range), so revert turn 1 to SGLang's Marlin path (simpler, same speed). (b) DG at 3012 is ~1.1 ms slower than the fused kernel, so the side-stream dequant does not overlap at all: the cuBLAS/FA3 kernels occupy every SM and the dequant runs serially next to them. The side stream only adds risk; keep the dequant on the main stream (H08 checks this at 16K). Every remaining lever (turn 1, turn 4, and first turn beyond DG) needs a faster fused W4A16 GEMM than Triton gives (H03: no MMA/dequant overlap), i.e. a hand-written kernel.
 
@@ -88,7 +88,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 - Date: 2026-10-23 PT
 - Hypothesis: the muse_moe_w4a16 agent's CuPy/NVRTC kernels (swap-AB `mma.sync`, NVFP4 codes repacked so each lane's 16-byte load is its A fragment, 3 instructions + 1 bf16x2 FMA per 8 values, CTA-shared x tile; 2.0–2.15 TB/s at ≤256 tokens on the H100) avoid exactly what limits our Triton kernel (H03: smem staging of W, no MMA/dequant overlap). They re-stream the weights once per 8·NT-token chunk, so at ~42 tokens/expert (753 tokens) NT = 4–8 should read the weights 1–2 times and beat Marlin.
-- Setting: their CUDA source copied into `submission.py` with two changes: `local_start` read from a device pointer (ours is a tensor input), and family B instantiated for (NT, R) ∈ {(4,1), (4,2), (6,1), (8,1), (8,2)}. `.scratch/probe_cu.py 753,3012`: whole expert path (route, GEMM1, GEMM2, finalize) vs SGLang's Marlin path, two `local_start` values, FP32 reference on 12 tokens.
+- Setting: their CUDA source copied into `submission.py` with two changes: `local_start` read from a device pointer (ours is a tensor input), and family B instantiated for (NT, R) ∈ {(4,1), (4,2), (6,1), (8,1), (8,2)}. `dev/probe_cu.py 753,3012`: whole expert path (route, GEMM1, GEMM2, finalize) vs SGLang's Marlin path, two `local_start` values, FP32 reference on 12 tokens.
 - Result: correct everywhere (err `2.96e-3` vs Marlin's `4.85e-3`). 753 tokens: best `(NT 4, R 2, 2 CTAs/SM)` `809 / 774 µs` vs Marlin `995 / 939` (−19%); `(4,1,2)` `1025`; NT 6/8 `1278–1657` (1 CTA/SM at 150–200 KB smem; `(8,2)` spills). 3012 tokens: best `(4,2,2)` `2592 / 2517` vs Marlin `2494 / 2459` (tie; fused v4 is ~2.27 ms).
 - Analysis: a real gain for the 753-token bucket, from a kernel designed for decode sizes. Larger chunks lose to occupancy (smem-limited to 1 CTA/SM and 4 warps), so this family will not scale to 3012 as is. Next: wire bucket 0 to it and measure the layer (H09).
 
@@ -104,7 +104,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 - Date: 2026-10-23 PT
 - Hypothesis: (a) At 753 tokens the CUDA path re-streams each expert's weights once per 32-token chunk; 64-token chunks lost in H08 only because 200 KB of smem leaves 4 warps/SM. Letting 8 (or 16) warps share one CTA's x tile should make larger chunks and more rows per warp (R) pay off. (b) The H09 layer gain (−71 µs) was far below H08's standalone gain (−205 µs), so my synthetic routing is not representative. Re-measure all paths on the reference router's real routing (`reference.ref_front` → top-8, `case_fields` local range).
-- Setting: family B templated on warps per CTA (`gemm_b<MODE, NT, R, NW>`, loops stride `NW*32`); `.scratch/probe_cu.py` with real routing from the scored cases (753: turn 1 sliding; 3012: turn 4 sliding; 16384: first turn sliding 32K), CUDA specs (NT, R, warps, CTAs/SM), plus the fused v4 and DG paths. `.scratch/prof_layer.py` for the per-kernel layer breakdown.
+- Setting: family B templated on warps per CTA (`gemm_b<MODE, NT, R, NW>`, loops stride `NW*32`); `dev/probe_cu.py` with real routing from the scored cases (753: turn 1 sliding; 3012: turn 4 sliding; 16384: first turn sliding 32K), CUDA specs (NT, R, warps, CTAs/SM), plus the fused v4 and DG paths. `dev/prof_layer.py` for the per-kernel layer breakdown.
 - Result: real routing is far more skewed than the synthetic one. 753: R = 1145 over 15 experts (largest 382); 3012: R = 4308 over 18 (largest 1901); 16384: R = 23808 (largest 12026). The TASK floors imply the judge targets ≈1359 / 5547 / 30.5K local routes, so its loads are higher than this router's but likely similarly skewed. Layer profile at 753 (H09 code): our two CUDA GEMMs `408 + 216 µs` vs Marlin's `653 µs`. Whole expert path on real routing (µs):
 
   | tokens | Marlin | fused v4 | DG | CUDA (4,2,4w,2/SM) | CUDA (6,2,8w,1/SM) |
@@ -135,7 +135,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 ## E03 — H12's layer on the judge (CUDA W4A16 at ≤8K tokens, DG with routed-only dequant at 16K)
 
 - Date: 2026-10-23 PT
-- Code: H12's `submission.py` (snapshot `.scratch/e03_submission.py`), with the v1 Triton bank no longer built. `MOE_ROUTE = {0: CUDA (6,2,8w), 1: CUDA (6,2,8w), 2: DG}`; CuPy/NVRTC compile + lossless repacks in `prepare()`; Marlin fallback if CuPy is unavailable.
+- Code: H12's `submission.py` (snapshot `dev/versions/e03_submission.py`), with the v1 Triton bank no longer built. `MOE_ROUTE = {0: CUDA (6,2,8w), 1: CUDA (6,2,8w), 2: DG}`; CuPy/NVRTC compile + lossless repacks in `prepare()`; Marlin fallback if CuPy is unavailable.
 - Hypothesis: H12 measured 1.225x on the H100 (turn 1 1.115x, turn 4 1.084x, first turn 1.522x). On the H200, the CUDA kernels are latency/occupancy-bound (H10 ncu), so their gain should hold. DG's dequant is bandwidth-bound and gets ~1.4x faster; Marlin's share of SGLang's layer is similar. Expect ≈1.2x, with the first-turn gain depending on how many local experts the judge's router seed leaves idle.
 - Setting: `okc check submission.py --json`. Job `b8ddb838d9334261`.
 - Result: still queued at the 2026-10-23 pause (submitted 23:02 PT).
@@ -143,8 +143,8 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 ## H13 — Per-expert hybrid: DG for experts with ≥τ routes, CUDA for the rest (H100)
 
 - Date: 2026-10-23 PT
-- Hypothesis: real routing is very skewed (H10: at 3012 tokens the top 3 experts carry 78% of the local routes). The CUDA kernel re-streams a big expert's weights once per 48-token chunk, while DG's grouped GEMM runs it at ~670 TFLOP/s after a ~50 µs per-expert dequant; DG wastes a full dequant on experts with a handful of tokens. A split by route count should beat both. Upper-bound estimate (`.scratch/probe_hybrid.py`: DG on the big experts' routes only + CUDA on the rest, timed separately): 3012 `1285 µs` (τ = 256) vs CUDA `1573`; 16K `4518` vs DG `5011`; 753 no gain.
-- Setting: `_experts_hybrid`: Triton route prep → `_hybrid_split_kernel` (one program per expert: segment to the CUDA per-expert list if count < τ, else to a compacted DG order; writes DG offsets) → DG half (routed-only dequant, gather, grouped GEMM, SiLU, grouped GEMM) and CUDA half (GEMM1, GEMM2), both always launched (empty halves exit early) → `_hybrid_finalize_kernel` picks each slot's source by its expert's count. Dequant programs widened to 128 rows (8x fewer programs) after the first measurement showed ~110 µs of idle-launch overhead. `.scratch/probe_cu.py` on real routing, τ ∈ {128, 256, 512}, plus no-big / all-big edge cases.
+- Hypothesis: real routing is very skewed (H10: at 3012 tokens the top 3 experts carry 78% of the local routes). The CUDA kernel re-streams a big expert's weights once per 48-token chunk, while DG's grouped GEMM runs it at ~670 TFLOP/s after a ~50 µs per-expert dequant; DG wastes a full dequant on experts with a handful of tokens. A split by route count should beat both. Upper-bound estimate (`dev/probe_hybrid.py`: DG on the big experts' routes only + CUDA on the rest, timed separately): 3012 `1285 µs` (τ = 256) vs CUDA `1573`; 16K `4518` vs DG `5011`; 753 no gain.
+- Setting: `_experts_hybrid`: Triton route prep → `_hybrid_split_kernel` (one program per expert: segment to the CUDA per-expert list if count < τ, else to a compacted DG order; writes DG offsets) → DG half (routed-only dequant, gather, grouped GEMM, SiLU, grouped GEMM) and CUDA half (GEMM1, GEMM2), both always launched (empty halves exit early) → `_hybrid_finalize_kernel` picks each slot's source by its expert's count. Dequant programs widened to 128 rows (8x fewer programs) after the first measurement showed ~110 µs of idle-launch overhead. `dev/probe_cu.py` on real routing, τ ∈ {128, 256, 512}, plus no-big / all-big edge cases.
 - Result: correct everywhere, including the edge cases (err `2.96e-3` with no big expert, `4.96e-3` with all big; grouped GEMM with all-zero offsets works). Whole expert path (µs), with 128-row dequant programs: 753 tokens: CUDA `556`, hybrid τ = 512 `612` (no big expert), τ = 256 `644`; 3012: CUDA `1641`, DG `2093`, hybrid τ = 256 `1421`, τ = 512 `1322`; 16K: DG `5041`, hybrid τ = 256 `4514`, τ = 512 `4535` (τ = 128 `4488` before the dequant change).
 - Analysis: the hybrid wins at 3012 (−19% vs CUDA) and 16K (−10% vs DG). At 753 its fixed cost (~55 µs of empty DG launches) loses to CUDA alone. Routes: bucket 0 CUDA, bucket 1 hybrid τ = 512, bucket 2 hybrid τ = 256.
 
@@ -160,14 +160,14 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 - Date: 2026-10-23 PT
 - Hypothesis: H10's ncu showed 8 warps/SM, 0.47 issued/scheduler, DRAM 25%. If the stalls are memory (long scoreboard), deeper prefetch helps. If they are math-pipe throttle, the kernel is bound by legacy `mma.sync` + dequant ALU throughput, and only a different MMA path (wgmma) helps.
-- Setting: `ncu` on `gb1_n6_r2_w8` (GEMM1) at 753 tokens, real routing (`.scratch/one_cu.py`), `smsp__average_warp_latency_issue_stalled_*`.
+- Setting: `ncu` on `gb1_n6_r2_w8` (GEMM1) at 753 tokens, real routing (`dev/one_cu.py`), `smsp__average_warp_latency_issue_stalled_*`.
 - Result: stall ratios (inst/warp, relative): selected `129k`, math pipe throttle `126k`, dispatch `48k`, not selected `46k`, short scoreboard `40k`, long scoreboard `22k`, barrier `10k`, MIO / LG throttle < `1k`. GEMM1 does 76.8 GFLOP of real work in ~371 µs (~207 TFLOP/s) while reading ~267 MB of unique weights.
 - Analysis: memory is not the limit; the math pipes are (tensor pipe via `mma.sync`, plus the dequant ALU work in the same warps). Further gains at 753 tokens need wgmma (Hopper's asynchronous MMA with the dequantized A in registers) or less dequant work per MMA. That is a larger kernel project than this session allows. Turn 1 stays on this kernel.
 
 ## E04 — H14's layer on the judge (CUDA at 753, hybrid τ 512 at 3012, hybrid τ 256 at 16K)
 
 - Date: 2026-10-23 PT
-- Code: H14's `submission.py` (snapshot `.scratch/e04_submission.py`).
+- Code: H14's `submission.py` (snapshot `dev/versions/e04_submission.py`).
 - Hypothesis: H14 measured 1.287x on the H100 (turn 1 1.113x, turn 4 1.223x, first turn 1.566x). On the H200 expect ≈1.25–1.3x (bandwidth-bound pieces of both sides speed up; our MoE pieces are mostly compute-bound, as is Marlin at these sizes).
 - Setting: `okc check submission.py --json`. Job `cbedc208da8849ff`. `submission.py` was restored to exactly this snapshot at the pause.
 - Result: still queued at the 2026-10-23 pause (submitted 23:11 PT).
@@ -176,7 +176,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 - Date: 2026-10-23 PT
 - Hypothesis: GEMM2 has half GEMM1's tiles (256 vs 512 16-row tiles), so at small T it may prefer smaller items (R = 1, more CTAs) than GEMM1. If so, a per-GEMM spec gains a few %. If (6,2,8w) wins both, the kernel's configuration space is exhausted (H15: math-pipe bound).
-- Setting: `.scratch/sweep_cu.py 753,3012`: all 36 pairs of 6 specs on real routing (3012: the hybrid's CUDA half, experts below τ = 512).
+- Setting: `dev/sweep_cu.py 753,3012`: all 36 pairs of 6 specs on real routing (3012: the hybrid's CUDA half, experts below τ = 512).
 - Result: best pair (6,2,8w)/(6,2,8w) at both sizes: 753 `551 µs` (next `559`, `560`), 3012 `689 µs` (next `726`). Diagonal: (4,2,8w) `579 / 794`, (4,2,4w,2/SM) `610 / 816`, (4,1,8w,2/SM) `614 / 824`, (8,1,16w) `686 / 814`, (6,1,8w) `706 / 886`.
 - Analysis: no gain from per-GEMM specs; configuration is exhausted, consistent with H15. Keep (6,2,8w) for both.
 
@@ -184,7 +184,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 - Date: 2026-10-23 PT
 - Hypothesis: H15 puts the CUDA kernel's limit on legacy `mma.sync` + dequant in the same warps. Hopper's `wgmma.mma_async` (about 2x the tensor throughput, asynchronous, so the next step's dequant can overlap) accepts A from registers. If its per-warp A layout is `mma.m16n8k16`'s, the existing dequant code can feed it directly. B (the token tile) must sit in shared memory in a layout a descriptor can describe.
-- Setting: `.scratch/wgmma_t1.py` (CuPy NVRTC, `-arch=sm_90a`): one warpgroup, `wgmma.m64n64k16.f32.bf16.bf16` with A = 4 registers per thread in the m16n8k16 A-fragment layout (warp w: rows 16w..16w+15), B = x tile K-major in shared memory with the 128-byte swizzle (16-byte chunk c of row r at chunk c ^ (r & 7); descriptor: start >> 4, LBO 1, SBO 1024 B, swizzle mode 1, start advanced 32 B per k16 step), D read in the m16n8 C-fragment layout. Compared with `torch` on a 64x256 · 256x64 BF16 product.
+- Setting: `dev/wgmma_t1.py` (CuPy NVRTC, `-arch=sm_90a`): one warpgroup, `wgmma.m64n64k16.f32.bf16.bf16` with A = 4 registers per thread in the m16n8k16 A-fragment layout (warp w: rows 16w..16w+15), B = x tile K-major in shared memory with the 128-byte swizzle (16-byte chunk c of row r at chunk c ^ (r & 7); descriptor: start >> 4, LBO 1, SBO 1024 B, swizzle mode 1, start advanced 32 B per k16 step), D read in the m16n8 C-fragment layout. Compared with `torch` on a 64x256 · 256x64 BF16 product.
 - Result: relative error `2.4e-7`, 70 registers, first try.
 - Analysis: the register and descriptor conventions are confirmed, so a wgmma version of the CUDA expert GEMM is feasible with the existing dequant.
 
@@ -192,5 +192,5 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 - Date: 2026-10-23 PT
 - Hypothesis: replacing `mma.sync` with H17's wgmma in the CUDA family-B kernel should roughly double tensor throughput and overlap dequant with MMA, cutting the CUDA expert time at 753 tokens (551 µs) and the hybrid's CUDA half at 3012 (689 µs) by up to ~2x. Design: NVFP4 codes repacked so each k16 step is one NVFP4 block in natural K order (token tile staged with plain 16-byte `cp.async` into the swizzled layout); A double-buffered across k steps with `wgmma.wait_group 1`; R M-blocks of 64 rows per warpgroup; same SiLU / sum-of-squares epilogues.
-- Setting: kernel source drafted in `.scratch/h18_wgmma_draft_submission.py` (template `gemm_w<MODE, TM, R, STAGES>`, TM ∈ {32, 48, 64, 96}). Still missing before a first run: the natural-K-order packing of codes and scales, `-arch=sm_90a` in the module options, and the launch wrapper. Not compiled or run.
+- Setting: kernel source drafted in `dev/versions/h18_wgmma_draft_submission.py` (template `gemm_w<MODE, TM, R, STAGES>`, TM ∈ {32, 48, 64, 96}). Still missing before a first run: the natural-K-order packing of codes and scales, `-arch=sm_90a` in the module options, and the launch wrapper. Not compiled or run.
 - Result: none. Paused at the user's request before the first run. `submission.py` was restored to the E04 snapshot (H14 code), which does not contain the draft.

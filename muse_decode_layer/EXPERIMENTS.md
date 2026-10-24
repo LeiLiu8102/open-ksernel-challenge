@@ -58,7 +58,7 @@ Each experiment changes one implementation choice where practical. The official 
 ## E05 — muse_moe_w4a16's E02/E03 expert kernels (family A/B, per-GEMM plans, PDL), hardcoded H100 choices
 
 - Date: 2026-10-23 PT
-- Code: `.scratch/versions/submission_e05.py`. The expert kernels are re-synced from muse_moe_w4a16 (their E02/E03: family A per-warp items with an x ring, family B CTA-shared x tiles, per-GEMM plans, optional PDL launches via `cuLaunchKernelEx`) by `.scratch/sync_moe.py`, which also patches `local_start` to come from device memory. Plans per token bucket are their H100-tuned ones (E03a log). `TUNE = False`: attention modes per shape and expert plans come from `HARD` (H100 harness, E04-H100); `prepare()` keeps only the correctness gates (QK prep, FFN boundary, Marlin-side order, expert kernels vs Marlin at T = 1/9/40/257 with every plan ±PDL, attention paths vs an FP32 reference incl. page 64 and kv_scale 1/64).
+- Code: `dev/versions/submission_e05.py`. The expert kernels are re-synced from muse_moe_w4a16 (their E02/E03: family A per-warp items with an x ring, family B CTA-shared x tiles, per-GEMM plans, optional PDL launches via `cuLaunchKernelEx`) by `dev/sync_moe.py`, which also patches `local_start` to come from device memory. Plans per token bucket are their H100-tuned ones (E03a log). `TUNE = False`: attention modes per shape and expert plans come from `HARD` (H100 harness, E04-H100); `prepare()` keeps only the correctness gates (QK prep, FFN boundary, Marlin-side order, expert kernels vs Marlin at T = 1/9/40/257 with every plan ±PDL, attention paths vs an FP32 reference incl. page 64 and kv_scale 1/64).
 - H100 result (`bench.py --tests --scored`, log `h100_out/dl_e05a.log`): 13/13 tests pass; geomean `1.3764×` (E04-H100 `1.2168×`). Loads: decode 1 `1.523×`, decode 16 `1.364×`, decode 32 `1.322×`, verify 1 `1.293×`, verify 16 `1.383×`, verify 32 `1.386×`. Per shape (ours / SGLang µs): d1 `126.6/195.5`, `140.9/206.8`; d16 `254.5/347.0`, `344.5/470.4`; d32 `229.3/259.0`, `534.9/833.5`; v1 `224.5/290.2`, `244.2/315.6`; v16 `376.6/541.1`, `572.2/733.2`; v32 `492.5/720.9`, `882.5/1112.3`.
 - Hypothesis (H200): the same ranking holds on the judge; expect ~1.3–1.4×.
 - Setting: `okc check submission.py --json`, official protocol. Check job `e67c0767f5b64415` (queued behind the stale E02–E04 checks).
@@ -67,7 +67,7 @@ Each experiment changes one implementation choice where practical. The official 
 ## H01 — Exact-FP32 Triton router GEMV at T ≤ 8 (H100)
 
 - Date: 2026-10-23 PT
-- Hypothesis: the H100 profile of E05 at decode 1 sliding (`.scratch/prof_layer.py`, CUDA-graph replays, cold L2) shows the router's side stream at ~35.5 µs (cuBLAS FP32 `dot_kernel` 28.7 µs + `reduce_1Block` 2.4 + SGLang routing 2.9 + expert route lists 1.5) against ~28 µs on the main stream it overlaps (pooler 25.3 + pre-expert norm 2.9). So ~7 µs of the 8 MB FP32 router GEMV sits on the critical path at T ≤ 8 (decode 1, verify 1). 8 MB at 3.35 TB/s is 2.4 µs; a split-K Triton GEMV with FP32 FMAs (no TF32: same arithmetic class as cuBLAS's FP32 GEMV) and atomic adds into a zeroed output should take ~4–5 µs and pull the side stream under the pooler, saving ~5–7 µs on d1/v1 shapes and nothing elsewhere.
+- Hypothesis: the H100 profile of E05 at decode 1 sliding (`dev/prof_layer.py`, CUDA-graph replays, cold L2) shows the router's side stream at ~35.5 µs (cuBLAS FP32 `dot_kernel` 28.7 µs + `reduce_1Block` 2.4 + SGLang routing 2.9 + expert route lists 1.5) against ~28 µs on the main stream it overlaps (pooler 25.3 + pre-expert norm 2.9). So ~7 µs of the 8 MB FP32 router GEMV sits on the critical path at T ≤ 8 (decode 1, verify 1). 8 MB at 3.35 TB/s is 2.4 µs; a split-K Triton GEMV with FP32 FMAs (no TF32: same arithmetic class as cuBLAS's FP32 GEMV) and atomic adds into a zeroed output should take ~4–5 µs and pull the side stream under the pooler, saving ~5–7 µs on d1/v1 shapes and nothing elsewhere.
 - Setting: `tools/h100/run.sh python tools/h100/bench.py muse_decode_layer --tests --scored`; `_router_gemv_kernel` (BN rows × K/SPLIT per program, [BN, 8, BK] FMA products, `atomic_add` relaxed) used for T ≤ 8 when its error vs an FP64 product is within 4× cuBLAS's; `ROUTER_TUNE` times plans (BN, BK, SPLIT) ∈ {(16,64,8), (16,128,8), (32,64,8), (16,64,16), (8,64,8), (8,128,16)} vs cuBLAS at T=8 in `prepare()`. Everything else as E05.
 - Result: correct (rel. error vs FP64 `1.2e-7`, cuBLAS `1.0–3.1e-7`), but slow: in-`prepare()` T=8 timings (512 MB write flush, ~2–8 µs above bench.py) cuBLAS `27.4 µs`, Triton `31.0` (16,64,16) to `66.0` (32,64,8). Layer: decode 1 load `1.186×` (E05 `1.523×`), others unchanged within noise (geomean `1.3183×`). Log `h100_out/dl_h01.log`.
 - Analysis: refuted as implemented. The kernel reduces `w[:, None, :] * x[None, :, :]` over BK inside the K loop, i.e. a cross-lane shuffle tree for all BN×8 outputs every iteration, and always computes 8 token rows (8× wasted FMAs at T=1); it is instruction-bound, and running concurrently with the pooler it also slowed the main stream (the d1 layer lost ~37 µs, more than the router's own time). The floor for 8 MB is 2.4 µs on H100, so the lever stays; next (H02): accumulate the 3-D product across the loop and reduce once at the end, size the token axis to the batch (TP = next power of two ≥ T, min 2).
@@ -76,7 +76,7 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-23 PT
 - Hypothesis: H01's GEMV was instruction-bound by per-iteration cross-lane reductions over 8 padded token rows. Accumulating the [BN, TP, BK] products across the loop (pure FMAs) with TP = next pow2 ≥ T (min 2) and one reduction at the end should bring the 8 MB FP32 GEMV near its 2.4 µs floor plus launch cost.
-- Setting: `tools/h100/run.sh flock /tmp/okc_gpu.lock python muse_decode_layer/.scratch/probe_router.py` (CUDA graph per call, cold L2 by reading a 256 MB buffer, net of a one-kernel graph): cuBLAS `F.linear` FP32 vs the Triton kernel at plans (BN, BK, SPLIT).
+- Setting: `tools/h100/run.sh flock /tmp/okc_gpu.lock python muse_decode_layer/dev/probe_router.py` (CUDA graph per call, cold L2 by reading a 256 MB buffer, net of a one-kernel graph): cuBLAS `F.linear` FP32 vs the Triton kernel at plans (BN, BK, SPLIT).
 - Result: T=1: cuBLAS `6.2 µs`; Triton best `6.4` (4,256,8) / `6.4` (8,64,32), others `6.9–8.8`. T=8: cuBLAS `21.7 µs`; Triton best `9.4` (4,256,8), others `10.4–16.4`. Errors vs FP64 `1e-7` (cuBLAS-class).
 - Analysis: the rework fixed the kernel (T=8: 2.3× faster than cuBLAS); at T=1 cuBLAS's GEMV is already near the launch-bound floor. The 28.7 µs `dot_kernel` in the E05 layer profile was inflated by running concurrently with the pooler (shared HBM/SMs), so per-kernel times from a concurrent profile overstate side-stream costs. Next (H03): layer run with plan (4,256,8) at T ≤ 8.
 
@@ -92,7 +92,7 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-23 PT
 - Hypothesis: above 8 tokens SGLang runs the router as two BF16 cuBLAS GEMMs on the hi/lo split plus an add (~16 µs measured here, vs a ~2.4–5 µs byte floor for 8 MB); a Triton split-K GEMV with the same arithmetic (BF16 x, hi and lo dotted on tensor cores, FP32 accumulation, atomic split-K) should reach ~6–7 µs. The CUDA-core FMA GEMV of H02 should not scale past T=8 (FMAs grow with T).
-- Setting: `.scratch/probe_router.py` on the H100 (as H02). FMA GEMV with exact FP32 weights vs `_router_dot_kernel` (whl = [hi | lo] BF16 rows) at plans (BN, BK, SPLIT).
+- Setting: `dev/probe_router.py` on the H100 (as H02). FMA GEMV with exact FP32 weights vs `_router_dot_kernel` (whl = [hi | lo] BF16 rows) at plans (BN, BK, SPLIT).
 - Result: FMA GEMV: T=16 best `13.4 µs` vs cuBLAS hi/lo `16.0`; T=32 best `32.9` (some plans spill: `651–747 µs`) vs `16.3`. Tensor-core hi/lo: T=16 `6.2–7.3 µs` (best (64,128,16) `6.2`, (16,128,16) `6.3`), T=32 `6.4–8.8` (best (16,128,16) / (64,128,16) `6.4`) vs cuBLAS `16.0/16.6`; error vs FP64 `3e-6`, identical to cuBLAS hi/lo.
 - Analysis: confirmed: 2.5× faster than cuBLAS at T=16/32 with SGLang's own arithmetic; the FMA GEMV is only for T ≤ 8 (FP32 x). Use (16,128,16) for 8 < T ≤ 32 (next: H05 layer run).
 
@@ -108,7 +108,7 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-23 PT
 - Hypothesis: full-context attention in the layer (FA3 `206.7 µs` for verify 16 full's 328 MB of KV in the H100 profile, ~1.6 TB/s; muse_attention_decode reports ~2.1–2.3 TB/s on the H200 for its kernels) is either limited by the random 128-byte gathers of page size 1 (then no kernel can do much better), or by parallelism/latency in the kernels (then more in-flight work closes the gap). A kernel that only gathers whole K and V rows through the page table and sums them decides it.
-- Setting: `.scratch/probe_gather.py`: Triton, grid (splits, B), per program BN rows per step: page-table load, then K and V rows (32 × int32 = 128 B) gathered, summed. B=16/32 × 80K tokens (328/655 MB), random page permutation; CUDA graph, cold L2 (read flush), net of an empty graph. (First version had a 4× row-stride bug that read out of bounds; discarded.)
+- Setting: `dev/probe_gather.py`: Triton, grid (splits, B), per program BN rows per step: page-table load, then K and V rows (32 × int32 = 128 B) gathered, summed. B=16/32 × 80K tokens (328/655 MB), random page permutation; CUDA graph, cold L2 (read flush), net of an empty graph. (First version had a 4× row-stride bug that read out of bounds; discarded.)
 - Result: B=16: 128 programs (s8) `1.40 TB/s`, 256 `2.25`, 512 `2.82`, 1024 (bn64, s64, 4 warps, 4 stages) `2.94 TB/s` (`111.6 µs`). B=32: 256 programs `2.26–2.67`, 512–2048 `2.88–2.96 TB/s` (`221 µs`). Sequential pages: `2.44` (B16, 256 programs) / `3.00 TB/s` (B32) — random pages cost nothing extra.
 - Analysis: page-size-1 gathers are not the limit: ~2.95 TB/s (88% of peak) is reachable with ≥ 4–8 programs per SM. The attention kernels are parallelism-limited: FA3 at ~1.6 TB/s, the layer's bd kernel at 384 programs (B16 ×24, B32 ×12 splits). Floors for the layer's full-context attention on the H100: decode/verify 16 full ≈ `112 µs`, 32 full ≈ `221 µs` (verify adds ~84 GFLOP of tensor-core work at B=32, comparable). Next: time the bd kernel at 2–4× more splits for decode full.
 
@@ -116,7 +116,7 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-23 PT
 - Hypothesis: from H06, the bd kernel (384 programs at its current plans) should approach 2.9 TB/s with 2–4× more splits, unless its serial last-CTA merge (one program reads all S partials, 8 KB each) grows faster than the gain.
-- Setting: `.scratch/probe_attn.py d16f d32f d1f` (reference inputs, soft keys, CUDA graph, cold L2, net of an empty graph): FA3 path (Triton QK prep + FA3 + norm-gate), muse_attention_decode's fused kernel at its plan, bd at (splits, BN, warps, stages).
+- Setting: `dev/probe_attn.py d16f d32f d1f` (reference inputs, soft keys, CUDA graph, cold L2, net of an empty graph): FA3 path (Triton QK prep + FA3 + norm-gate), muse_attention_decode's fused kernel at its plan, bd at (splits, BN, warps, stages).
 - Result: decode 16 full (328 MB): FA3 `209.8 µs`, fused `165.8`, bd 24 splits `157.8` (2.08 TB/s), 48 `168.1`, 64 `190.0`, 96 `203.6`. Decode 32 full (655 MB): FA3 `414.3`, fused `320.9`, bd 12 `281.6` (2.33 TB/s), 24 `287.6`, 32 `313.7`, 48 `309.4`. Decode 1 full (20 MB): FA3 `28.3`, fused `23.5`, bd 32–128 splits `64–80`.
 - Analysis: more splits make bd slower, so the serial merge, not the gather, caps it (at decode 1 full with 32–128 splits the merge dominates entirely). Next (H08): write partials and merge in a separate combine kernel with one program per (request, query head), so the split count can rise to the ~1024 programs H06 needs.
 
@@ -124,7 +124,7 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-23 PT
 - Hypothesis: H07's split ceiling is the serial merge; writing partials and merging in `_attn_bd_combine_kernel` (grid (B, 16 heads), each program reads S × 64 floats + m/l) removes the tail, so more splits should approach H06's ~2.9 TB/s.
-- Setting: `.scratch/probe_attn.py d16f d32f d1f d1s d16s d32s` as H07; plans (splits, BN, warps, stages, separate-merge). Interpreter check (`.scratch/interp_e03.py`) of the separate merge: 5- and 7-split cases incl. sliding window and kv_scale 1/64 pass at `3.3e-3`.
+- Setting: `dev/probe_attn.py d16f d32f d1f d1s d16s d32s` as H07; plans (splits, BN, warps, stages, separate-merge). Interpreter check (`dev/interp_e03.py`) of the separate merge: 5- and 7-split cases incl. sliding window and kv_scale 1/64 pass at `3.3e-3`.
 - Result (µs): decode 16 full: bd serial-merge 24 splits `155.9` → separate 24 `142.4` (2.30 TB/s), 48 `144.4`, 64 `156.5`, 96 `152.6`, (64,128) `146.6`; fused `165.9`, FA3 `210.7`. Decode 32 full: serial 12 `279.3` → separate (32,128,4,3) `269.6` (2.43 TB/s), 24 `274.9`, 48 `278.9`; fused `320.6`, FA3 `414.4`. Decode 1 full: separate 256 splits `20.9`, 128 `24.8`; fused `23.4`, FA3 `28.2`. Sliding: d1 fused `8.9` vs bd sep 32 `9.1`; d16 fused `13.6` = bd sep 16 `13.6`; d32 fused `18.3` vs bd sep 8 `17.4`.
 - Analysis: confirmed in part: −12 to −15 µs on decode 16/32 full and −2.5 µs on decode 1 full, but bd still tops out at 2.3–2.4 TB/s and more than ~32–48 splits does not help, so per-program work (FP8→FP16 conversion of both 64-column halves, two dots, online softmax) now limits it, not the merge. New plans: d1 full bd (256,64,4,4,sep), d16 full (24,64,4,3,sep), d32 full (32,128,4,3,sep), d32 sliding (8,64,4,3,sep); fused stays on d1/d16 sliding. Next: H09 layer run.
 
@@ -139,7 +139,7 @@ Each experiment changes one implementation choice where practical. The official 
 ## E06 — H200 confirmation of the H09 state (router GEMVs, bd attention with separate merge)
 
 - Date: 2026-10-23 PT
-- Code: `.scratch/versions/submission_e06.py` (E05 + H03/H05 router kernels + H08 attention plans + gate covering the separate merge). `TUNE = False`, `DEV = True` (correctness gates only).
+- Code: `dev/versions/submission_e06.py` (E05 + H03/H05 router kernels + H08 attention plans + gate covering the separate merge). `TUNE = False`, `DEV = True` (correctness gates only).
 - Hypothesis: the H100 gains (1.376× → 1.433×) carry over to the judge; on the H200 the dense and expert GEMMs shrink relative to fixed costs (1.43× bandwidth), so expect a similar or slightly lower ratio than E05's judge result.
 - Setting: `okc check submission.py --json`. Check job `3a07d245fd774fea`.
 - Result: pending.
@@ -148,7 +148,7 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-23 PT
 - Hypothesis: muse_moe_w4a16's H04 per-GEMM timings (3 judge inputs per shape) show family C (in-CTA split-K, one warp per K slice) cutting bs1 GEMM2 from ~21 to 14.2 µs and GEMM1 to 22.8 µs, and per-bucket B plans at 84–86% of the read floor for bs8–32. In the layer that should take ~7 µs off decode 1 shapes and a few µs elsewhere.
-- Setting: `.scratch/sync_moe.py` from their working copy (22:54), plans: 1 → g1/g2 `c144`; 8, 16 → `b114`/`b114`; 32 → `b114`/`b214`; 128, 256 → `b223`/`b223`. `tools/h100/run.sh python tools/h100/bench.py muse_decode_layer --tests --scored`. The in-`prepare()` gate checks every plan ±PDL against Marlin.
+- Setting: `dev/sync_moe.py` from their working copy (22:54), plans: 1 → g1/g2 `c144`; 8, 16 → `b114`/`b114`; 32 → `b114`/`b214`; 128, 256 → `b223`/`b223`. `tools/h100/run.sh python tools/h100/bench.py muse_decode_layer --tests --scored`. The in-`prepare()` gate checks every plan ±PDL against Marlin.
 - Result: 13/13 pass; geomean `1.4335×` (H09 `1.4334×`). Decode 32 sliding `211.7` (H09 `221.9`), decode 16 `246.1/323.3` (`248.6/325.4`); verify unchanged (same T=128/256 plans); decode 1 worse: `133.3/144.1` (H09 `125.7/137.7`), load `1.452×` (`1.530×`). Log `h100_out/dl_h10.log`.
 - Analysis: the T=32 plan (`b114`/`b214`) is a real gain (−10 µs); the family-C T=1 plan loses ~7 µs in the layer although it wins in isolated kernel timing (there it was −7 µs on GEMM2) — in the layer the GEMMs run right after the pooler, with the router's side stream finishing concurrently and with PDL off in this plan. Next (H11): A/B T=1 plans inside the layer with a dedicated probe instead of full bench runs.
 
@@ -156,7 +156,7 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-23 PT
 - Hypothesis: H10's decode-1 regression comes from the T=1 plan choice; within the layer (pooler and router side stream finishing just before the expert GEMMs), the best plan may differ from isolated kernel timings: GEMM2 benefits from family C (more warps), GEMM1 may not, and PDL may matter.
-- Setting: `.scratch/probe_layer.py d1s d1f v1s` (new tool: whole `kernel_fn` graphs per variant, cold L2 by reading a 256 MB buffer, 24 paired replays in alternating order, net of an empty graph; reference inputs, seed 11, judge's `case_fields`). Variants for bucket 1: cur (`c144`/`c144`), old1 (`b112`/`a1104` + PDL, E05's), old1 without PDL, c-g2 (`b112`/`c144` + PDL), c-pdl (`c144`/`c144` + PDL), Marlin.
+- Setting: `dev/probe_layer.py d1s d1f v1s` (new tool: whole `kernel_fn` graphs per variant, cold L2 by reading a 256 MB buffer, 24 paired replays in alternating order, net of an empty graph; reference inputs, seed 11, judge's `case_fields`). Variants for bucket 1: cur (`c144`/`c144`), old1 (`b112`/`a1104` + PDL, E05's), old1 without PDL, c-g2 (`b112`/`c144` + PDL), c-pdl (`c144`/`c144` + PDL), Marlin.
 - Result (µs): d1s: cur `144.2`, old1 `143.7`, old1-nopdl `141.6`, **c-g2 `136.8`**, c-pdl `142.4`, Marlin `173.9`. d1f: `155.8`, `154.7`, `152.9`, **`147.4`**, `153.2`, `185.3`. v1s (control, bucket 8): all `210.5–210.9`.
 - Analysis: GEMM2 in family C helps (−7 µs) and GEMM1 should stay `b112`; the bench-to-bench differences in H10 for decode 1 were mostly input/routing noise (this input touches more experts: 144 vs 133 µs for the same code). Adopt bucket 1 = `b112`/`c144` + PDL. The probe's paired A/B is the right tool for per-bucket choices; full bench runs vary by a few µs between runs.
 
@@ -164,7 +164,7 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-23 PT
 - Hypothesis: H11 showed in-layer plan effects of several µs at T=1; PDL launches (`griddepcontrol`, the GEMMs and finalize may launch while the predecessor drains) should help every bucket a little, and the moe agent's runner-up plans (H04) are within noise of their winners.
-- Setting: `.scratch/probe_layer.py v1s d16s d32s v16s v32s` with `PROBE_VARIANTS` (JSON) per bucket: +PDL on the current plan for buckets 8/16/32/128/256, and `c114` GEMM2 (8), `b214` GEMM1 (16), `b222` GEMM1 (128), `b422` GEMM1 (256). Each shape only uses its own bucket, so the other variants act as controls.
+- Setting: `dev/probe_layer.py v1s d16s d32s v16s v32s` with `PROBE_VARIANTS` (JSON) per bucket: +PDL on the current plan for buckets 8/16/32/128/256, and `c114` GEMM2 (8), `b214` GEMM1 (16), `b222` GEMM1 (128), `b422` GEMM1 (256). Each shape only uses its own bucket, so the other variants act as controls.
 - Result (µs, cur → variant): v1s `211.3` → pdl8 `207.4`, c8 `216.7`; d16s `194.5` → pdl16 `193.2`, b214 `192.5`; d32s `252.1` → pdl32 `250.4`; v16s `379.2` → pdl128 `375.0`, b222 `385.7`; v32s `461.9` → pdl256 `454.9`, b422 `470.2`. Controls stay within ±1 µs.
 - Analysis: PDL is a consistent small gain (−1.3 to −7 µs); runner-up plans are not. Adopt PDL for every bucket.
 
@@ -172,7 +172,7 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-23 PT
 - Hypothesis: SGLang passes no scheduler metadata for verify blocks, so FA3 picks its split count heuristically; with H06's finding that ≥512 programs are needed for 2.9 TB/s, forcing more splits might lift verify-full attention from ~1.55 TB/s.
-- Setting: `.scratch/probe_attn.py v16f v32f v1f v16s v32s`: `_attention_fa3` (Triton QK prep + FA3 + norm-gate) with `num_splits` ∈ {0 (heuristic), 2, 4, 8, 16, 32, 64}; outputs compared to the heuristic run.
+- Setting: `dev/probe_attn.py v16f v32f v1f v16s v32s`: `_attention_fa3` (Triton QK prep + FA3 + norm-gate) with `num_splits` ∈ {0 (heuristic), 2, 4, 8, 16, 32, 64}; outputs compared to the heuristic run.
 - Result: verify 16 full `212.6 µs` at every setting ≥ 4 (identical outputs, i.e. FA3 clamps/ignores it), `369.2` at 2; verify 32 full `414.7–417.5` everywhere (1.57 TB/s); verify 1 full best at the heuristic/64 (`31.1–31.7`), far worse with few splits; sliding unchanged. muse_attention_decode's fused kernel: `227.1` / `444.6` / `42.6` (worse than FA3 on verify full).
 - Analysis: refuted: FA3's verify-full time is not a split-count problem (its paged page-size-1 path itself runs at ~1.55 TB/s). Closing the gap to the ~112/222 µs floors needs a custom verify kernel (per KV head M = 64 query rows, ~84 GFLOP at B=32, i.e. comparable to the memory time), worth ~+2% on the geomean. Parked behind cheaper levers.
 
@@ -180,14 +180,14 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-23 PT
 - Hypothesis: the layer's dense GEMMs at T ≤ 32 run on cuBLAS (decode 1 on the H100: qkv ~12–14, pooler ~25, o ~8, unpooler slice ~6 µs, plus three split-K reduce kernels ~6 µs). muse_bf16_proj measured on the H100: compressed CUDA at m ≤ 8 `pooler −16%`, `qkv_gate −16%`, unpooler slice `−7%` vs their Triton plans, which themselves beat cuBLAS by 3–10% (E06/E08, judge-verified) and have no separate reduce kernel. Expect −10 to −15 µs on decode/verify 1 shapes and −3 to −6 µs at T=16/32; nothing at T ≥ 128 (their plans there are router-only, and my router has its own kernels).
-- Setting: `.scratch/sync_bf16.py` copies their projection code (23 top-level names prefixed `_bp_`/`BP_`, CUDA source untouched) from their working copy (23:15); `_dense()` routes qkv/o/pooler/unpooler through their plan for (layer, n, bucket) and falls back to cuBLAS; their router plans are not used (T ≤ 8 must stay FP32 here). Gate: every covered key at 2–3 m values, twice, vs cuBLAS (< 2%). `tools/h100/run.sh python tools/h100/bench.py muse_decode_layer --tests --scored`.
+- Setting: `dev/sync_bf16.py` copies their projection code (23 top-level names prefixed `_bp_`/`BP_`, CUDA source untouched) from their working copy (23:15); `_dense()` routes qkv/o/pooler/unpooler through their plan for (layer, n, bucket) and falls back to cuBLAS; their router plans are not used (T ≤ 8 must stay FP32 here). Gate: every covered key at 2–3 m values, twice, vs cuBLAS (< 2%). `tools/h100/run.sh python tools/h100/bench.py muse_decode_layer --tests --scored`.
 - Result: 13/13 pass; gate: 15 plans, worst error vs cuBLAS `1.9e-4` (CuPy present, compressed path active). Geomean `1.5150×` (H10 `1.4335×`; this run also carries H11's T=1 expert plan and H12's PDL). Loads: decode 1 `1.762×` (H10 `1.452×`), decode 16 `1.470×` (`1.426×`), decode 32 `1.459×` (`1.412×`), verify 1 `1.623×` (`1.538×`), verify 16 `1.405×` (`1.391×`), verify 32 `1.404×` (`1.388×`). Per shape (µs): d1 `109.0/120.0` (H10 `133.3/144.1`), d16 `239.4/312.5`, d32 `200.4/501.0`, v1 `176.1/197.6`, v16 `372.9/570.0`, v32 `485.3/884.5`. Log `h100_out/dl_h14.log`.
 - Analysis: confirmed, larger than predicted on decode 1 (−24 µs incl. ~7 from H11; the rest is compressed qkv/pooler/unpooler plus three fewer reduce kernels); verify 16/32 gain little (their large-T keys are router-only, which this layer does not use). Keep. Remaining large items by shape: verify full attention (FA3, ~1.55 TB/s) and the expert GEMMs at T ≥ 128.
 
 ## E07 — H200 confirmation of the H14 state (scored-submission candidate)
 
 - Date: 2026-10-23 PT
-- Code: `.scratch/versions/submission_e07.py` (= H14: E06 + muse_moe_w4a16 family-B/C kernels with H11/H12 plans and PDL + muse_bf16_proj projections incl. the 12-bit compressed CUDA GEMV at T ≤ 8). `TUNE = False`; correctness gates only in `prepare()`.
+- Code: `dev/versions/submission_e07.py` (= H14: E06 + muse_moe_w4a16 family-B/C kernels with H11/H12 plans and PDL + muse_bf16_proj projections incl. the 12-bit compressed CUDA GEMV at T ≤ 8). `TUNE = False`; correctness gates only in `prepare()`.
 - Hypothesis: H100 `1.5150×`; on the H200 the dense/expert bandwidth gains shrink relative to fixed costs, so expect ~1.4–1.5×.
 - Setting: `okc check submission.py --json`. Check job `c96be557b7d04de0` (8th check today; queued behind E02–E06).
 - Result: pending.
@@ -195,7 +195,7 @@ Each experiment changes one implementation choice where practical. The official 
 ## H15 — Router at T > 32 via muse_bf16_proj's TMA split-K plans (H100)
 
 - Date: 2026-10-23 PT
-- Hypothesis: the H14-state profile (`.scratch/prof_layer.py d1s d32s v32s v32f`) shows the T=256 router as two cuBLAS hi/lo GEMMs + split-K reduces (`nvjet_sm90_tss_64x32 splitK` ×2 `50.1 µs` + reduces), on the side stream next to a main stream of pooler (~38 µs) + pre-expert norm (6.6 µs); as at T=8 (H03) the side stream is then likely critical. muse_bf16_proj's router plans for M=128/256 (TMA, atomic split-K, same BF16 x · hi/lo arithmetic as SGLang) measured `9.7/10.9 µs` vs SGLang `16.4/17.4` on the judge. Expect verify 16/32 shapes −5 to −15 µs. (Also seen: with PDL, a dependent kernel's profiled duration includes its wait, e.g. `finalize_kernel` 50 µs at T=256, so per-kernel profile times of PDL launches are not usable.)
+- Hypothesis: the H14-state profile (`dev/prof_layer.py d1s d32s v32s v32f`) shows the T=256 router as two cuBLAS hi/lo GEMMs + split-K reduces (`nvjet_sm90_tss_64x32 splitK` ×2 `50.1 µs` + reduces), on the side stream next to a main stream of pooler (~38 µs) + pre-expert norm (6.6 µs); as at T=8 (H03) the side stream is then likely critical. muse_bf16_proj's router plans for M=128/256 (TMA, atomic split-K, same BF16 x · hi/lo arithmetic as SGLang) measured `9.7/10.9 µs` vs SGLang `16.4/17.4` on the judge. Expect verify 16/32 shapes −5 to −15 µs. (Also seen: with PDL, a dependent kernel's profiled duration includes its wait, e.g. `finalize_kernel` 50 µs at T=256, so per-kernel profile times of PDL launches are not usable.)
 - Setting: `_dense`-style dispatch for the router when T > 32 and `BP_PLANS` has ("router", 256, bucket); gated vs cuBLAS hi/lo (error ≤ 4× theirs vs FP64). `tools/h100/run.sh python tools/h100/bench.py muse_decode_layer --tests --scored`.
 - Result: 13/13 pass; router-plan error ratio vs cuBLAS hi/lo `0.93`. Geomean `1.5246×` (H14 `1.5150×`). Verify 16: sliding `364.2` (H14 `372.9`), full `562.3` (`570.0`); verify 32: `478.6` (`485.3`), `878.3` (`884.5`); loads verify 16 `1.430×` (`1.405×`), verify 32 `1.419×` (`1.404×`); other loads unchanged. Log `h100_out/dl_h15.log`.
 - Analysis: confirmed (−6 to −9 µs per verify-16/32 shape): the T ≥ 128 side stream was partly critical, as at T=8. Keep.
@@ -204,7 +204,7 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-23 PT
 - Hypothesis: their H100 bench (their H06: 1.544× in their problem; decode 1 sliding 8.3 µs, decode 16 sliding 12.0 µs, verify 16/32 full −12% vs FA3) beats my per-shape choices (fused E01 kernel on sliding decode, bd on decode full, FA3 on verify full and verify-32 sliding) on most shapes; the in-layer A/B decides per shape.
-- Setting: `.scratch/sync_attn.py` (22 names prefixed `_at_`/`AT_`; their plans keyed by (B, L, Hq, Hkv, sliding, page)); mode `("at", None)` runs their `_run` with their plan for the shape. Correctness: the attention gate now includes "at" (vs the FP32 reference, 5 cases incl. page 64, kv_scale 1/64, verify). A/B: `PROBE_AT=1 .scratch/probe_layer.py` (cur / at / fa3 for all 12 shapes, paired replays).
+- Setting: `dev/sync_attn.py` (22 names prefixed `_at_`/`AT_`; their plans keyed by (B, L, Hq, Hkv, sliding, page)); mode `("at", None)` runs their `_run` with their plan for the shape. Correctness: the attention gate now includes "at" (vs the FP32 reference, 5 cases incl. page 64, kv_scale 1/64, verify). A/B: `PROBE_AT=1 dev/probe_layer.py` (cur / at / fa3 for all 12 shapes, paired replays).
 - Result: gate: "at" errors `1.8e-3–1.1e-2` vs the FP32 reference (same as the fused kernel; FA3 `2–8e-2`). Paired in-layer µs (cur / at / fa3), seed 11: d1s `121.0/119.8/128.9`; d1f `131.6/132.1/140.8`; d16s `182.9/181.2/189.0`; d16f `361.2/353.9/418.3`; d32s `244.4/246.1/252.8`; d32f `488.5/479.6/630.6`; v1s `197.3/194.5/195.8`; v1f `181.1/178.3/180.9`; v16s `366.0/366.3/367.4`; v16f `530.5/514.8/530.1`; v32s `446.8/462.0/446.0`; v32f `876.0/848.0/875.3`.
 - Analysis: their kernels win where full-context or verify work dominates (v32f −28, v16f −16, d32f −9, d16f −7 µs) and by 1–3 µs on d1s/d16s/v1s/v1f; mine stay on d1f (bd 256 splits), d32s (bd sep 8), v16s (fused) and v32s (FA3). Adopt "at" on those 8 shapes (H17 confirms with a full bench).
 
@@ -220,7 +220,7 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-24 PT
 - Hypothesis: their H05 trims (GEMM2 −5–6%, GEMM1 −1–2%) and H07's merged persistent kernel (GEMM2 streams its weights while GEMM1's last round drains; −6–7% at bs8–32, −5% at bs128, −1–2.5% at bs1/256 in isolation) carry into the layer. The merged kernel spin-waits on GEMM1 counters, so it needs all CTAs co-resident; in the layer it launches after the side-stream join with nothing else running, so that holds.
-- Setting: `.scratch/sync_moe.py` rewritten: copies their runner (`_alloc`, `_launch_route/gemm/fin/merged`) as well; every extern kernel's `int start` becomes a device pointer (route/finalize read it at entry; the `DEF_M` macro passes `*startp` to the device function). Snapshot of their file at 2026-10-24 00:05. Glue: route on the side stream, merged or separate GEMMs + finalize on the main stream. Paired probe (`PROBE_VARIANTS`) on d1s/v1s/d16s/d32s/v16s/v32s: cur (my HARD plans, +PDL) vs their DEFAULT_PLANS separate specs (+PDL) vs merged ("m").
+- Setting: `dev/sync_moe.py` rewritten: copies their runner (`_alloc`, `_launch_route/gemm/fin/merged`) as well; every extern kernel's `int start` becomes a device pointer (route/finalize read it at entry; the `DEF_M` macro passes `*startp` to the device function). Snapshot of their file at 2026-10-24 00:05. Glue: route on the side stream, merged or separate GEMMs + finalize on the main stream. Paired probe (`PROBE_VARIANTS`) on d1s/v1s/d16s/d32s/v16s/v32s: cur (my HARD plans, +PDL) vs their DEFAULT_PLANS separate specs (+PDL) vs merged ("m").
 - Result: in-`prepare()` gate: all HARD plans ±PDL within `7.1e-3` of Marlin. Paired µs (cur → variant; controls within ±1): bucket 1 (d1s) `119.1` → sep1 `119.9`, **m1 `114.4`**; bucket 8 (v1s) `194.9` → **m8 `186.2`**; bucket 16 (d16s) `180.4` → **m16 `172.2`**; bucket 32 (d32s) `247.3` → sep32 `248.8`, **m32 `238.0`**; bucket 128 (v16s) `364.1` → sep128 `369.3`, **m128 `350.0`**; bucket 256 (v32s) `436.2` → sep256 `458.9`, m256 `444.7`.
 - Analysis: the merged kernel is a real gain in the layer at T ≤ 128 (−4.7 to −14 µs per shape, about what H07 measured in isolation) and loses at T=256 (one chunk of 16 tokens per expert item re-streams weights more, as their H07 near-tie suggested). Adopt merged ("m", NT, R, CTAs/SM) for buckets 1/8/16/32/128 (and 64), keep `b223`/`b223`+PDL at 256 (H19 bench to confirm).
 
@@ -230,13 +230,13 @@ Each experiment changes one implementation choice where practical. The official 
 - Hypothesis: H18's paired savings show up in the bench: ≈ −5 to −14 µs on every shape with T ≤ 128, ≈ +1% geomean.
 - Setting: `tools/h100/run.sh python tools/h100/bench.py muse_decode_layer --tests --scored`.
 - Result: 13/13 pass; geomean `1.5703×` (H17 `1.5359×`). Loads: decode 1 `1.763×`, decode 16 `1.538×` (`1.485×`), decode 32 `1.512×` (`1.463×`), verify 1 `1.702×` (`1.664×`), verify 16 `1.480×` (`1.422×`), verify 32 `1.451×` (`1.429×`). Per shape (µs): d16 `228.2/298.3` (H17 `237.9/306.6`), d32 `192.5/486.1` (`200.4/495.2`), v1 `166.1/190.2` (`172.7/194.5`), v16 `350.5/547.8` (`364.0/569.9`), v32 `469.8/847.7` (`476.2/852.6`), d1 `108.4/121.1` (unchanged within noise). Log `h100_out/dl_h19.log`.
-- Analysis: confirmed (+2.2%). Keep. Version saved as `.scratch/versions/submission_h19.py`.
+- Analysis: confirmed (+2.2%). Keep. Version saved as `dev/versions/submission_h19.py`.
 
 ## H20 — Cost of a kernel boundary, with and without PDL (H100 probe)
 
 - Date: 2026-10-24 PT
 - Hypothesis: on small shapes the layer is a chain of ~10 dependent kernels; programmatic dependent launch (Triton `launch_pdl=True` + `gdc_wait`/`gdc_launch_dependents`) should hide part of each launch, bounding what a PDL-everywhere chain could save.
-- Setting: `.scratch/probe_pdl.py`: chains of 1/4/16 dependent copy kernels in a CUDA graph, cold L2, (a) 8 programs × 1024 elements, (b) 1024 programs × 1024 elements.
+- Setting: `dev/probe_pdl.py`: chains of 1/4/16 dependent copy kernels in a CUDA graph, cold L2, (a) 8 programs × 1024 elements, (b) 1024 programs × 1024 elements.
 - Result: (a) `1.39 µs` per extra kernel plain vs `0.94` with PDL; (b) `2.44` vs `1.82`.
 - Analysis: ~0.45–0.6 µs per boundary. Decode 1 has ~9 main-stream boundaries, so at most ~4–5 µs (~4%) if every kernel cooperated, and most of them are other agents' CUDA/Triton kernels or SGLang JIT kernels. Parked; a cheaper fusion comes first (H21).
 
@@ -244,11 +244,11 @@ Each experiment changes one implementation choice where practical. The official 
 
 - Date: 2026-10-24 PT
 - Hypothesis: fusing the finalize (RMSNorm + weighted sum) as a third phase of the merged kernel removes one launch (~1.5–2.5 µs per shape at T ≤ 128, from H20 and the finalize's ~3 µs single-kernel time).
-- Setting: `.scratch/probe_layer.py d1s v1s d16s d32s v16s`, `PROBE_VARIANTS` = ("mf", NT, R, CTAs/SM) per bucket, same specs as the H18 merged plans.
+- Setting: `dev/probe_layer.py d1s v1s d16s d32s v16s`, `PROBE_VARIANTS` = ("mf", NT, R, CTAs/SM) per bucket, same specs as the H18 merged plans.
 - Result (µs, cur → mf for the shape's own bucket): d1s `113.9 → 112.4`, v1s `186.8 → 185.4`, d16s `175.2 → 173.3`, d32s `239.7 → 237.3`, v16s `350.3 → 349.1`; control variants on the same shapes moved by up to ±2.9 µs (d32s: all variants `236.8–238.4`).
 - Analysis: inconclusive: −1.2 to −2.4 µs against ±1.5–3 µs probe noise. Not adopted (the fused finalize is also newer, less-validated code in muse_moe_w4a16).
 
 ## Status at pause (2026-10-24 ~00:35 PT)
 
-- `submission.py` = `.scratch/versions/submission_h19.py` (H100 mini-judge `1.5703×`, 13/13 tests; `TUNE = False`, correctness gates on). No experiment running.
+- `submission.py` = `dev/versions/submission_h19.py` (H100 mini-judge `1.5703×`, 13/13 tests; `TUNE = False`, correctness gates on). No experiment running.
 - Judge: best completed check E01 `1.0153×` (95% `1.000–1.030×`, job `f36e4473d37643f3`); E02 `1.0131×`. Still queued (judge backlog, none started since ~22:40): E03 `4460efa158ba427f`, E04 `2fafa7af24c54d97`, E05 `e67c0767f5b64415`, E06 `3a07d245fd774fea`, E07 `c96be557b7d04de0` (= H14 state, the submission candidate). 8 of 8 budgeted checks used today; no scored submission yet; not on the leaderboard (leader `2.1008×`).
