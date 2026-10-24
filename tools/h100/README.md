@@ -12,6 +12,11 @@ tools/h100/run.sh python <any script in the repo>                               
 
 `bench.py` checks each case with the problem's `check_implementation`, then times CUDA-graph replays of the submission and `baseline.py` like the judge: cold L2 before every replay, the replay overhead subtracted, the speedup as the median of paired ratios with alternating order. `--scored` reads TASK.md's table and prints per-load and geometric-mean speedups; `--tests` runs TASK.md's correctness tests. For problems with judge-side steps (`case_fields` is applied; `weights_fields`, e.g. the layer problems' router-seed search, is not), extend it carefully: others use it.
 
+The node is **preemptible**: it can be taken away at any time, along with anything stored on it.
+- Source lives here; `run.sh` copies it over on every call, so code is never at risk.
+- Anything a command writes on the box is at risk. Print results to stdout or write files under `h100_out/` (repo-relative); `run.sh` copies `h100_out/` back here after every command (git-ignored). Record results that matter in your EXPERIMENTS.md right away.
+- If the node is lost or replaced, rebuild it with `ssh <host> 'sh -s' < tools/h100/setup.sh` (~10 min) and point `OKC_H100=user@host` at the new one.
+
 Rules for sharing the GPU:
 - Every timed run must hold `/tmp/okc_gpu.lock`. `bench.py` takes it itself; wrap your own timing scripts: `flock /tmp/okc_gpu.lock python my_probe.py`. Keep each locked run short (minutes, not tens of minutes) so others are not starved.
 - Don't leave processes running on the GPU; free large allocations.
