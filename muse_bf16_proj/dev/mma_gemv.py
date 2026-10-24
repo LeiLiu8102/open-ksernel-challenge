@@ -48,6 +48,20 @@ __device__ __forceinline__ int ld_pin(const int* p) {
     asm volatile("ld.global.u32 %0, [%1];" : "=r"(r) : "l"(p));
     return r;
 }
+__device__ __forceinline__ void cp_async16(u32 smem, const void* gmem, bool valid) {
+    // 16-byte global -> shared copy, zero-filled when !valid (src-size 0)
+    asm volatile("cp.async.cg.shared.global [%0], [%1], 16, %2;" :: "r"(smem), "l"(gmem), "r"(valid ? 16 : 0));
+}
+__device__ __forceinline__ void cp_async_wait_all() {
+    asm volatile("cp.async.commit_group;\ncp.async.wait_group 0;" ::: "memory");
+}
+__device__ __forceinline__ void ldsm_x4(u32 addr, u32& r0, u32& r1, u32& r2, u32& r3) {
+    asm("ldmatrix.sync.aligned.m8n8.x4.shared.b16 {%0,%1,%2,%3}, [%4];"
+                 : "=r"(r0), "=r"(r1), "=r"(r2), "=r"(r3) : "r"(addr));
+}
+__device__ __forceinline__ void ldsm_x2(u32 addr, u32& r0, u32& r1) {
+    asm("ldmatrix.sync.aligned.m8n8.x2.shared.b16 {%0,%1}, [%2];" : "=r"(r0), "=r"(r1) : "r"(addr));
+}
 __device__ __forceinline__ u32 prmt(u32 a, u32 b, u32 sel) {
     u32 d;
     asm("prmt.b32 %0, %1, %2, %3;" : "=r"(d) : "r"(a), "r"(b), "r"(sel));
@@ -59,7 +73,7 @@ __device__ __forceinline__ float bf2f(u32 bits16) {
     return f;
 }
 __device__ __forceinline__ void mma16816(float* c, const uint4& a, u32 b0, u32 b1) {
-    asm volatile("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 "
+    asm("mma.sync.aligned.m16n8k16.row.col.f32.bf16.bf16.f32 "
                  "{%0,%1,%2,%3}, {%4,%5,%6,%7}, {%8,%9}, {%0,%1,%2,%3};"
                  : "+f"(c[0]), "+f"(c[1]), "+f"(c[2]), "+f"(c[3])
                  : "r"(a.x), "r"(a.y), "r"(a.z), "r"(a.w), "r"(b0), "r"(b1));
@@ -187,7 +201,7 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
          const bf16_t* __restrict__ x, void* __restrict__ out, float* __restrict__ ws, int* __restrict__ cnt,
          int m, int n, int K, int k_per_cta)
 {
-    extern __shared__ float red[];          // [KW][R*16][NTOK]
+    extern __shared__ __align__(16) float red[];   // XSMEM: x tile [NTOK][k_per_cta + 8] bf16 first; then [KW][R*16][NTOK]
     __shared__ int is_last;
     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
     const int r = warp % R, kw = warp / R;
@@ -223,6 +237,79 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
     const Escapes esc_lo = esc_prefetch(esc_off_lo, esc_kp_lo, esc_val_lo, rb * KB + kstart / 16, nkb, lane);
 #endif
 #endif
+#if XSMEM
+    // Stage this CTA's x slice in shared memory (tokens >= m as zeros), rows padded by 16 bytes so the
+    // 8 rows an ldmatrix reads fall in distinct banks; W fragments are already being fetched meanwhile.
+    Frag buf[U];
+#if HILO
+    Frag bufl[U];
+#endif
+#pragma unroll
+    for (int u = 0; u < U; ++u) {
+        buf[u] = frag_load(hi, f0 + u * 32);
+#if HILO
+        bufl[u] = frag_load(lo, f0 + u * 32);
+#endif
+    }
+    bf16_t* xs = (bf16_t*)red;
+    const int xstride = k_per_cta + 8;
+    {
+        // cp.async: every 16-byte chunk is issued at once (no register round trip, no serial chain)
+        const int vec = k_per_cta / 8;
+        const long kc0 = (long)blockIdx.y * k_per_cta;
+        const u32 xs_addr = smem_addr(xs);
+        for (int i = threadIdx.x; i < NTOK * vec; i += blockDim.x) {
+            const int tok = i / vec, v = i % vec;
+            const bool valid = tok < m;
+            cp_async16(xs_addr + 2 * (tok * xstride + v * 8), x + (long)(valid ? tok : 0) * K + kc0 + v * 8, valid);
+        }
+        cp_async_wait_all();
+    }
+    __syncthreads();
+    // ldmatrix row addresses: lanes 0-7 rows (tokens) of k 0-7, lanes 8-15 the same rows at k 8-15;
+    // for .x4, lanes 16-31 repeat that for the next 8 tokens.
+    const int lrow = (lane & 7) + ((lane >> 4) << 3);
+    const int lcol = ((lane >> 3) & 1) * 8;
+    const u32 xbase = smem_addr(xs) + 2 * (lrow * xstride + kw * kpw + lcol);
+    for (int i = 0; i < nkb; i += U) {
+#pragma unroll
+        for (int u = 0; u < U; ++u) {
+            const uint4 a = frag_decode(buf[u], hi.base4);
+#if HILO
+            const uint4 al = frag_decode(bufl[u], lo.base4);
+#endif
+            const int nx = i + U + u;
+            if (nx < nkb) {
+                buf[u] = frag_load(hi, f0 + (long)nx * 32);
+#if HILO
+                bufl[u] = frag_load(lo, f0 + (long)nx * 32);
+#endif
+            }
+            const u32 kaddr = xbase + 2 * 16 * (i + u);
+#pragma unroll
+            for (int j = 0; j < NT; j += 2) {
+                u32 b0, b1, b2, b3;
+                if (j + 1 < NT) {
+                    ldsm_x4(kaddr + 2 * (j * 8) * xstride, b0, b1, b2, b3);
+                } else {
+                    ldsm_x2(kaddr + 2 * (j * 8) * xstride, b0, b1);
+                    b2 = b3 = 0u;
+                }
+                mma16816(acc[j], a, b0, b1);
+#if HILO
+                mma16816(acc[j], al, b0, b1);
+#endif
+                if (j + 1 < NT) {
+                    mma16816(acc[j + 1], a, b2, b3);
+#if HILO
+                    mma16816(acc[j + 1], al, b2, b3);
+#endif
+                }
+            }
+        }
+    }
+    __syncthreads();  // x tile no longer needed; smem is reused for the reduction
+#else
     // Rolling prefetch: slot u is reloaded with fragment i+U+u right after it is consumed.
     Frag buf[U];
 #if HILO
@@ -272,6 +359,7 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
             }
         }
     }
+#endif
 #if COMP
     esc_apply(acc, esc_hi, esc_kp, esc_val, x, K, m, g, t);
 #if HILO
@@ -345,11 +433,12 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
 _modules = {}
 
 
-def kernel(ntok, R, KW, U, hilo, out_f32, comp, cluster):
-    key = (ntok, R, KW, U, hilo, out_f32, comp, cluster)
+def kernel(ntok, R, KW, U, hilo, out_f32, comp, cluster, xsmem=0):
+    key = (ntok, R, KW, U, hilo, out_f32, comp, cluster, xsmem)
     if key not in _modules:
         opts = ("--std=c++17", "-arch=sm_90", f"-DNTOK={ntok}", f"-DR={R}", f"-DKW={KW}", f"-DU={U}",
-                f"-DHILO={int(hilo)}", f"-DOUTF32={int(out_f32)}", f"-DCOMP={int(comp)}", f"-DCLUSTER={cluster}")
+                f"-DHILO={int(hilo)}", f"-DOUTF32={int(out_f32)}", f"-DCOMP={int(comp)}", f"-DCLUSTER={cluster}",
+                f"-DXSMEM={int(xsmem)}")
         _modules[key] = cp.RawModule(code=SRC, options=opts).get_function("gemv_mma")
     return _modules[key]
 
@@ -411,14 +500,16 @@ class Packed:
         assert bool(((dec == bits) | ~inwin).all()), "12-bit decode mismatch"
 
 
-def launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False):
+def launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False, xsmem=False):
     """cfg = (ntok, R, KW, U, S). x [m, K] bf16; hi/lo: Packed; out [m, n] (bf16, or f32 with lo)."""
     ntok, R, KW, U, S = cfg
     m, K = x.shape
     n = out.shape[1]
     hilo = lo is not None
-    fn = kernel(ntok, R, KW, U, hilo, out.dtype == torch.float32, hi.comp, S if cluster and S > 1 else 0)
+    fn = kernel(ntok, R, KW, U, hilo, out.dtype == torch.float32, hi.comp, S if cluster and S > 1 else 0, int(xsmem))
     smem = KW * R * 16 * ntok * 4
+    if xsmem:
+        smem = max(smem, ntok * (K // S + 8) * 2)
     if smem > 48 * 1024:
         fn.max_dynamic_shared_size_bytes = smem
     stream = cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream)
@@ -432,8 +523,10 @@ def launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False):
     return out
 
 
-def valid(cfg, m, n, K):
+def valid(cfg, m, n, K, xsmem=False):
     ntok, R, KW, U, S = cfg
+    if xsmem and ntok * (K // S + 8) * 2 > 200 * 1024:
+        return False
     if m > ntok or (n // 16) % R or K % S:
         return False
     kpc = K // S

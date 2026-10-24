@@ -202,3 +202,17 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
   - At `M <= 8` the compressed kernel wins on `pooler`, `qkv_gate`, the unpooler slice and (`M=1`) `o`: about `-6.5 µs` on the H100 `decode 1` step (`~-11%`) and `-4 µs` on `verify 1`.
   - At `M >= 16` the kernel does not scale. Each lane loads its x B fragments from global/L1 inside the rolling loop (`2·NTOK/8` loads per fragment) and holds `U·NT·2` x registers, so `NTOK=32` spills and stalls. Fix: stage x in shared memory once per CTA and read B fragments with `ldmatrix` (what Triton does), keeping the x ring out of registers.
   - Next: H10 (x via shared memory + `ldmatrix`) to extend compression to `M = 16/32`; meanwhile integrate the `M <= 8` compressed path into the submission (E09).
+
+## E09 — Compressed-weight CUDA kernel for `M <= 8` (scored submission)
+
+- Date: 2026-10-23 PT
+- Hypothesis: H09's compressed CUDA kernel beats the E08 plans at `M <= 8` on `pooler` (`-12–16%`), `qkv_gate` (`-6–16%`), the unpooler slice and `o` at `M=1`. Routing those shapes to it should lift `decode 1` and `verify 1` (`~+11%` and `~+7%` on the H100) without touching other loads.
+- Setting: `okc submit`. The CUDA kernel (from `dev/mma_gemv.py`) is embedded in `submission.py` and compiled in `prepare()` with CuPy NVRTC (verified on the judge by the moe agent, job `f98a3ea8b0a0479e`). Without CuPy the "c" plans fall back to the bucket-16 Triton plans. Buckets are now `1`, `2–8`, `16`, `32`, …; "c" plans for `M=1` (`pooler`, `qkv_gate`, unpooler slice, `o`) and `M=2–8` (`pooler`, `qkv_gate`, unpooler slice), configs from H09; router and every other key keep E08's plans. Weights for "c" plans are stored only in the 12-bit format (built in `prepare()`, lossless with exact escape correction). Pre-check on the H100: `bench.py --tests --scored` passes 9/9 tests and all 30 shapes; `1.2209×` there vs E08's `1.182×` (`decode 1` `1.161 → 1.332×`, `verify 1` `1.419 → 1.520×`, other loads unchanged).
+- Result: pending.
+
+## H10 — x through shared memory + `ldmatrix`: compressed kernel at `M = 16/32`
+
+- Date: 2026-10-23 PT
+- Hypothesis: H09's collapse at `M >= 16` comes from per-lane global x loads in the rolling loop (`2·NTOK/8` per fragment) and a `U·NT·2`-register x ring. Staging each CTA's x slice in padded shared memory once (overlapped with the first W fragment loads) and reading B fragments with `ldmatrix.x4` (both b registers of two n8 tiles per instruction) removes both. More row blocks per CTA (`R = 2–4`) amortize the x staging traffic. Expected: compressed beats the E08 plans at `M = 16/32` by roughly the margins seen at `M = 8` (`pooler` `~-12%`, full unpooler vs cuBLAS `~-15%`, `qkv_gate` `~-6%`).
+- Setting: `dev/mma_gemv.py` `XSMEM=1` (x tile `[NTOK][K/S + 8]` bf16; `ldmatrix.x4`/`x2`); shared memory caps `K/S` (`NTOK=32`: `K/S <= ~3000`). `dev/h10.py`: compressed `XSMEM` configs at `M = 16, 32` (and `M = 8` for comparison with H09) vs the E08 plan in the same run, correctness via `check_implementation`.
+- Result: pending.
