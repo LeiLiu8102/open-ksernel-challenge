@@ -18,7 +18,8 @@ import mma_gemv as mg
 import reference
 
 
-gpu_lock("bf16 " + __file__).__enter__()  # held until process exit
+_GPU_LOCK_CONTEXT = gpu_lock("bf16 " + __file__)
+_GPU_LOCK_CONTEXT.__enter__()  # strong global reference holds the lock until exit
 
 spec = importlib.util.spec_from_file_location("e09", "muse_bf16_proj/dev/versions/e09.py")
 e09 = importlib.util.module_from_spec(spec)

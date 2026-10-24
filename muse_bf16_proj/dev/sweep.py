@@ -50,7 +50,8 @@ while len(plans) < n_samples and tries < 100000:
 plans = sorted(plans)
 
 from gpu_lock import gpu_lock
-gpu_lock("bf16 " + __file__).__enter__()  # held until exit
+_GPU_LOCK_CONTEXT = gpu_lock("bf16 " + __file__)
+_GPU_LOCK_CONTEXT.__enter__()  # strong global reference holds the lock until exit
 weights = reference.generate_weights(reference.WEIGHTS_SEED)
 state = sub.prepare(weights)
 data = reference.generate_input(m, layer, seed=7)

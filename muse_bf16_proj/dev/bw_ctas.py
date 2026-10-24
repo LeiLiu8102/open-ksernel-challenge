@@ -12,7 +12,9 @@ def read_kernel(p, out, n_per_prog, BLOCK: tl.constexpr):
         acc += tl.load(base + off + tl.arange(0, BLOCK), eviction_policy="evict_first")
     tl.store(out + pid, tl.sum(acc))
 
-from gpu_lock import gpu_lock; gpu_lock("bf16 " + __file__).__enter__()  # held until exit
+from gpu_lock import gpu_lock
+_GPU_LOCK_CONTEXT = gpu_lock("bf16 " + __file__)
+_GPU_LOCK_CONTEXT.__enter__()  # strong global reference holds the lock until exit
 t = Timer(30)
 for mb in (8, 32, 64):
     n = mb * (1 << 20) // 4

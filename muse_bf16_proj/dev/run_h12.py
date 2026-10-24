@@ -8,7 +8,9 @@ import reference, mma_gemv as mg
 spec = importlib.util.spec_from_file_location("submission", "muse_bf16_proj/dev/versions/e08.py")
 sub = importlib.util.module_from_spec(spec); spec.loader.exec_module(sub)
 sub.TUNE = False
-from gpu_lock import gpu_lock; gpu_lock("bf16 " + __file__).__enter__()  # held until exit
+from gpu_lock import gpu_lock
+_GPU_LOCK_CONTEXT = gpu_lock("bf16 " + __file__)
+_GPU_LOCK_CONTEXT.__enter__()  # strong global reference holds the lock until exit
 weights = reference.generate_weights(reference.WEIGHTS_SEED)
 state = sub.prepare(weights)
 CFGS = {  # (R, KW, U, S, cluster); U counts k-block pairs for kperm, k-blocks otherwise
