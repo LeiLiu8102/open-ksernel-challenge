@@ -18,7 +18,9 @@ The node is **preemptible**: it can be taken away at any time, along with anythi
 - If the node is lost or replaced, rebuild it with `ssh <host> 'sh -s' < tools/h100/setup.sh` (~10 min) and point `OKC_H100=user@host` at the new one.
 
 Rules for sharing the GPU:
-- Every timed run must hold `/tmp/okc_gpu.lock`. `bench.py` takes it itself; wrap your own timing scripts: `flock /tmp/okc_gpu.lock python my_probe.py`. Keep each locked run short (minutes, not tens of minutes) so others are not starved.
+- Every run that executes anything on the GPU (timing, correctness checks, Triton compiles, which launch kernels) must hold `/tmp/okc_gpu.lock`: a kernel from another process during someone's timed replay inflates their numbers. `bench.py` takes it itself; wrap everything else: `flock /tmp/okc_gpu.lock python my_script.py`. Pure CPU work (editing, the interpreter harness) needs no lock.
+- Keep each locked run to a few minutes so others are not starved; split long sweeps into several runs.
+- The 80 GB of GPU memory is shared too: free large allocations promptly (layer problems' KV caches are big).
 - Don't leave processes running on the GPU; free large allocations.
 
 Calibration: muse_bf16_proj E05's plans measured 1.151× here vs 1.1675× on the judge's H200, with per-shape speedups close (router m=8: 4.25× here, 4.15× judge). Rankings of configurations carry over; absolute numbers do not (H200 has 1.43× the bandwidth and a larger L2). Confirm wins with `okc check` before submitting.
