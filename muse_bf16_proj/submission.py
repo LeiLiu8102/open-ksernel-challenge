@@ -2,11 +2,15 @@
 """Dense projections: one fused Triton kernel per call.
 
 out[m, n] = x[m, k] @ W[n, k]^T. At decode/verify sizes the weights dominate the traffic, so
-the kernel streams W once with swap-AB tiles (W rows are the MMA's M, tokens its N) and
-split-K for occupancy. The split-K reduction happens in the same launch: each CTA writes
-its FP32 partial to a workspace and the last CTA to arrive at a tile (an atomic counter)
-sums them and writes the output. The router runs its FP32 weights as a BF16 hi + lo pair,
-both dotted against the same x tile with FP32 accumulation.
+the kernels stream W once with swap-AB tiles (W rows are the MMA's M, tokens its N) and
+split-K for occupancy. The split-K reduction happens in the same launch: the last CTA to
+arrive at a tile (an atomic counter) either sums the FP32 partials the others left in a
+workspace, or (REDUCE=1) reads the tile every CTA atomically accumulated into. The router
+runs its FP32 weights as a BF16 hi + lo pair, both dotted against the same x tile with FP32
+accumulation.
+
+Two kernels share that epilogue: one loads tiles through pointers (cp.async), the other
+through TMA tensor descriptors.
 """
 
 import statistics
@@ -18,6 +22,7 @@ import torch.nn.functional as F
 import triton
 import triton.language as tl
 from sglang.srt.layers.quantization.unquant import _bf16_gemm_dispatch_impl
+from triton.tools.tensor_descriptor import TensorDescriptor
 
 
 class Weights(TypedDict):
@@ -41,20 +46,56 @@ class Inputs(TypedDict):
 
 
 TUNE = True             # dev: autotune and self-check in prepare(), print the results
-TUNE_BUDGET_S = 200.0
-MAX_TRITON_M = 64       # above this, cuBLAS (E02: Triton swap-AB loses 1.2-2.5x at m >= 128)
+TUNE_BUDGET_S = 210.0
+MAX_TRITON_M = 256      # above this, cuBLAS
 ROUTER_FP32_MAX_TOKENS = 7  # cuBLAS router fallback: FP32 GEMV up to here, hi/lo GEMMs above (E01)
 MIN_K_STEPS = 4         # split-K never leaves a CTA fewer BLOCK_K steps than this (E02)
 WS_BYTES = 64 << 20
 NUM_COUNTERS = 8192
 
+# A plan is (kind, BLOCK_N, BLOCK_M, BLOCK_K, SPLIT_K, num_warps, num_stages, REDUCE);
+# kind "p" loads through pointers, "t" through TMA descriptors. None means cuBLAS.
+PLANS = {}
+
+
+@triton.jit
+def _epilogue(acc, out_ptr, ws_ptr, cnt_ptr, M, stride_om, pid_m, pid_n, pid_k,
+              BLOCK_N: tl.constexpr, BLOCK_M: tl.constexpr, SPLIT_K: tl.constexpr, REDUCE: tl.constexpr):
+    offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
+    offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
+    o_ptrs = out_ptr + offs_m[None, :] * stride_om + offs_n[:, None]
+    m_mask = offs_m[None, :] < M
+    if SPLIT_K == 1:
+        tl.store(o_ptrs, acc.to(out_ptr.dtype.element_ty), mask=m_mask)
+    else:
+        tile = pid_n * tl.num_programs(0) + pid_m
+        local = tl.arange(0, BLOCK_N)[:, None] * BLOCK_M + tl.arange(0, BLOCK_M)[None, :]
+        if REDUCE == 0:  # each split leaves its partial; the last one sums them
+            ws_tile = ws_ptr + tile * (SPLIT_K * BLOCK_N * BLOCK_M)
+            tl.store(ws_tile + pid_k * (BLOCK_N * BLOCK_M) + local, acc, cache_modifier=".cg")
+        else:  # every split accumulates into one zeroed tile; the last one reads and re-zeroes it
+            ws_tile = ws_ptr + tile * (BLOCK_N * BLOCK_M)
+            tl.atomic_add(ws_tile + local, acc, sem="relaxed", scope="gpu")
+        tl.debug_barrier()
+        arrived = tl.atomic_add(cnt_ptr + tile, 1, sem="acq_rel", scope="gpu")
+        if arrived == SPLIT_K - 1:
+            if REDUCE == 0:
+                total = tl.zeros((BLOCK_N, BLOCK_M), dtype=tl.float32)
+                for s in tl.static_range(SPLIT_K):
+                    total += tl.load(ws_tile + s * (BLOCK_N * BLOCK_M) + local, cache_modifier=".cg")
+            else:
+                total = tl.load(ws_tile + local, cache_modifier=".cg")
+                tl.store(ws_tile + local, tl.zeros((BLOCK_N, BLOCK_M), dtype=tl.float32), cache_modifier=".cg")
+            tl.store(o_ptrs, total.to(out_ptr.dtype.element_ty), mask=m_mask)
+            tl.atomic_xchg(cnt_ptr + tile, 0)
+
 
 @triton.jit(do_not_specialize=["M"])
-def _proj_kernel(x_ptr, w_ptr, out_ptr, ws_ptr, cnt_ptr, M, N, K, stride_xm, stride_wn, stride_om,
+def _proj_kernel(x_ptr, w_ptr, out_ptr, ws_ptr, cnt_ptr, M, K, stride_xm, stride_wn, stride_om,
                  BLOCK_N: tl.constexpr, BLOCK_M: tl.constexpr, BLOCK_K: tl.constexpr,
-                 SPLIT_K: tl.constexpr, HI_LO: tl.constexpr):
-    pid_n = tl.program_id(0)
-    pid_m = tl.program_id(1)
+                 SPLIT_K: tl.constexpr, HI_LO: tl.constexpr, REDUCE: tl.constexpr):
+    pid_m = tl.program_id(0)
+    pid_n = tl.program_id(1)
     pid_k = tl.program_id(2)
     offs_n = pid_n * BLOCK_N + tl.arange(0, BLOCK_N)
     offs_m = pid_m * BLOCK_M + tl.arange(0, BLOCK_M)
@@ -75,23 +116,29 @@ def _proj_kernel(x_ptr, w_ptr, out_ptr, ws_ptr, cnt_ptr, M, N, K, stride_xm, str
             acc = tl.dot(w_lo, xt, acc)
         w_ptrs += BLOCK_K
         x_ptrs += BLOCK_K
+    _epilogue(acc, out_ptr, ws_ptr, cnt_ptr, M, stride_om, pid_m, pid_n, pid_k, BLOCK_N, BLOCK_M, SPLIT_K, REDUCE)
 
-    o_ptrs = out_ptr + offs_m[None, :] * stride_om + offs_n[:, None]
-    if SPLIT_K == 1:
-        tl.store(o_ptrs, acc.to(out_ptr.dtype.element_ty), mask=m_mask)
-    else:
-        tile = pid_m * tl.num_programs(0) + pid_n
-        local = tl.arange(0, BLOCK_N)[:, None] * BLOCK_M + tl.arange(0, BLOCK_M)[None, :]
-        ws_tile = ws_ptr + tile * (SPLIT_K * BLOCK_N * BLOCK_M)
-        tl.store(ws_tile + pid_k * (BLOCK_N * BLOCK_M) + local, acc, cache_modifier=".cg")
-        tl.debug_barrier()
-        arrived = tl.atomic_add(cnt_ptr + tile, 1, sem="acq_rel", scope="gpu")
-        if arrived == SPLIT_K - 1:
-            total = tl.zeros((BLOCK_N, BLOCK_M), dtype=tl.float32)
-            for s in tl.static_range(SPLIT_K):
-                total += tl.load(ws_tile + s * (BLOCK_N * BLOCK_M) + local, cache_modifier=".cg")
-            tl.store(o_ptrs, total.to(out_ptr.dtype.element_ty), mask=m_mask)
-            tl.atomic_xchg(cnt_ptr + tile, 0)
+
+@triton.jit(do_not_specialize=["M"])
+def _proj_tma_kernel(x_desc, w_desc, out_ptr, ws_ptr, cnt_ptr, M, K, stride_om,
+                     BLOCK_N: tl.constexpr, BLOCK_M: tl.constexpr, BLOCK_K: tl.constexpr,
+                     SPLIT_K: tl.constexpr, HI_LO: tl.constexpr, REDUCE: tl.constexpr):
+    pid_m = tl.program_id(0)
+    pid_n = tl.program_id(1)
+    pid_k = tl.program_id(2)
+    off_m = pid_m * BLOCK_M
+    off_n = pid_n * BLOCK_N
+    k_len = K // SPLIT_K
+    k_start = pid_k * k_len
+
+    acc = tl.zeros((BLOCK_N, BLOCK_M), dtype=tl.float32)
+    for kk in range(0, k_len, BLOCK_K):
+        k = k_start + kk
+        xt = tl.trans(x_desc.load([off_m, k]))  # rows past M arrive as zeros
+        acc = tl.dot(w_desc.load([off_n, k]), xt, acc)
+        if HI_LO:
+            acc = tl.dot(w_desc.load([off_n, k + K]), xt, acc)
+    _epilogue(acc, out_ptr, ws_ptr, cnt_ptr, M, stride_om, pid_m, pid_n, pid_k, BLOCK_N, BLOCK_M, SPLIT_K, REDUCE)
 
 
 def _bucket(m: int) -> int:
@@ -99,44 +146,68 @@ def _bucket(m: int) -> int:
 
 
 def _launch(x, w, out, plan, state, hi_lo):
-    bn, bm, bk, sk, nw, ns = plan
+    kind, bn, bm, bk, sk, nw, ns, red = plan
     m, k = x.shape
     n = out.shape[1]
-    grid = (n // bn, triton.cdiv(m, bm), sk)
-    _proj_kernel[grid](x, w, out, state["ws"], state["cnt"], m, n, k, x.stride(0), w.stride(0), out.stride(0),
-                       BLOCK_N=bn, BLOCK_M=bm, BLOCK_K=bk, SPLIT_K=sk, HI_LO=hi_lo,
-                       num_warps=nw, num_stages=ns)
+    grid = (triton.cdiv(m, bm), n // bn, sk)
+    ws = state["ws_acc"] if red else state["ws_part"]
+    meta = dict(BLOCK_N=bn, BLOCK_M=bm, BLOCK_K=bk, SPLIT_K=sk, HI_LO=hi_lo, REDUCE=red, num_warps=nw, num_stages=ns)
+    if kind == "t":
+        x_desc = TensorDescriptor(x, [m, k], [x.stride(0), 1], [bm, bk])
+        w_desc = TensorDescriptor(w, [n, w.shape[1]], [w.stride(0), 1], [bn, bk])
+        _proj_tma_kernel[grid](x_desc, w_desc, out, ws, state["cnt"], m, k, out.stride(0), **meta)
+    else:
+        _proj_kernel[grid](x, w, out, ws, state["cnt"], m, k, x.stride(0), w.stride(0), out.stride(0), **meta)
     return out
 
 
 def _fits(plan, m, n, k):
-    bn, bm, bk, sk, _, _ = plan
-    if n % bn or k % (sk * bk):
+    kind, bn, bm, bk, sk, _, _, red = plan
+    if n % bn or k % (sk * bk) or bm > max(16, triton.next_power_of_2(m)):
         return False
     tiles = (n // bn) * triton.cdiv(m, bm)
-    return sk == 1 or (tiles <= NUM_COUNTERS and tiles * sk * bn * bm * 4 <= WS_BYTES)
+    ws_tiles = sk if red == 0 else 1
+    return sk == 1 or (tiles <= NUM_COUNTERS and tiles * ws_tiles * bn * bm * 4 <= WS_BYTES)
 
 
-def _candidates(m, n, k):
-    """Plans (BLOCK_N, BLOCK_M, BLOCK_K, SPLIT_K, num_warps, num_stages) for this shape bucket."""
-    bm = _bucket(m)
-    bases = [(16, 256, 2, 4), (16, 512, 4, 3), (32, 256, 4, 4), (64, 128, 4, 4), (64, 256, 4, 3), (128, 128, 4, 4)]
+def _splits(tiles, k, bk, targets):
+    """Split-K factors that bring tiles * split near each CTA-count target, keeping >= MIN_K_STEPS per CTA."""
+    out = []
+    for target in targets:
+        sk = 1
+        while (tiles * sk < 0.85 * target and k % (2 * sk * bk) == 0
+               and k // (2 * sk) >= MIN_K_STEPS * bk):
+            sk *= 2
+        if sk not in out:
+            out.append(sk)
+    return out
+
+
+def _candidates(m, n, k, router):
+    """Plans to time for this (layer, bucket of m), the E03 pointer-kernel winners first."""
+    bucket = _bucket(m)
     plans = []
-    for bn, bk, nw, ns in bases:
-        tiles = n // bn
-        for target in (132, 264):
-            sk = 1
-            while (tiles * sk < 0.85 * target and k % (2 * sk * bk) == 0
-                   and k // (2 * sk) >= MIN_K_STEPS * bk):
-                sk *= 2
-            plan = (bn, bm, bk, sk, nw, ns)
-            if plan not in plans and _fits(plan, bm, n, k):
-                plans.append(plan)
+
+    def add(kind, bn, bm, bk, nw, ns, targets=(132,), reduces=(0,)):
+        for sk in _splits((n // bn) * triton.cdiv(bucket, bm), k, bk, targets):
+            for red in (reduces if sk > 1 else (0,)):
+                plan = (kind, bn, bm, bk, sk, nw, ns, red)
+                if plan not in plans and _fits(plan, bucket, n, k):
+                    plans.append(plan)
+
+    if bucket <= 32:
+        for bn, bk, nw, ns in [(16, 256, 2, 4), (16, 512, 4, 3), (32, 256, 4, 4), (64, 128, 4, 4), (64, 256, 4, 3)]:
+            add("p", bn, bucket, bk, nw, ns, targets=(132, 264))
+        for bn, bk, nw, ns in [(16, 128, 4, 6), (32, 128, 4, 6), (64, 128, 4, 4), (64, 64, 4, 8)]:
+            add("t", bn, bucket, bk, nw, ns, reduces=(0, 1) if router else (0,))
+    else:
+        bm_max = min(bucket, 256)
+        bases = [(64, 128, 64, 4, 4), (128, 128, 64, 8, 4), (64, 128, 128, 4, 3)]
+        if bm_max >= 256:
+            bases += [(64, 256, 64, 4, 3), (128, 256, 64, 8, 3)]
+        for bn, bm, bk, nw, ns in bases:
+            add("t", bn, bm, bk, nw, ns, targets=(132, 264) if router else (132,), reduces=(0, 1))
     return plans
-
-
-def _default_plan(m, n, k):
-    return _candidates(m, n, k)[0]
 
 
 def _cublas(x, layer, n, state):
@@ -166,7 +237,8 @@ def _out_n(layer, m):
     return 1024 if layer == "unpooler" and m <= 8 else LAYER_N[layer]
 
 
-def _bench_us(fn, flush, reps=30):
+def _graph_times_us(fn, flush, reps=30):
+    """Median time of one CUDA-graph replay of fn after an L2 flush, as the judge times it."""
     stream = torch.cuda.Stream()
     stream.wait_stream(torch.cuda.current_stream())
     with torch.cuda.stream(stream):
@@ -189,42 +261,50 @@ def _bench_us(fn, flush, reps=30):
     return 1000 * statistics.median(s.elapsed_time(e) for s, e in zip(starts, ends))
 
 
-def _rel_err(out, ref):
-    return float((out.double() - ref).norm() / ref.norm())
-
-
 def _tune(state, weights):
     t0 = time.time()
     props = torch.cuda.get_device_properties(0)
     print(f"OKC| torch {torch.__version__} triton {triton.__version__} {props.name} sms {props.multi_processor_count}", flush=True)
     flush = torch.empty(512 << 20, dtype=torch.uint8, device="cuda")
+    # The judge subtracts a replay's fixed cost: one tiny kernel's graph minus the second kernel's increment.
+    tiny = torch.zeros(1, device="cuda")
+    one = _graph_times_us(lambda: tiny.add_(1), flush, reps=60)
+    two = _graph_times_us(lambda: (tiny.add_(1), tiny.add_(1)), flush, reps=60)
+    overhead = 2 * one - two
+    print(f"OKC| replay overhead {overhead:.2f}us (one {one:.2f} two {two:.2f}); times below are net of it", flush=True)
     gen = torch.Generator(device="cuda").manual_seed(1)
-    # Tune on the scored shapes, keyed by (layer, n, bucket of m).
-    shapes = []
-    for m in (1, 8, 16, 32):
-        for layer in ("router", "unpooler", "o", "qkv_gate", "pooler"):
-            key = (layer, _out_n(layer, m), _bucket(m))
-            if key not in [s[1] for s in shapes]:
-                shapes.append((m if m != 1 else 8, key))
-    plans = {}
-    for m, (layer, n, bucket) in shapes:
+    # One key per (layer, n, bucket of m), timed at its first scored m: the router first (largest
+    # expected gain), then small m, then large m, so a budget cut-off lands on large-m shapes.
+    keys = {}
+    for layers, ms in ((("router",), (8, 16, 32, 128, 256)),
+                       (("unpooler", "qkv_gate", "pooler", "o"), (8, 16, 32)),
+                       (("unpooler", "qkv_gate", "pooler", "o"), (128, 256))):
+        for layer in layers:
+            for m in ms:
+                keys.setdefault((layer, _out_n(layer, m), _bucket(m)), m)
+    plans, errors = {}, {}
+    for (layer, n, bucket), m in keys.items():
         k = LAYER_K[layer]
         x = torch.randn((m, k), device="cuda", generator=gen).to(torch.bfloat16)
-        base = _bench_us(lambda: _cublas(x, layer, n, state), flush)
-        results = []
-        cands = _candidates(m, n, k)
+        base = _graph_times_us(lambda: _cublas(x, layer, n, state), flush) - overhead
+        cands = _candidates(m, n, k, layer == "router")
         if time.time() - t0 > TUNE_BUDGET_S:
-            cands = cands[:1]
+            cands = []
+        results = []
         for plan in cands:
             try:
-                results.append((_bench_us(lambda: _project(x, layer, n, state, plan), flush), plan))
-            except Exception as e:  # out of shared memory and the like
-                print(f"OKC| skip {layer} {plan}: {type(e).__name__} {str(e)[:80]}", flush=True)
+                results.append((_graph_times_us(lambda: _project(x, layer, n, state, plan), flush) - overhead, plan))
+            except Exception as e:  # out of shared memory, unsupported layout and the like
+                errors.setdefault(f"{plan[0]} {type(e).__name__}: {str(e)[:120]}", []).append(plan)
+            if time.time() - t0 > TUNE_BUDGET_S:
+                break
         results.sort()
         best_us, best = results[0] if results else (float("inf"), None)
         plans[(layer, n, bucket)] = best if best_us < base else None
-        top = " ".join(f"{p}={t:.2f}" for t, p in results[:3])
+        top = " ".join(f"{p[0]}{p[1:]}={t:.2f}" for t, p in results[:4])
         print(f"OKC| {layer} n{n} b{bucket} m{m}: cublas {base:.2f} | {top}", flush=True)
+    for msg, failed in errors.items():
+        print(f"OKC| ERR x{len(failed)} {msg} e.g. {failed[0]}", flush=True)
     print(f"OKC| tuned in {time.time() - t0:.1f}s", flush=True)
     return plans
 
@@ -242,11 +322,10 @@ def _self_check(state, weights, plans):
             if _out_n(layer, m) != n:
                 m = 8 if n == 1024 else max(m, 9)
             x = torch.randn((m, k), device="cuda", generator=gen).to(torch.bfloat16)
-            w = weights[layer][:n].double()
-            ref = x.double() @ w.T
-            for _ in range(2):  # twice: the counters must reset between calls
+            ref = x.double() @ weights[layer][:n].double().T
+            for _ in range(2):  # twice: the counters and accumulators must reset between calls
                 out = _project(x, layer, n, state, plan)
-            worst = max(worst, _rel_err(out, ref))
+            worst = max(worst, float((out.double() - ref).norm() / ref.norm()))
         ok = worst < tol
         print(f"OKC| check {layer} n{n} b{bucket} {plan}: err {worst:.2e} {'ok' if ok else 'FAIL'}", flush=True)
         if not ok:
@@ -264,16 +343,14 @@ def prepare(weights: Weights) -> dict:
     state["router_hi_t"] = router_hi.t().contiguous()
     state["router_lo_t"] = router_lo.t().contiguous()
     state["router_hl"] = torch.cat([router_hi, router_lo], dim=1).contiguous()  # [256, 2K]: hi | lo
-    state["ws"] = torch.empty(WS_BYTES // 4, dtype=torch.float32, device=router.device)
+    state["ws_part"] = torch.empty(WS_BYTES // 4, dtype=torch.float32, device=router.device)
+    state["ws_acc"] = torch.zeros(WS_BYTES // 4, dtype=torch.float32, device=router.device)  # kept zeroed
     state["cnt"] = torch.zeros(NUM_COUNTERS, dtype=torch.int32, device=router.device)
-    plans = {}
     if TUNE:
-        plans = _tune(state, weights)
-        for layer in LAYER_N:  # the untuned 33-64 token bucket runs its default plan
-            plans[(layer, LAYER_N[layer], 64)] = _default_plan(64, LAYER_N[layer], LAYER_K[layer])
-        _self_check(state, weights, plans)
-        print("OKC| PLANS " + repr({k: v for k, v in plans.items()}), flush=True)
-    state["plans"] = plans
+        PLANS.clear()
+        PLANS.update(_tune(state, weights))
+        _self_check(state, weights, PLANS)
+        print("OKC| PLANS " + repr({key: plan for key, plan in PLANS.items() if plan}), flush=True)
     return state
 
 
@@ -282,10 +359,7 @@ def kernel_fn(data: Inputs, state: dict) -> torch.Tensor:
     x = data["x"]
     layer, n = data["config"]["layer"], data["config"]["n"]
     m, k = x.shape
-    if m > MAX_TRITON_M:
-        return _cublas(x, layer, n, state)
-    key = (layer, n, _bucket(m))
-    plan = state["plans"][key] if key in state["plans"] else _default_plan(m, n, k)
-    if plan is None:
+    plan = PLANS.get((layer, n, _bucket(m))) if m <= MAX_TRITON_M else None
+    if plan is None or (plan[0] == "t" and x.data_ptr() % 16):
         return _cublas(x, layer, n, state)
     return _project(x.contiguous(), layer, n, state, plan)
