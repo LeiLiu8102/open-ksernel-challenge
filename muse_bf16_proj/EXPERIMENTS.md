@@ -4,10 +4,10 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 ## Backlog (next steps; keep current)
 
-State after H15: board and judge best `1.2271×` (E09); `submission.py` remains E09 (H100 `1.2209×`, H200 `1.2271×`). The tracked B1 candidate passes the H100 gate at `1.2484×` but has not been flattened or sent to the judge. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+State after H16: board and judge best `1.2271×` (E09); `submission.py` remains E09 (H100 `1.2209×`, H200 `1.2271×`). The self-contained, score-ready B1 snapshot passes the H100 gate at `1.2522×` but has not been sent to the judge. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
 
 Validated, waiting for the next judge window:
-- **B1 (H14/H15): k-permuted/RW CUDA winners for `M <= 16`.** H14 re-swept directly against E09 and selected 11/12 shape keys; `pooler M=1` retained E09. The tracked development candidate `dev/versions/h15_b1.py` passed 9/9 tests, 30/30 scored shapes, and the `1.245×` H100 gate (`1.2484×`, `+2.25%` over E09's H100 result). It composes two tracked modules and must be flattened into one file before a later judge run; do not change `submission.py` until then.
+- **B1 (H14–H16): k-permuted/RW CUDA winners for `M <= 16`.** H14 selected 11/12 shape keys (`pooler M=1` retained E09), H15 validated the composed candidate, and H16 mechanically flattened it. Self-contained `dev/versions/h16_b1_flat.py` passed 9/9 tests, 30/30 scored shapes, and the `1.245×` H100 gate (`1.2522×`, `+2.56%` over E09's H100 result). Keep `submission.py` on judge-proven E09 until a later H200 check.
 
 Open:
 - **B2 (P2): `M = 32` (decode 32 load).** All CUDA variants lose at `M=32` (best `pooler` `26.99` vs `24.43 µs`, H13); the bottleneck is x loads.
@@ -321,3 +321,14 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
   - The hypothesis passes its hard gate: `1.2484× >= 1.245×`, and is `2.25%` above E09's `1.2209×` H100 result. The excess over the absolute gate is only `0.0034×` (`0.27%`), so H200 transfer still needs a later official check rather than extrapolation.
   - The expected targeted loads moved in the right direction: `decode 1` is `1.367×` and `verify 1` is `1.643×`; unchanged `M >= 32` paths keep the weaker `decode 32`/`verify 16`/`verify 32` loads near E09 behavior. This supports moving next to the standalone large-`M` wgmma harness rather than broadening B1.
   - Keep `dev/versions/h15_b1.py` as the B1 candidate. Per instruction, `submission.py` remains the E09 judge snapshot and no judge submission was made. The candidate intentionally imports two repository-tracked modules for local validation; flatten it into a single submission file before any future check or submit.
+
+## H16 — Flatten B1 into one score-ready file
+
+- Date: 2026-10-24 PT
+- Hypothesis: mechanically concatenating the exact E09 fallback (`git blob f490f9d7`), H13 k-permuted/RW implementation (`c5f6d644`), and H15 dispatch (`2e5cc9db`) into one file, without changing code or plan choices, will reproduce H15: 9/9 tests, 30/30 scored shapes, and H100 geometric mean `>=1.245×`.
+- Setting: `dev/build_h16_b1_flat.py` verifies all three complete Git blob IDs before producing self-contained `dev/versions/h16_b1_flat.py`; the generated file has no repository-local imports and embeds the full source/commit/blob map. Run `python muse_bf16_proj/dev/build_h16_b1_flat.py`, then `SSH_AUTH_SOCK=/tmp/okc-agent-codex.sock OKC_WS=bf16-codex tools/h100/run.sh python tools/h100/bench.py muse_bf16_proj --file dev/versions/h16_b1_flat.py --tests --scored`. Same success gate as H15. Because H15 clears the gate by only `0.27%` and H200 transfer is unverified, retain it as a score-ready snapshot rather than replacing the judge-proven `submission.py` in this experiment.
+- Result: the generated file is 1,499 lines / 65,962 bytes and has Git blob `6c249e6701ade73065e745034302354309e955a5`. It passed all 9 correctness tests and all 30 scored shapes. H100 load totals (flat candidate | SGLang, speedup): `decode 1` `3052.4 | 4171.4 µs` (`1.367×`), `decode 16` `4392.6 | 5468.9` (`1.245×`), `decode 32` `4821.1 | 5578.0` (`1.157×`), `verify 1` `3057.3 | 5057.2` (`1.654×`), `verify 16` `5154.4 | 5724.8` (`1.111×`), and `verify 32` `6100.8 | 6503.6` (`1.066×`). Geometric mean: `1.2522×`.
+- Analysis:
+  - Flattening is behaviorally successful: `1.2522×` clears the `1.245×` gate by `0.58%` and is `2.56%` above E09's `1.2209×` H100 result. Its `0.30%` difference from H15's `1.2484×` is ordinary run-to-run timing variation; correctness and per-load behavior match.
+  - The benchmark itself completed normally and printed `all checks passed`. A concurrent, unrelated edit to the shared `tools/h100/run.sh` caused its already-running local shell to parse a newly inserted `else` after the remote command had returned, yielding exit code 2 after the complete benchmark output. No BF16 code or remote result depended on that post-run copy-back path, and the current script is syntactically complete; do not attribute this tooling race to the candidate.
+  - Keep `dev/versions/h16_b1_flat.py` as the score-ready B1 snapshot. It has the required first-line marker and no repository-local imports. Per the pre-registered risk decision, leave `submission.py` at E09 and make no judge call until a fresh H200 check window is available.
