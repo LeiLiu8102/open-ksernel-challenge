@@ -4,14 +4,12 @@ Each experiment changes one implementation choice where practical. The official 
 
 ## Backlog (next steps; keep current)
 
-State at the 2026-10-24 pause: judge best check `1.0760×` (E03, filled in after the pause); E04–E07 checks queued; no scored run, not on the board. `submission.py` = `dev/versions/submission_h19.py` (H100 `1.570×`, 13/13 tests). This layer is assembled from the component problems' kernels: `dev/sync_moe.py`, `dev/sync_bf16.py` and `dev/sync_attn.py` copy them in, and `dev/probe_layer.py` picks per-shape variants by paired in-layer A/B. Compiled from the agent's pause report. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+State after the 2026-10-24 archive: all E04–E07 checks passed; judge best is E07 at `1.5013×` (13/13 tests). There is still no scored run, so the problem is not on the board. `submission.py` = `dev/versions/submission_h19.py` byte-for-byte (H100 `1.5703×`, 13/13 tests), which adds H15, H16/H17 and H18/H19 to the judge-verified E07 state. H100→H200 transfer is now calibrated: E04 `1.2168→1.1847×` (-2.6%), E05 `1.3764→1.3775×` (+0.1%), E06 `1.4334→1.4262×` (-0.5%), E07 `1.5150→1.5013×` (-0.9%). No judge job is queued. This layer is assembled from the component problems' kernels: `dev/sync_moe.py`, `dev/sync_bf16.py` and `dev/sync_attn.py` copy them in, and `dev/probe_layer.py` picks per-shape variants by paired in-layer A/B. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
 
 Open:
-- **D1 (P1): get on the board.** Fill E04–E07; re-verify H19 with `bench.py --tests --scored`; submit it if it beats the judge best.
-- **D2 (P1/P2): re-sync component improvements and A/B them in the layer:**
-  - moe's merged-kernel and finalize work;
-  - bf16_proj's B1, the m ≤ 16 k-permuted compressed CUDA kernel and router kernel. This layer's router must stay exact FP32 at T ≤ 8, so only the T = 16–32 router plans apply.
-  - attention's H08 plans and its verify-full work (A2/A3).
+- **D1 (P1): get on the board.** E07 is judge-verified at `1.5013×`; re-verify H19 with `bench.py --tests --scored`, then submit it. H19 is +3.7% over E07 on the H100 (`1.5703×` vs `1.5150×`), and the last three preserved states transferred to H200 within 1%.
+- **D2 (P1): sync attention H08's six plan changes, then paired A/B in the layer.** The attention code embedded by H16 is still the E03/H06 state (`AT_PLANS` says H03/H04/H06), while `muse_attention_decode/submission.py` is H08. The kernel bodies are unchanged; only plans for decode-32 sliding, all three decode-full shapes and verify-16/32 full differ. Run `dev/sync_attn.py`, then compare old/new per affected shape with `dev/probe_layer.py` before a full bench. Future verify-full A2/A3 work follows the same sync-and-A/B path.
+- **D2b (P2): re-sync bf16_proj B1.** Pull the m ≤ 16 k-permuted compressed CUDA kernel and any newer router plans. This layer's router must stay exact FP32 at T ≤ 8, so only the T = 16–32 router plans apply there.
 - **D3 (P2): experts at T = 128–256** (`~340 µs` vs `~200 µs` read floor at T = 256). The first GEMM is at ~64% of its floor (weights re-streamed per 16-token chunk). This depends on moe M2 / the shared wgmma component.
 - **D4 (P2): verify-full attention.** FA3 is stuck at ~1.55 TB/s, so these are the two weakest shapes (`1.32–1.34×`). Depends on attention A2/A3. FA3's `num_splits` knob does nothing here (H13).
 - **D5 (P3): dense projections at T ≥ 128** (`~100 µs` vs `~60 µs` floor at T = 256, cuBLAS). Depends on the shared wgmma component (bf16 B3).
@@ -69,7 +67,8 @@ Tried and rejected:
 - Code: `submission.py` = E03 plus muse_moe_w4a16's E01 CUDA kernels (job `f98a3ea8b0a0479e`: swap-AB `mma.sync` m16n8k16 grouped GEMMs on NVFP4 repacked so one BF16x2 FMA dequantizes two codes with their E4M3 block scale; persistent warps over (expert, 16-row tile, token chunk); SiLU·up fused in GEMM1, (1+w) and per-route sum of squares in GEMM2; finalize kernel for RMSNorm + weighted sum), compiled with CuPy/NVRTC in `prepare()`. Patched to read `local_start` from device memory (it is an input tensor here). Its one-CTA route kernel runs on the router's side stream; the Triton pre-expert norm feeds GEMM1. `prepare()` checks it against SGLang's Marlin path (T = 1, 9, 40, 257, three chunk sizes, two calls each) and times it against E03's Marlin-side path per token count (their sweep of (NT, blocks/SM)); it is used only where faster.
 - Hypothesis: their run measured 1.2–1.5× over SGLang's whole expert path at 1–16 and 128–256 tokens, but part of that is glue E03 already moved off the critical path, so in the layer the gain should be mainly at T ≥ 128 (Marlin GEMMs `465 µs` at T=256) and small elsewhere.
 - Setting: `okc check submission.py --json`, official protocol. Check job `2fafa7af24c54d97`. Queued behind E02 and E03. (Code snapshot not preserved; see E03's note.)
-- Result: pending.
+- Result: 13/13 tests passed; check speedup `1.1847×` (95% interval `1.1669–1.2025×`), score `19093.40 µs`. Load speedups: decode 1 `1.318×`, decode 16 `1.265×`, decode 32 `1.110×`, verify 1 `1.242×`, verify 16 `1.087×`, verify 32 `1.107×`. Per shape, ours / SGLang (µs): d1 `129.90/172.00`, `140.22/182.35`; d16 `210.50/261.07`, `329.09/431.63`; d32 `253.69/255.07`, `482.90/611.76`; v1 `214.70/267.55`, `211.53/260.08`; v16 `444.52/484.66`, `648.12/701.09`; v32 `677.79/758.93`, `1001.87/1083.52`.
+- Analysis: confirmed that the CUDA expert path transfers to H200: overall speedup improved 10.1% over E03 (`1.0760×`), and H100 over-predicted by only 2.6% (`1.2168×` → `1.1847×`). The prediction that the gain would be mainly at T ≥ 128 was wrong: gains were strongest at T ≤ 16; decode-32 sliding was still essentially baseline (`1.005×`) because that hardcoded state retained Marlin there. Keep the CUDA path, but this unsnapshotted file is superseded by the preserved E05–E07 snapshots and H19.
 
 ## E04-H100 — E04 code on the shared H100 mini-judge (`tools/h100/bench.py --tests --scored`)
 
@@ -86,7 +85,8 @@ Tried and rejected:
 - H100 result (`bench.py --tests --scored`, log `h100_out/dl_e05a.log`): 13/13 tests pass; geomean `1.3764×` (E04-H100 `1.2168×`). Loads: decode 1 `1.523×`, decode 16 `1.364×`, decode 32 `1.322×`, verify 1 `1.293×`, verify 16 `1.383×`, verify 32 `1.386×`. Per shape (ours / SGLang µs): d1 `126.6/195.5`, `140.9/206.8`; d16 `254.5/347.0`, `344.5/470.4`; d32 `229.3/259.0`, `534.9/833.5`; v1 `224.5/290.2`, `244.2/315.6`; v16 `376.6/541.1`, `572.2/733.2`; v32 `492.5/720.9`, `882.5/1112.3`.
 - Hypothesis (H200): the same ranking holds on the judge; expect ~1.3–1.4×.
 - Setting: `okc check submission.py --json`, official protocol. Check job `e67c0767f5b64415` (queued behind the stale E02–E04 checks).
-- Result: pending.
+- Result: 13/13 tests passed; check speedup `1.3775×` (95% interval `1.3569–1.3982×`), score `16420.83 µs`. Load speedups: decode 1 `1.420×`, decode 16 `1.410×`, decode 32 `1.248×`, verify 1 `1.315×`, verify 16 `1.440×`, verify 32 `1.445×`. Per shape, ours / SGLang (µs): d1 `120.40/172.35`, `131.29/182.67`; d16 `187.94/268.51`, `324.23/446.86`; d32 `231.59/275.20`, `470.97/627.12`; v1 `197.05/259.55`, `199.87/261.23`; v16 `350.85/523.84`, `526.22/704.35`; v32 `479.62/733.28`, `821.47/1070.86`.
+- Analysis: confirmed completely: H200 `1.3775×` matches H100 `1.3764×` (+0.1%), and improves 16.3% over E04. Family A/B, per-GEMM plans and PDL remove the prior large-T weakness: verify-16/32 loads rose from `1.087/1.107×` to `1.440/1.445×`. Keep E05 as the first well-calibrated preserved base; E06/E07 and H19 supersede it.
 
 ## H01 — Exact-FP32 Triton router GEMV at T ≤ 8 (H100)
 
@@ -166,7 +166,8 @@ Tried and rejected:
 - Code: `dev/versions/submission_e06.py` (E05 + H03/H05 router kernels + H08 attention plans + gate covering the separate merge). `TUNE = False`, `DEV = True` (correctness gates only).
 - Hypothesis: the H100 gains (1.376× → 1.433×) carry over to the judge; on the H200 the dense and expert GEMMs shrink relative to fixed costs (1.43× bandwidth), so expect a similar or slightly lower ratio than E05's judge result.
 - Setting: `okc check submission.py --json`. Check job `3a07d245fd774fea`.
-- Result: pending.
+- Result: 13/13 tests passed; check speedup `1.4262×` (95% interval `1.4048–1.4476×`), score `15861.00 µs`. Load speedups: decode 1 `1.421×`, decode 16 `1.461×`, decode 32 `1.305×`, verify 1 `1.521×`, verify 16 `1.412×`, verify 32 `1.446×`. Per shape, ours / SGLang (µs): d1 `119.15/170.11`, `127.97/179.33`; d16 `180.74/261.94`, `298.21/442.10`; d32 `212.40/261.17`, `437.53/617.18`; v1 `177.79/269.84`, `182.27/279.04`; v16 `358.88/525.46`, `531.87/697.26`; v32 `473.76/721.89`, `830.22/1094.03`.
+- Analysis: confirmed: H200 is only 0.5% below H100 (`1.4334×` → `1.4262×`) and is 3.5% faster overall than E05. The exact-FP32 / hi-lo router kernels and separate attention merge chiefly improved verify 1 and decode 16/32; the E05→E06 per-shape direction agrees with the H100 experiments. Keep; E07 and H19 supersede it.
 
 ## H10 — Re-sync muse_moe_w4a16's kernels (family C) with their H04 plans (H100)
 
@@ -214,7 +215,8 @@ Tried and rejected:
 - Code: `dev/versions/submission_e07.py` (= H14: E06 + muse_moe_w4a16 family-B/C kernels with H11/H12 plans and PDL + muse_bf16_proj projections incl. the 12-bit compressed CUDA GEMV at T ≤ 8). `TUNE = False`; correctness gates only in `prepare()`.
 - Hypothesis: H100 `1.5150×`; on the H200 the dense/expert bandwidth gains shrink relative to fixed costs, so expect ~1.4–1.5×.
 - Setting: `okc check submission.py --json`. Check job `c96be557b7d04de0` (8th check today; queued behind E02–E06).
-- Result: pending.
+- Result: 13/13 tests passed; check speedup `1.5013×` (95% interval `1.4788–1.5238×`), score `15067.44 µs`. Load speedups: decode 1 `1.676×`, decode 16 `1.530×`, decode 32 `1.351×`, verify 1 `1.602×`, verify 16 `1.430×`, verify 32 `1.442×`. Per shape, ours / SGLang (µs): d1 `102.02/172.05`, `110.93/182.91`; d16 `170.58/262.11`, `284.45/432.32`; d32 `203.91/260.86`, `428.72/621.09`; v1 `160.73/260.21`, `178.50/278.32`; v16 `347.45/515.34`, `527.01/700.82`; v32 `475.55/722.56`, `835.79/1098.58`.
+- Analysis: confirmed at the top of the prediction: H200 is only 0.9% below H100 (`1.5150×` → `1.5013×`) and improves 5.3% over E06. The synchronized dense projections produce the expected largest gains at decode/verify 1 and also lift decode 16/32. E07 is now the best judge-verified and preserved snapshot. Current H19 remains the best local candidate: it adds the H15 large-T router, H16/H17 attention choices and H18/H19 merged expert plans, reaching `1.5703×` on H100.
 
 ## H15 — Router at T > 32 via muse_bf16_proj's TMA split-K plans (H100)
 
@@ -272,7 +274,8 @@ Tried and rejected:
 - Result (µs, cur → mf for the shape's own bucket): d1s `113.9 → 112.4`, v1s `186.8 → 185.4`, d16s `175.2 → 173.3`, d32s `239.7 → 237.3`, v16s `350.3 → 349.1`; control variants on the same shapes moved by up to ±2.9 µs (d32s: all variants `236.8–238.4`).
 - Analysis: inconclusive: −1.2 to −2.4 µs against ±1.5–3 µs probe noise. Not adopted (the fused finalize is also newer, less-validated code in muse_moe_w4a16).
 
-## Status at pause (2026-10-24 ~00:35 PT)
+## Status after judge archive (2026-10-24 PT)
 
 - `submission.py` = `dev/versions/submission_h19.py` (H100 mini-judge `1.5703×`, 13/13 tests; `TUNE = False`, correctness gates on). No experiment running.
-- Judge: best completed check E01 `1.0153×` (95% `1.000–1.030×`, job `f36e4473d37643f3`); E02 `1.0131×`. Still queued (judge backlog, none started since ~22:40): E03 `4460efa158ba427f`, E04 `2fafa7af24c54d97`, E05 `e67c0767f5b64415`, E06 `3a07d245fd774fea`, E07 `c96be557b7d04de0` (= H14 state, the submission candidate). 8 of 8 budgeted checks used today; no scored submission yet; not on the leaderboard (leader `2.1008×`).
+- Judge: best completed check E07 `1.5013×` (95% `1.4788–1.5238×`, job `c96be557b7d04de0`, code `dev/versions/submission_e07.py`). E04 `1.1847×`, E05 `1.3775×` and E06 `1.4262×` also passed; no job remains queued. No scored submission yet, so the problem is not on the leaderboard; the archived leader at the pause was `2.1008×`.
+- Current-code mapping: E07 is the best judge-verified snapshot; H19 is the best local candidate and is not yet judge-checked. First re-verify and score H19 to get on the board; after that, the embedded attention code still has E03/H06 plans, so syncing attention H08 is the smallest next code experiment.

@@ -8,7 +8,7 @@ Archived by `tools/okc_archive.py`; one JSON per finished job in this folder. Ti
 | `f36e4473d37643f3` | check | 10-23 20:42 | passed | 1.0153x | [1.000, 1.030] | decode 1 1.021, decode 16 1.012, decode 32 1.015, verify 1 1.030, verify 16 1.009, verify 32 1.005 |
 | `f003ab9b4d3e413d` | check | 10-23 21:27 | passed | 1.0131x | [0.998, 1.028] | decode 1 1.022, decode 16 1.009, decode 32 1.011, verify 1 1.025, verify 16 1.007, verify 32 1.005 |
 | `4460efa158ba427f` | check | 10-23 21:44 | passed | 1.0760x | [1.060, 1.092] | decode 1 1.085, decode 16 1.093, decode 32 1.156, verify 1 1.066, verify 16 1.035, verify 32 1.026 |
-| `2fafa7af24c54d97` | check | 10-23 21:57 | queued |  |  |  |
-| `e67c0767f5b64415` | check | 10-23 22:37 | queued |  |  |  |
-| `3a07d245fd774fea` | check | 10-23 22:54 | queued |  |  |  |
-| `c96be557b7d04de0` | check | 10-23 23:04 | queued |  |  |  |
+| `2fafa7af24c54d97` | check | 10-23 21:57 | passed | 1.1847x | [1.167, 1.202] | decode 1 1.318, decode 16 1.265, decode 32 1.110, verify 1 1.242, verify 16 1.087, verify 32 1.107 |
+| `e67c0767f5b64415` | check | 10-23 22:37 | passed | 1.3775x | [1.357, 1.398] | decode 1 1.420, decode 16 1.410, decode 32 1.248, verify 1 1.315, verify 16 1.440, verify 32 1.445 |
+| `3a07d245fd774fea` | check | 10-23 22:54 | passed | 1.4262x | [1.405, 1.448] | decode 1 1.421, decode 16 1.461, decode 32 1.305, verify 1 1.521, verify 16 1.412, verify 32 1.446 |
+| `c96be557b7d04de0` | check | 10-23 23:04 | passed | 1.5013x | [1.479, 1.524] | decode 1 1.676, decode 16 1.530, decode 32 1.351, verify 1 1.602, verify 16 1.430, verify 32 1.442 |
