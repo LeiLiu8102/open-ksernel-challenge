@@ -45,7 +45,7 @@ class Inputs(TypedDict):
     config: Config
 
 
-TUNE = True             # dev: autotune and self-check in prepare(), print the results
+TUNE = False            # dev: autotune and self-check in prepare(), print the results
 TUNE_BUDGET_S = 210.0
 # Which (layers, scored m) to tune; every other key keeps its PLANS entry.
 TUNE_GROUPS = ((("router", "unpooler", "qkv_gate", "pooler", "o"), (128, 256)),)
@@ -56,19 +56,21 @@ NUM_COUNTERS = 8192
 
 # A plan is (kind, BLOCK_N, BLOCK_M, BLOCK_K, SPLIT_K, num_warps, num_stages, REDUCE); kind "p" loads
 # through pointers, "q" through pointers from a tile-packed copy of W, "t" through TMA descriptors.
-# Keyed by (layer, n, bucket of m); missing keys run cuBLAS. Measured on the judge's H200 (E04).
+# Keyed by (layer, n, bucket of m); missing keys run cuBLAS. Measured on the judge's H200 (E06).
 PLANS = {
-    ("router", 256, 1): ("t", 64, 16, 128, 16, 4, 4, 1),
-    ("router", 256, 16): ("t", 64, 16, 128, 16, 4, 4, 1),
-    ("router", 256, 32): ("t", 64, 32, 128, 16, 4, 4, 1),
-    ("router", 256, 128): ("t", 64, 128, 64, 32, 4, 4, 1),
-    ("router", 256, 256): ("t", 64, 128, 64, 16, 4, 4, 1),
-    ("qkv_gate", 2304, 1): ("t", 64, 16, 128, 4, 4, 4, 0),
-    ("qkv_gate", 2304, 16): ("t", 64, 16, 128, 4, 4, 4, 0),
-    ("qkv_gate", 2304, 32): ("t", 64, 32, 128, 4, 4, 4, 0),
-    ("pooler", 4096, 1): ("p", 32, 16, 256, 1, 4, 4, 0),
-    ("pooler", 4096, 16): ("p", 32, 16, 256, 1, 4, 4, 0),
-    ("pooler", 4096, 32): ("p", 64, 32, 256, 2, 4, 3, 0),
+    ("router", 256, 1): ("t", 64, 16, 256, 16, 4, 3, 1),
+    ("router", 256, 16): ("t", 64, 16, 128, 32, 4, 4, 1),
+    ("router", 256, 32): ("t", 64, 32, 128, 32, 4, 4, 1),
+    ("router", 256, 128): ("t", 64, 64, 128, 16, 4, 4, 1),
+    ("router", 256, 256): ("t", 64, 128, 128, 16, 4, 3, 1),
+    ("unpooler", 1024, 1): ("t", 64, 16, 128, 8, 4, 4, 1),
+    ("unpooler", 1024, 16): ("q", 64, 16, 128, 8, 4, 4, 1),
+    ("qkv_gate", 2304, 1): ("t", 64, 16, 128, 4, 4, 4, 1),
+    ("qkv_gate", 2304, 16): ("t", 64, 16, 128, 4, 4, 4, 1),
+    ("qkv_gate", 2304, 32): ("t", 64, 32, 128, 4, 4, 4, 1),
+    ("pooler", 4096, 1): ("q", 32, 16, 256, 1, 4, 4, 0),
+    ("pooler", 4096, 16): ("q", 32, 16, 256, 1, 4, 4, 0),
+    ("pooler", 4096, 32): ("q", 64, 32, 256, 2, 4, 3, 1),
     ("o", 8192, 1): ("p", 64, 16, 128, 1, 4, 4, 0),
     ("o", 8192, 16): ("p", 64, 16, 128, 1, 4, 4, 0),
     ("o", 8192, 32): ("p", 64, 32, 128, 1, 4, 4, 0),
