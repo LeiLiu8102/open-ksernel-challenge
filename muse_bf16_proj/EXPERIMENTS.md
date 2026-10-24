@@ -23,7 +23,7 @@ Open:
 - **B4 (P3): router `M = 128/256`.** Triton `REDUCE=1` plans give `8.30 / 10.68 µs` vs SGLang `16.5 / 17.4` (E06); unswapped `u` tiles were mixed (E07: `9.47 / 10.46`). Revisit with the wgmma component.
 - **B5 (P3): `o` (K = 1024, 16.8 MB).** Triton is within `~0.4 µs` of the read floor; the CUDA kernel only ties at `M ≤ 8` and loses above (H12/H13). Idea, not tried: bulk weight loads (`cp.async.bulk`/TMA) to cut per-lane load instructions on short K ranges.
 - **B6 (P3): compressed router.** Two decode streams (hi and lo) cost more than the 2.1 MB they save (H08/H09/H13). Idea, not tried: code lo's exponent relative to hi's (they differ by ~8 exponent steps) so one code stream serves both.
-- **B7 (P3): `qkv_gate` load balance.** 2304 rows = 144 row blocks on 132 SMs. A persistent / stream-K split was considered but never tried.
+- **B7 (P3): `qkv_gate` load balance.** 2304 rows = 144 row blocks on 132 SMs. H21 tried and rejected one fixed 128-CTA static stream-K redistribution; handoff-free load balancing remains open.
   - H21 rejects a fixed 128-CTA static stream-K redistribution: it is correct, deterministic and spill-free, but `18.66` vs matched raw `14.16 µs` (`-31.75%`). Spreading the 12-CTA tail from 96 to 128 active warps cannot repay deterministic global partial publication/reduction. Do not integrate compression or generalize this mapping without eliminating the global handoff.
 - **B8 (P3): higher compression.** The exponent's top 7 bits carry ~1.6 bits of entropy, so ~10.6 bits/weight is possible with entropy coding vs our fixed 12. But a 4-value window (11 bits) leaves ~3% escapes, and Huffman/ANS decode exceeds the H200's instruction budget. Low expected value.
 

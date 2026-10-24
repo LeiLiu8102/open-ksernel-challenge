@@ -411,7 +411,8 @@ def main() -> None:
     baseline = h11.Kernels()
     ok = correctness(candidate, data, q, outputs)
     speedup = timing(candidate, baseline, data, q, outputs, args.reps) if ok else 0.0
-    if not ok:
+    attrs = _attrs(candidate.fn)
+    if not ok or attrs["local_size_bytes"] != 0:
         raise SystemExit(2)
     if speedup < 2.0:
         raise SystemExit(3)
