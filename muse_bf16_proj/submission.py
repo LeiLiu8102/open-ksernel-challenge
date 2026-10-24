@@ -45,7 +45,7 @@ class Inputs(TypedDict):
     config: Config
 
 
-TUNE = True             # dev: autotune and self-check in prepare(), print the results
+TUNE = False            # dev: autotune and self-check in prepare(), print the results
 TUNE_BUDGET_S = 210.0
 MAX_TRITON_M = 256      # above this, cuBLAS
 ROUTER_FP32_MAX_TOKENS = 7  # cuBLAS router fallback: FP32 GEMV up to here, hi/lo GEMMs above (E01)
@@ -53,9 +53,25 @@ MIN_K_STEPS = 4         # split-K never leaves a CTA fewer BLOCK_K steps than th
 WS_BYTES = 64 << 20
 NUM_COUNTERS = 8192
 
-# A plan is (kind, BLOCK_N, BLOCK_M, BLOCK_K, SPLIT_K, num_warps, num_stages, REDUCE);
-# kind "p" loads through pointers, "t" through TMA descriptors. None means cuBLAS.
-PLANS = {}
+# A plan is (kind, BLOCK_N, BLOCK_M, BLOCK_K, SPLIT_K, num_warps, num_stages, REDUCE); kind "p" loads
+# through pointers, "q" through pointers from a tile-packed copy of W, "t" through TMA descriptors.
+# Keyed by (layer, n, bucket of m); missing keys run cuBLAS. Measured on the judge's H200 (E04).
+PLANS = {
+    ("router", 256, 1): ("t", 64, 16, 128, 16, 4, 4, 1),
+    ("router", 256, 16): ("t", 64, 16, 128, 16, 4, 4, 1),
+    ("router", 256, 32): ("t", 64, 32, 128, 16, 4, 4, 1),
+    ("router", 256, 128): ("t", 64, 128, 64, 32, 4, 4, 1),
+    ("router", 256, 256): ("t", 64, 128, 64, 16, 4, 4, 1),
+    ("qkv_gate", 2304, 1): ("t", 64, 16, 128, 4, 4, 4, 0),
+    ("qkv_gate", 2304, 16): ("t", 64, 16, 128, 4, 4, 4, 0),
+    ("qkv_gate", 2304, 32): ("t", 64, 32, 128, 4, 4, 4, 0),
+    ("pooler", 4096, 1): ("p", 32, 16, 256, 1, 4, 4, 0),
+    ("pooler", 4096, 16): ("p", 32, 16, 256, 1, 4, 4, 0),
+    ("pooler", 4096, 32): ("p", 64, 32, 256, 2, 4, 3, 0),
+    ("o", 8192, 1): ("p", 64, 16, 128, 1, 4, 4, 0),
+    ("o", 8192, 16): ("p", 64, 16, 128, 1, 4, 4, 0),
+    ("o", 8192, 32): ("p", 64, 32, 128, 1, 4, 4, 0),
+}
 
 
 @triton.jit
@@ -91,9 +107,9 @@ def _epilogue(acc, out_ptr, ws_ptr, cnt_ptr, M, stride_om, pid_m, pid_n, pid_k,
 
 
 @triton.jit(do_not_specialize=["M"])
-def _proj_kernel(x_ptr, w_ptr, out_ptr, ws_ptr, cnt_ptr, M, K, stride_xm, stride_wn, stride_om,
+def _proj_kernel(x_ptr, w_ptr, out_ptr, ws_ptr, cnt_ptr, M, K, stride_xm, stride_wn, stride_om, lo_off,
                  BLOCK_N: tl.constexpr, BLOCK_M: tl.constexpr, BLOCK_K: tl.constexpr,
-                 SPLIT_K: tl.constexpr, HI_LO: tl.constexpr, REDUCE: tl.constexpr):
+                 SPLIT_K: tl.constexpr, HI_LO: tl.constexpr, REDUCE: tl.constexpr, PACKED: tl.constexpr):
     pid_m = tl.program_id(0)
     pid_n = tl.program_id(1)
     pid_k = tl.program_id(2)
@@ -102,7 +118,13 @@ def _proj_kernel(x_ptr, w_ptr, out_ptr, ws_ptr, cnt_ptr, M, K, stride_xm, stride
     offs_k = tl.arange(0, BLOCK_K)
     k_len = K // SPLIT_K
     k_start = pid_k * k_len
-    w_ptrs = w_ptr + offs_n[:, None] * stride_wn + (k_start + offs_k)[None, :]
+    if PACKED:  # tile-contiguous layout: block (pid_n, k step) is BLOCK_N * BLOCK_K consecutive elements
+        w_ptrs = (w_ptr + (pid_n * (K // BLOCK_K) + k_start // BLOCK_K) * (BLOCK_N * BLOCK_K)
+                  + tl.arange(0, BLOCK_N)[:, None] * BLOCK_K + offs_k[None, :])
+        w_step = BLOCK_N * BLOCK_K
+    else:
+        w_ptrs = w_ptr + offs_n[:, None] * stride_wn + (k_start + offs_k)[None, :]
+        w_step = BLOCK_K
     x_ptrs = x_ptr + offs_m[None, :] * stride_xm + (k_start + offs_k)[:, None]
     m_mask = offs_m[None, :] < M
 
@@ -111,10 +133,10 @@ def _proj_kernel(x_ptr, w_ptr, out_ptr, ws_ptr, cnt_ptr, M, K, stride_xm, stride
         xt = tl.load(x_ptrs, mask=m_mask, other=0.0)
         w = tl.load(w_ptrs, eviction_policy="evict_first")
         acc = tl.dot(w, xt, acc)
-        if HI_LO:  # the lo half of the router weight sits K columns to the right
-            w_lo = tl.load(w_ptrs + K, eviction_policy="evict_first")
+        if HI_LO:  # the router's lo half sits lo_off elements after the hi half
+            w_lo = tl.load(w_ptrs + lo_off, eviction_policy="evict_first")
             acc = tl.dot(w_lo, xt, acc)
-        w_ptrs += BLOCK_K
+        w_ptrs += w_step
         x_ptrs += BLOCK_K
     _epilogue(acc, out_ptr, ws_ptr, cnt_ptr, M, stride_om, pid_m, pid_n, pid_k, BLOCK_N, BLOCK_M, SPLIT_K, REDUCE)
 
@@ -142,7 +164,25 @@ def _proj_tma_kernel(x_desc, w_desc, out_ptr, ws_ptr, cnt_ptr, M, K, stride_om,
 
 
 def _bucket(m: int) -> int:
-    return max(16, triton.next_power_of_2(m))
+    """Tuning key for m: 1 alone (its cuBLAS fallback differs), then powers of two from 16."""
+    return 1 if m == 1 else max(16, triton.next_power_of_2(m))
+
+
+def _pack(w, bn, bk):
+    """[n, k] -> tile-contiguous: block (i, j) = w[i*bn:(i+1)*bn, j*bk:(j+1)*bk], row-major, blocks ordered by (i, j)."""
+    n, k = w.shape
+    return w.view(n // bn, bn, k // bk, bk).permute(0, 2, 1, 3).contiguous().view(-1)
+
+
+def _packed(state, layer, bn, bk):
+    """The packed copy of a layer's weight for this tiling; made in prepare(), never in kernel_fn."""
+    key = (layer, bn, bk)
+    if key not in state["packed"]:
+        if layer == "router":
+            state["packed"][key] = torch.cat([_pack(state["router_hi"], bn, bk), _pack(state["router_lo"], bn, bk)])
+        else:
+            state["packed"][key] = _pack(state[layer], bn, bk)
+    return state["packed"][key]
 
 
 def _launch(x, w, out, plan, state, hi_lo):
@@ -152,12 +192,17 @@ def _launch(x, w, out, plan, state, hi_lo):
     grid = (triton.cdiv(m, bm), n // bn, sk)
     ws = state["ws_acc"] if red else state["ws_part"]
     meta = dict(BLOCK_N=bn, BLOCK_M=bm, BLOCK_K=bk, SPLIT_K=sk, HI_LO=hi_lo, REDUCE=red, num_warps=nw, num_stages=ns)
-    if kind == "t":
+    if kind == "q":  # w is the packed copy: [hi tiles | lo tiles] for the router
+        lo_off = w.numel() // 2 if hi_lo else 0
+        _proj_kernel[grid](x, w, out, ws, state["cnt"], m, k, x.stride(0), 0, out.stride(0), lo_off,
+                           PACKED=True, **meta)
+    elif kind == "t":
         x_desc = TensorDescriptor(x, [m, k], [x.stride(0), 1], [bm, bk])
         w_desc = TensorDescriptor(w, [n, w.shape[1]], [w.stride(0), 1], [bn, bk])
         _proj_tma_kernel[grid](x_desc, w_desc, out, ws, state["cnt"], m, k, out.stride(0), **meta)
     else:
-        _proj_kernel[grid](x, w, out, ws, state["cnt"], m, k, x.stride(0), w.stride(0), out.stride(0), **meta)
+        _proj_kernel[grid](x, w, out, ws, state["cnt"], m, k, x.stride(0), w.stride(0), out.stride(0), k if hi_lo else 0,
+                           PACKED=False, **meta)
     return out
 
 
@@ -186,6 +231,7 @@ def _splits(tiles, k, bk, targets):
 def _candidates(m, n, k, router):
     """Plans to time for this (layer, bucket of m), the E03 pointer-kernel winners first."""
     bucket = _bucket(m)
+    tile_m = max(16, bucket)
     plans = []
 
     def add(kind, bn, bm, bk, nw, ns, targets=(132,), reduces=(0,)):
@@ -197,9 +243,9 @@ def _candidates(m, n, k, router):
 
     if bucket <= 32:
         for bn, bk, nw, ns in [(16, 256, 2, 4), (16, 512, 4, 3), (32, 256, 4, 4), (64, 128, 4, 4), (64, 256, 4, 3)]:
-            add("p", bn, bucket, bk, nw, ns, targets=(132, 264))
+            add("p", bn, tile_m, bk, nw, ns, targets=(132, 264))
         for bn, bk, nw, ns in [(16, 128, 4, 6), (32, 128, 4, 6), (64, 128, 4, 4), (64, 64, 4, 8)]:
-            add("t", bn, bucket, bk, nw, ns, reduces=(0, 1) if router else (0,))
+            add("t", bn, tile_m, bk, nw, ns, reduces=(0, 1) if router else (0,))
     else:
         bm_max = min(bucket, 256)
         bases = [(64, 128, 64, 4, 4), (128, 128, 64, 8, 4), (64, 128, 128, 4, 3)]
@@ -222,7 +268,10 @@ def _cublas(x, layer, n, state):
 
 def _project(x, layer, n, state, plan):
     hi_lo = layer == "router"
-    w = state["router_hl"] if hi_lo else state[layer]
+    if plan[0] == "q":
+        w = _packed(state, layer, plan[1], plan[3])
+    else:
+        w = state["router_hl"] if hi_lo else state[layer]
     out = torch.empty((x.shape[0], n), dtype=torch.float32 if hi_lo else torch.bfloat16, device=x.device)
     return _launch(x, w, out, plan, state, hi_lo)
 
@@ -276,8 +325,8 @@ def _tune(state, weights):
     # One key per (layer, n, bucket of m), timed at its first scored m: the router first (largest
     # expected gain), then small m, then large m, so a budget cut-off lands on large-m shapes.
     keys = {}
-    for layers, ms in ((("router",), (8, 16, 32, 128, 256)),
-                       (("unpooler", "qkv_gate", "pooler", "o"), (8, 16, 32)),
+    for layers, ms in ((("router",), (1, 8, 32, 128, 256)),
+                       (("unpooler", "qkv_gate", "pooler", "o"), (1, 8, 16, 32)),
                        (("unpooler", "qkv_gate", "pooler", "o"), (128, 256))):
         for layer in layers:
             for m in ms:
@@ -300,7 +349,8 @@ def _tune(state, weights):
                 break
         results.sort()
         best_us, best = results[0] if results else (float("inf"), None)
-        plans[(layer, n, bucket)] = best if best_us < base else None
+        # Replace cuBLAS only with a clear margin: in-prepare() ties have lost in the judge (E03).
+        plans[(layer, n, bucket)] = best if best_us < 0.98 * base else None
         top = " ".join(f"{p[0]}{p[1:]}={t:.2f}" for t, p in results[:4])
         print(f"OKC| {layer} n{n} b{bucket} m{m}: cublas {base:.2f} | {top}", flush=True)
     for msg, failed in errors.items():
@@ -318,7 +368,7 @@ def _self_check(state, weights, plans):
         k = LAYER_K[layer]
         tol = 2e-5 if layer == "router" else 2e-3
         worst = 0.0
-        for m in sorted({bucket, max(1, bucket // 2 + 1), 1 if bucket == 16 else bucket - 3}):
+        for m in [1] if bucket == 1 else sorted({bucket, bucket // 2 + 1, 2 if bucket == 16 else bucket - 3}):
             if _out_n(layer, m) != n:
                 m = 8 if n == 1024 else max(m, 9)
             x = torch.randn((m, k), device="cuda", generator=gen).to(torch.bfloat16)
@@ -342,7 +392,9 @@ def prepare(weights: Weights) -> dict:
     router_lo = (router - router_hi.float()).to(torch.bfloat16)
     state["router_hi_t"] = router_hi.t().contiguous()
     state["router_lo_t"] = router_lo.t().contiguous()
+    state["router_hi"], state["router_lo"] = router_hi, router_lo
     state["router_hl"] = torch.cat([router_hi, router_lo], dim=1).contiguous()  # [256, 2K]: hi | lo
+    state["packed"] = {}
     state["ws_part"] = torch.empty(WS_BYTES // 4, dtype=torch.float32, device=router.device)
     state["ws_acc"] = torch.zeros(WS_BYTES // 4, dtype=torch.float32, device=router.device)  # kept zeroed
     state["cnt"] = torch.zeros(NUM_COUNTERS, dtype=torch.int32, device=router.device)
@@ -351,6 +403,10 @@ def prepare(weights: Weights) -> dict:
         PLANS.update(_tune(state, weights))
         _self_check(state, weights, PLANS)
         print("OKC| PLANS " + repr({key: plan for key, plan in PLANS.items() if plan}), flush=True)
+    for (layer, n, bucket), plan in PLANS.items():  # compile every plan (and pack its weights) up front
+        if plan:
+            _project(torch.zeros((bucket, LAYER_K[layer]), dtype=torch.bfloat16, device=router.device), layer, n, state, plan)
+    torch.cuda.synchronize()
     return state
 
 

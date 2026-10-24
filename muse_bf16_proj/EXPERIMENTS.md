@@ -63,7 +63,8 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 - Date: 2026-10-23 PT
 - Hypothesis: E04's speedup comes from its plan choices, not from tuning noise, so a hardcoded copy of those plans (no tuning in `prepare()`) should reproduce `~1.17×` in a scored run and put this kernel on the leaderboard. `M = 1` gets its own key so it can later be tuned against its own FP32 cuBLAS fallback; for now it carries the bucket-16 plans E04 ran at `M = 1`.
 - Setting: `okc submit` (scored). `TUNE = False`; `PLANS` hardcodes E04's chosen plans for router (all buckets), `qkv_gate`, `pooler` and `o` at `M <= 32`; every other key runs cuBLAS. `prepare()` launches each plan once on zeros so every Triton kernel is compiled before the judge captures graphs. The code also contains the not-yet-used tile-packed pointer variant (`kind "q"`) and the tuner changes for E06; neither is active with `TUNE = False`.
-- Result: pending.
+- Result: scored job `d9252f692a544e8e` passed; speedup `1.1671×`, rank 360 of ~620 on the board (leader `accountforgoofystuff` `1.5084×`). Loads (ours, speedup vs same-run SGLang): `decode 1` `3292.8 µs (1.132×)`, `decode 16` `4057.4 (1.166×)`, `decode 32` `4215.0 (1.150×)`, `verify 1` `3285.2 (1.423×)`, `verify 16` `4865.6 (1.088×)`, `verify 32` `5954.8 (1.074×)`.
+- Analysis: reproduces E04's check (`1.1675×`) to within `0.04%`, so the plans, not tuning noise, carry the gain, and hardcoding is safe. The `M=1` keys gave the same per-shape results as E04, as expected (same plans). This is the leaderboard baseline for the next round; the leader is `1.29×` ahead.
 
 ## E06 — Atomic reduction everywhere, tile-packed weights, wider router search, separate `M=1` key
 
