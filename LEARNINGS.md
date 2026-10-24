@@ -179,3 +179,8 @@ Rules for this file:
 - H24 isolated the exact proposed `M=32` output-row reuse topology before implementing weights or MMA: 64 two-CTA clusters, 128 KiB per CTA, eight K-owner warps and a two-stage TMA multicast ring. It sourced 32 MiB and delivered/read 64 MiB per launch with zero mismatches, exact repeatability, 74 registers, zero spill and a cluster-aware capacity of 66 clusters.
 - The producer/handoff alone took `15.456 µs`, missing its `12.0 µs` evidence gate and consuming 71.9% of the complete `21.5 µs` pooler target before 12-bit weight loads/decode, MMA, accumulation or output. Correct tensor maps, full occupancy and fewer source bytes did not establish enough integration headroom.
 - Benchmark the complete production handoff—bytes, shared reads, barrier cadence and resource reservation—rather than a bare TMA copy primitive. Stop before consumer implementation when that stripped topology cannot fit beneath the end-to-end budget with a deliberate margin.
+
+## [all, workflow] 2026-10-24 — Revalidate promotions under a fresh shared seed
+
+- A fresh-seed promotion stress run used exact seed `20261024` for every candidate, with each command serialized through `tools/h100/run.sh --lock` and `tools/h100/bench.py --tests --scored --reps 20`. All correctness tests passed and the candidate geometric means were BF16 H16 `1.2513×`, attention H08 `1.6219×`, MoE E04 `1.6730×`, prefill E04 `1.2848×`, decode H25 `1.5785×` and decode H23 fallback `1.5723×`. H100 access remained normal.
+- Decode H25 and H23 ran back-to-back but in separate baseline-paired runs. Their roughly `0.39%` ratio is inside measurement noise and is not a selection criterion; the official BF16 E10 transfer gates decide whether decode promotes H25 or falls back to H23.
