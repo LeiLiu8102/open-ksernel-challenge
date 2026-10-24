@@ -184,6 +184,8 @@ def main():
             case.update(reference.case_fields({**case, "seed": args.seed + i}, weights))
         data = reference.generate_input(**case, seed=args.seed + i)
         out = _call(submission.kernel_fn, data, state)
+        if hasattr(reference, "collect"):  # the layer problems check raw bytes, as the judge collects them
+            out = reference.collect(data, out)
         ok, msg = _call(reference.check_implementation, data, out, weights)
         failures += not ok
         label = ", ".join(f"{k} {v}" for k, v in case.items())

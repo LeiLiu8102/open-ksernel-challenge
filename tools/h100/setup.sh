@@ -15,5 +15,6 @@ uv pip install -q torch==2.14.1 --index-url https://download.pytorch.org/whl/cu1
 SGLANG_BUILD_RUST_EXTS=none uv pip install -q \
   "sglang @ git+https://github.com/sgl-project/sglang.git@a55ab7d5ae1bba59ac351e55026fe7f7644ecc5f#subdirectory=python" \
   "torch==2.14.1+cu130" --extra-index-url https://download.pytorch.org/whl/cu130 --index-strategy unsafe-best-match
+uv pip install -q "cupy-cuda13x==14.2.0"  # the judge has CuPy 14.2 (NVRTC-compiled CUDA kernels)
 mkdir -p ~/okc/h100_out
 python -c "import torch, triton, sgl_kernel, flashinfer; print(torch.__version__, triton.__version__, torch.cuda.get_device_name(0))"

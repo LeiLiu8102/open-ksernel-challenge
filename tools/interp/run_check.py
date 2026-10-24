@@ -55,6 +55,9 @@ class _StubFinder:
         return module
 
     def exec_module(self, module):
+        if module.__name__ == "sgl_kernel.flash_attn":
+            # FA3's tile schedule is optional metadata; kernels that don't use FA3 ignore it.
+            module.get_scheduler_metadata = lambda *a, **k: None
         if module.__name__ == "sglang.srt.layers.quantization.unquant":
             module._bf16_gemm_dispatch_impl = lambda x, w, bias=None: F.linear(x, w, bias)
 
@@ -77,6 +80,38 @@ def _patch_interpreter_bf16_dot():
         return original(self, widen(a), widen(b), d, input_precision, max_num_imprecise_acc)
 
     interpreter.InterpreterBuilder.create_dot = create_dot
+
+
+def _patch_interpreter_fp8_rounding():
+    """Triton 3.8's interpreter casts to FP8 by truncating the mantissa (rounding_mode None);
+    the GPU rounds to nearest even. Round FP32/FP16/BF16 -> FP8 casts with torch instead."""
+    import numpy as np
+    import triton.language as tl
+    from triton.runtime import interpreter
+
+    original = interpreter.InterpreterBuilder.create_fp_to_fp
+    targets = {"fp8e4nv": torch.float8_e4m3fn, "fp8e5": torch.float8_e5m2}
+
+    def create_fp_to_fp(self, src, dst_type, rounding_mode):
+        dst, srcd = dst_type.scalar, src.dtype.scalar
+        if str(dst) in targets and srcd in (tl.float32, tl.float16, tl.bfloat16) and \
+                rounding_mode in (None, _rtne()):
+            x = src.data
+            if srcd == tl.bfloat16:
+                t = torch.from_numpy(np.ascontiguousarray(x).view(np.int16)).view(torch.bfloat16)
+            else:
+                t = torch.from_numpy(np.ascontiguousarray(x))
+            out = t.to(targets[str(dst)]).view(torch.uint8).numpy()
+            return interpreter.TensorHandle(out.view(interpreter._get_np_dtype(dst_type)).reshape(x.shape), dst)
+        return original(self, src, dst_type, rounding_mode)
+
+    def _rtne():
+        try:
+            return interpreter._ir.ROUNDING_MODE.RTNE
+        except AttributeError:
+            return None
+
+    interpreter.InterpreterBuilder.create_fp_to_fp = create_fp_to_fp
 
 
 def _patch_cuda():
@@ -125,6 +160,7 @@ def main():
     sys.meta_path.insert(0, _StubFinder())
     _patch_cuda()
     _patch_interpreter_bf16_dot()
+    _patch_interpreter_fp8_rounding()
     problem = os.path.abspath(args.problem_dir)
     sys.path.insert(0, problem)  # reference.py imports checks.py from beside it
     reference = _load(os.path.join(problem, "reference.py"), "reference")
@@ -146,6 +182,8 @@ def main():
         data = _call(reference.generate_input, seed=args.seed + i, **case)
         t1 = time.time()
         out = submission.kernel_fn(data, state) if state is not None or weights is not None else submission.kernel_fn(data)
+        if hasattr(reference, "collect"):  # problems that check raw bytes (output + cache entries)
+            out = reference.collect(data, out)
         if weights is not None:
             ok, msg = reference.check_implementation(data, out, weights)
         else:
