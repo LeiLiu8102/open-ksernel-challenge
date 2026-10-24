@@ -45,8 +45,7 @@ H19_LOADS = {
 
 CASES = {
     753: dict(batch=1, ctx=80000, layer="sliding", q_len=753, page=1, dist="soft"),
-    3012: dict(batch=4, ctx=80000, layer="sliding", q_len=753, page=1, dist="soft",
-               spread="agentic"),
+    3012: dict(batch=4, ctx=80000, layer="sliding", q_len=753, page=1, dist="soft"),
     16384: dict(batch=1, ctx=32768, layer="sliding", q_len=16384, page=1, dist="soft"),
 }
 
