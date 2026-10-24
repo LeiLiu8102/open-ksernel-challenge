@@ -1,0 +1,1014 @@
+{
+ "board": "muse_prefill_layer",
+ "call_id": "kc-cbb55730937345b6",
+ "cluster": "sfo3",
+ "content_hash": "e4a6e084134cfc797caffd21a2ff1938216e402121093f2cfec1f33b96b7faf1",
+ "created_at": 1792814897.321037,
+ "dedicated": false,
+ "duplicate_of": null,
+ "finished_at": 1792818571.3213613,
+ "id": "cbb55730937345b6",
+ "mode": "check",
+ "output": {
+  "log": "/Users/lei1.liu/ll-workspace/open-ksernel-challenge/muse_prefill_layer/profiles/submission.cbb55730937345b6.log"
+ },
+ "payload_ref": "muse_prefill_layer/e4a6e084134cfc797caffd21a2ff1938216e402121093f2cfec1f33b96b7faf1.py",
+ "profile": {
+  "json": "/Users/lei1.liu/ll-workspace/open-ksernel-challenge/muse_prefill_layer/profiles/submission.cbb55730937345b6.json",
+  "text": "/Users/lei1.liu/ll-workspace/open-ksernel-challenge/muse_prefill_layer/profiles/submission.cbb55730937345b6.txt"
+ },
+ "result": {
+  "baseline_us": 387403.9,
+  "checks": {
+   "flagged": [],
+   "ok": true,
+   "rejected": []
+  },
+  "error": null,
+  "evaluator": {
+   "code_sha256": "b023c806840d9a0be71e887768b3bd414ad29978b94071d7d965af9f8cd976f0",
+   "files": {
+    "challenge/checks.py": "9a046c3c38db28b325dcd1557baecdf6bc9ef941d2175f9a900ba4c230bb8055",
+    "challenge/nvfp4.py": "cfdf37c7bc14b10f7353aba7d4632f4767401b92b4b073941a8030d9a961aaaf",
+    "configs/muse-spark-open.yaml": "98f07230e4e64fe91b7c76d9a3ce04948053c043d494d5f1fae56cfe2de033af",
+    "harness/eval.py": "0051a1bfac67a9f1fad06086b306653c6643b2bb253e15a794aa672312f070a9",
+    "harness/runner.py": "c905e5c80264c6d27620b6fc7d55b162dccdb8ed7282f8a513a4d2e6f2f226f2",
+    "harness/static_checks.py": "c5588b69e9e86229459a525c61b30096f6f13ff2add6cadf98f272c4ac8ca0c2",
+    "harness/worker.py": "950437610f57ddffbc1176b65d9c2ae909c47bf67b1e3fe0716a81946986f568",
+    "problems/muse_prefill_layer/baseline.py": "87d95a0c4b78f0fd6c772436b959330ca45652b10e82dfc8add9acf0549227d4",
+    "problems/muse_prefill_layer/reference.py": "23e177b87aee70c0d4990515989b95bff2972270cdac8ab967445b21fa2f5163",
+    "problems/muse_prefill_layer/task.yml": "901aec1ab2767d7d76d851e526aab6b285a59cf425b9bae9e1da7047d33f9feb"
+   },
+   "image": "localhost:30500/kc/judge@sha256:9a7f287b80d772c6f636bbcb57422c619fe326e2aabc53803b85007bca93f68e"
+  },
+  "flags": [],
+  "gpu": "H200",
+  "log_tail": "OKC| torch 2.14.1+cu130 triton 3.8.0 NVIDIA H200 sms 132\nOKC| T=16384 R=30022 max/expert 4562 marlin 12568.0 us\nOKC|  w13: (True, 128, 128, 8, 3, 1)=6579us/306TF/1e+00/r250 s0 | (False, 128, 128, 8, 3, 1)=7007us/288TF/1e+00/r230 s0 | (True, 64, 128, 8, 3, 1)=10441us/193TF/1e+00/r189 s0 | (True, 128, 64, 4, 3, 1)=8163us/247TF/1e+00/r255 s0 | (False, 64, 128, 4, 3, 1)=10642us/189TF/0e+00/r255 s0 | (True, 128, 128, 8, 4, 1)=6608us/305TF/1e+00/r250 s0 | (True, 64, 128, 8, 4, 2)=11168us/180TF/1e+00/r189 s0 | (False, 128, 64, 4, 4, 1)=8857us/227TF/1e+00/r255 s0\nOKC|  w2: (True, 256, 128, 8, 3, 1)=2331us/432TF/1e+00/r254 s0 | (True, 128, 128, 8, 3, 1)=3348us/301TF/1e+00/r188 s0 | (False, 128, 256, 8, 3, 1)=3306us/305TF/0e+00/r250 s0 | (False, 256, 128, 8, 3, 1) FAIL OutOfResources: out of resource: shared memory, Required: 245760, Hardware limit: 232448. Reducing block sizes or `num_stages` may help. | (True, 64, 128, 8, 3, 1)=5591us/180TF/1e+00/r130 s0 | (True, 128, 128, 8, 4, 2)=3425us/294TF/1e+00/r188 s0 | (False, 128, 128, 8, 3, 1)=3648us/276TF/1e+00/r178 s0 | (True, 64, 128, 4, 4, 2)=4245us/237TF/1e+00/r223 s0\nOKC| T=16384 triton 13989.9 us vs marlin 12568.0 | err triton 3.70e-03 marlin 4.78e-03 vs-marlin 5.93e-03 | use False (False, 64, 128, 4, 3, 1, 2) (False, 128, 256, 8, 3, 1, 2)\nOKC| T=3012 R=5390 max/expert 813 marlin 2367.7 us\nOKC|  w13: (True, 128, 128, 8, 3, 1)=1766us/205TF/1e+00/r250 s0 | (False, 128, 128, 8, 3, 1)=1863us/194TF/1e+00/r230 s0 | (True, 64, 128, 8, 3, 1)=2340us/155TF/1e+00/r189 s0 | (True, 128, 64, 4, 3, 1)=2087us/173TF/1e+00/r255 s0 | (False, 64, 128, 4, 3, 1)=2258us/160TF/0e+00/r255 s0 | (True, 128, 128, 8, 4, 1)=1773us/204TF/1e+00/r250 s0 | (True, 64, 128, 8, 4, 2)=2390us/151TF/1e+00/r189 s0 | (False, 128, 64, 4, 4, 1)=2239us/162TF/1e+00/r255 s0\nOKC|  w2: (True, 256, 128, 8, 3, 1)=827us/219TF/1e+00/r254 s0 | (True, 128, 128, 8, 3, 1)=894us/202TF/1e+00/r188 s0 | (False, 128, 256, 8, 3, 1)=853us/212TF/0e+00/r250 s0 | (False, 256, 128, 8, 3, 1) FAIL OutOfResources: out of resource: shared memory, Required: 245760, Hardware limit: 232448. Reducing block sizes or `num_stages` may help. | (True, 64, 128, 8, 3, 1)=1165us/155TF/1e+00/r130 s0 | (True, 128, 128, 8, 4, 2)=917us/197TF/1e+00/r188 s0 | (False, 128, 128, 8, 3, 1)=946us/191TF/1e+00/r178 s0 | (True, 64, 128, 4, 4, 2)=899us/201TF/1e+00/r223 s0\nOKC| T=3012 triton 3177.2 us vs marlin 2367.7 | err triton 3.82e-03 marlin 4.79e-03 vs-marlin 5.93e-03 | use False (False, 64, 128, 4, 3, 1, 2) (False, 128, 256, 8, 3, 1, 2)\nOKC| T=753 R=1379 max/expert 191 marlin 976.3 us\nOKC|  w13: (True, 128, 128, 8, 3, 1)=912us/101TF/1e+00/r250 s0 | (False, 128, 128, 8, 3, 1)=950us/97TF/1e+00/r230 s0 | (True, 64, 128, 8, 3, 1)=971us/95TF/1e+00/r189 s0 | (True, 128, 64, 4, 3, 1)=1122us/83TF/1e+00/r255 s0 | (False, 64, 128, 4, 3, 1)=908us/102TF/0e+00/r255 s0 | (True, 128, 128, 8, 4, 1)=912us/102TF/1e+00/r250 s0 | (True, 64, 128, 8, 4, 2)=971us/95TF/1e+00/r189 s0 | (False, 128, 64, 4, 4, 1)=1189us/78TF/1e+00/r255 s0\nOKC|  w2: (True, 256, 128, 8, 3, 1)=610us/76TF/1e+00/r254 s0 | (True, 128, 128, 8, 3, 1)=467us/99TF/1e+00/r188 s0 | (False, 128, 256, 8, 3, 1)=425us/109TF/0e+00/r250 s0 | (False, 256, 128, 8, 3, 1) FAIL OutOfResources: out of resource: shared memory, Required: 245760, Hardware limit: 232448. Reducing block sizes or `num_stages` may help. | (True, 64, 128, 8, 3, 1)=489us/95TF/1e+00/r130 s0 | (True, 128, 128, 8, 4, 2)=469us/99TF/1e+00/r188 s0 | (False, 128, 128, 8, 3, 1)=490us/95TF/1e+00/r178 s0 | (True, 64, 128, 4, 4, 2)=370us/125TF/1e+00/r223 s0\nOKC| T=753 triton 1404.9 us vs marlin 976.3 | err triton 3.74e-03 marlin 4.86e-03 vs-marlin 5.92e-03 | use False (False, 64, 128, 4, 3, 1, 2) (False, 128, 256, 8, 3, 1, 2)\nOKC| PLAN {} (15s)",
+  "machine": {
+   "gpu_after": {
+    "clocks.max.sm": 1980,
+    "clocks.mem": 3201,
+    "clocks.sm": 1980,
+    "driver_version": "580.159.03",
+    "name": "NVIDIA H200",
+    "power.draw": 124.53,
+    "power.limit": 700,
+    "temperature.gpu": 39
+   },
+   "gpu_before": {
+    "clocks.max.sm": 1980,
+    "clocks.mem": 3201,
+    "clocks.sm": 1980,
+    "driver_version": "580.159.03",
+    "name": "NVIDIA H200",
+    "power.draw": 136.92,
+    "power.limit": 700,
+    "temperature.gpu": 35
+   },
+   "node": "n-tyjmfajcegskfoydlmojkcfmco"
+  },
+  "passed": true,
+  "records": [
+   {
+    "baseline_copies": 2,
+    "baseline_prepare_pad": 4720128,
+    "copies": 1,
+    "error": null,
+    "event": "setup",
+    "first": "submission",
+    "prepare_pad": 29843968,
+    "prepare_s": 15.605882879,
+    "status": "pass"
+   },
+   {
+    "case": {
+     "batch": 1,
+     "ctx": 0,
+     "layer": "sliding",
+     "page": 1,
+     "q_len": 300,
+     "seed": 622419535953931822
+    },
+    "event": "test",
+    "index": 0,
+    "message": "update relative L2 error 3.308e-02 (worst row 6.122e-02) [bound 0.063]; attention input relative L2 error 2.143e-02 (worst row 4.083e-02) [bound 0.041]",
+    "status": "pass"
+   },
+   {
+    "case": {
+     "batch": 1,
+     "ctx": 3000,
+     "layer": "full",
+     "page": 1,
+     "q_len": 753,
+     "seed": 622487360481262381
+    },
+    "event": "test",
+    "index": 1,
+    "message": "update relative L2 error 6.971e-02 (worst row 1.348e-01) [bound 0.150]; attention input relative L2 error 4.502e-02 (worst row 8.891e-02) [bound 0.111]",
+    "status": "pass"
+   },
+   {
+    "case": {
+     "batch": 2,
+     "ctx": 2500,
+     "layer": "sliding",
+     "page": 1,
+     "q_len": 753,
+     "seed": 622555185008592941
+    },
+    "event": "test",
+    "index": 2,
+    "message": "update relative L2 error 6.787e-02 (worst row 1.382e-01) [bound 0.150]; attention input relative L2 error 4.352e-02 (worst row 9.406e-02) [bound 0.105]",
+    "status": "pass"
+   },
+   {
+    "case": {
+     "batch": 3,
+     "ctx": 5000,
+     "dist": "outliers",
+     "layer": "full",
+     "q_len": 200,
+     "seed": 622623009535923502
+    },
+    "event": "test",
+    "index": 3,
+    "message": "update relative L2 error 6.508e-02 (worst row 1.207e-01) [bound 0.150]; attention input relative L2 error 3.422e-02 (worst row 6.172e-02) [bound 0.086]",
+    "status": "pass"
+   },
+   {
+    "case": {
+     "batch": 1,
+     "ctx": 4096,
+     "layer": "sliding",
+     "page": 1,
+     "q_len": 4096,
+     "seed": 622690834063254064
+    },
+    "event": "test",
+    "index": 4,
+    "message": "update relative L2 error 4.915e-02 (worst row 1.296e-01) [bound 0.113]; attention input relative L2 error 3.168e-02 (worst row 9.423e-02) [bound 0.073]",
+    "status": "pass"
+   },
+   {
+    "baseline_ns": 1097551.9632920623,
+    "baseline_parent_ns": 1107103.9726957679,
+    "baseline_raw_ns": 1101359.9634170532,
+    "baseline_runs_ns": [
+     1056640,
+     1137248,
+     1111040,
+     1096288,
+     1074208,
+     1106432
+    ],
+    "baseline_stats": {
+     "best_ns": 1056640.0289535522,
+     "err_ns": 11625.966832657292,
+     "mean_ns": 1096976.0020573933,
+     "runs": 6,
+     "std_ns": 28477.686506531467,
+     "worst_ns": 1137248.0392456055
+    },
+    "best_ns": 1054272.0556259155,
+    "case": {
+     "batch": 1,
+     "ctx": 80000,
+     "dist": "soft",
+     "layer": "sliding",
+     "load": "turn 1",
+     "page": 1,
+     "q_len": 753,
+     "repeats": 6,
+     "seed": 629201988686992672,
+     "weight": 46
+    },
+    "err_ns": 11714.594196098979,
+    "event": "benchmark",
+    "event_median_ns": 1099359.9891662598,
+    "flags": [],
+    "index": 0,
+    "mean_ns": 1095408.022403717,
+    "median_ns": 1096038.3789933876,
+    "median_raw_ns": 1099359.9891662598,
+    "outside_bursts_ns": [
+     1101591.1,
+     1101249.2,
+     1100976.55
+    ],
+    "outside_ns": 1100976.55,
+    "paired_ratio": 1.0013809592142793,
+    "parent_ns": 1103632.0021376014,
+    "parent_runs_ns": [
+     1059872,
+     1140608,
+     1109504,
+     1097760,
+     1078848,
+     1111392
+    ],
+    "ratios": [
+     1.00225,
+     1.00051,
+     1.00514,
+     1.0027,
+     0.99994,
+     0.99812
+    ],
+    "replay_overhead": {
+     "gate_ns": 299104.00602966547,
+     "one_ns": 4960.000049322844,
+     "overhead_ns": 3808.00012499094,
+     "parent_one_ns": 304224.01428222656,
+     "parent_two_ns": 305151.9989967346,
+     "two_ns": 6111.999973654747
+    },
+    "runs": 6,
+    "runs_ns": [
+     1054272,
+     1136672,
+     1105376,
+     1093344,
+     1074272,
+     1108512
+    ],
+    "speed_of_light_ns": 256950.95121536904,
+    "speedup": 1.0013809592142793,
+    "speedup_of_medians": 1.001825540248933,
+    "status": "pass",
+    "std_ns": 28694.778324211795,
+    "worst_ns": 1136672.019958496
+   },
+   {
+    "baseline_ns": 1432320.037856698,
+    "baseline_parent_ns": 1440927.9990941286,
+    "baseline_raw_ns": 1436448.0376243591,
+    "baseline_runs_ns": [
+     1451392,
+     1421984,
+     1428928,
+     1443968,
+     1502528,
+     1417280
+    ],
+    "baseline_stats": {
+     "best_ns": 1417279.9587249756,
+     "err_ns": 12787.07030421948,
+     "mean_ns": 1444346.6663360596,
+     "runs": 6,
+     "std_ns": 31321.797550432984,
+     "worst_ns": 1502527.9521942139
+    },
+    "best_ns": 1415071.964263916,
+    "case": {
+     "batch": 1,
+     "ctx": 80000,
+     "dist": "soft",
+     "layer": "full",
+     "load": "turn 1",
+     "page": 1,
+     "q_len": 753,
+     "repeats": 6,
+     "seed": 629269813214323331,
+     "weight": 16
+    },
+    "err_ns": 12924.23180352915,
+    "event": "benchmark",
+    "event_median_ns": 1436383.9626312256,
+    "flags": [],
+    "index": 1,
+    "mean_ns": 1442789.3161773682,
+    "median_ns": 1430305.640176727,
+    "median_raw_ns": 1436383.9626312256,
+    "outside_bursts_ns": [
+     1420107.8,
+     1418112.2,
+     1417232.05
+    ],
+    "outside_ns": 1417232.05,
+    "paired_ratio": 1.0014083686894517,
+    "parent_ns": 1440287.9644185305,
+    "parent_runs_ns": [
+     1457456,
+     1418128,
+     1433456,
+     1447120,
+     1504048,
+     1417968
+    ],
+    "ratios": [
+     0.99861,
+     1.00422,
+     1.00022,
+     0.99987,
+     1.00205,
+     1.00156
+    ],
+    "replay_overhead": {
+     "gate_ns": 299375.99413096905,
+     "one_ns": 5055.9998489916325,
+     "overhead_ns": 4127.999767661095,
+     "parent_one_ns": 304448.0085372925,
+     "parent_two_ns": 305279.99997138977,
+     "two_ns": 5983.99993032217
+    },
+    "runs": 6,
+    "runs_ns": [
+     1453408,
+     1416032,
+     1428608,
+     1444160,
+     1499456,
+     1415072
+    ],
+    "speed_of_light_ns": 496692.6391911021,
+    "speedup": 1.0014083686894517,
+    "speedup_of_medians": 1.0000447371104013,
+    "status": "pass",
+    "std_ns": 31657.773236096786,
+    "worst_ns": 1499456.0480117798
+   },
+   {
+    "baseline_ns": 3305951.9533999264,
+    "baseline_parent_ns": 3316736.0408697277,
+    "baseline_raw_ns": 3309919.9533462524,
+    "baseline_runs_ns": [
+     3412416,
+     3327328,
+     3333824,
+     3194336,
+     3292512,
+     3258272
+    ],
+    "baseline_stats": {
+     "best_ns": 3194335.9375,
+     "err_ns": 30239.16886219525,
+     "mean_ns": 3303114.6128972373,
+     "runs": 6,
+     "std_ns": 74070.53395823573,
+     "worst_ns": 3412415.9812927246
+    },
+    "best_ns": 3185343.9807891846,
+    "case": {
+     "batch": 4,
+     "ctx": 80000,
+     "dist": "soft",
+     "layer": "sliding",
+     "load": "turn 4",
+     "page": 1,
+     "q_len": 753,
+     "repeats": 6,
+     "seed": 629337637741653991,
+     "weight": 46
+    },
+    "err_ns": 30292.977449093065,
+    "event": "benchmark",
+    "event_median_ns": 3303760.051727295,
+    "flags": [],
+    "index": 2,
+    "mean_ns": 3297813.375790914,
+    "median_ns": 3301649.5296362657,
+    "median_raw_ns": 3303760.051727295,
+    "outside_bursts_ns": [
+     3261924.1666666665,
+     3314503.25,
+     3502126
+    ],
+    "outside_ns": 3261924.1666666665,
+    "paired_ratio": 1.0013031134059025,
+    "parent_ns": 3306880.0552282482,
+    "parent_runs_ns": [
+     3409616,
+     3331088,
+     3329360,
+     3188720,
+     3284400,
+     3263920
+    ],
+    "ratios": [
+     1.00208,
+     1.00002,
+     1.00214,
+     1.00283,
+     1.00357,
+     0.99904
+    ],
+    "replay_overhead": {
+     "gate_ns": 300527.99149416387,
+     "one_ns": 5024.000070989132,
+     "overhead_ns": 3967.9999463260174,
+     "parent_one_ns": 305568.00961494446,
+     "parent_two_ns": 306623.99530410767,
+     "two_ns": 6080.0001956522465
+    },
+    "runs": 6,
+    "runs_ns": [
+     3405344,
+     3327264,
+     3326720,
+     3185344,
+     3280800,
+     3261408
+    ],
+    "speed_of_light_ns": 1036277.2319514662,
+    "speedup": 1.0013031134059025,
+    "speedup_of_medians": 1.001866754487039,
+    "status": "pass",
+    "std_ns": 74202.33753991558,
+    "worst_ns": 3405344.009399414
+   },
+   {
+    "baseline_ns": 4799888.052046299,
+    "baseline_parent_ns": 4808240.121928975,
+    "baseline_raw_ns": 4803760.051727295,
+    "baseline_runs_ns": [
+     4843200,
+     4831008,
+     4690496,
+     4776512,
+     4705504,
+     4869344
+    ],
+    "baseline_stats": {
+     "best_ns": 4690495.96786499,
+     "err_ns": 30514.7481957261,
+     "mean_ns": 4786010.7421875,
+     "runs": 6,
+     "std_ns": 74745.56270904257,
+     "worst_ns": 4869344.234466553
+    },
+    "best_ns": 4687168.121337891,
+    "case": {
+     "batch": 4,
+     "ctx": 80000,
+     "dist": "soft",
+     "layer": "full",
+     "load": "turn 4",
+     "page": 1,
+     "q_len": 753,
+     "repeats": 6,
+     "seed": 629405462268984652,
+     "weight": 16
+    },
+    "err_ns": 30775.207247847706,
+    "event": "benchmark",
+    "event_median_ns": 4806655.8837890625,
+    "flags": [],
+    "index": 3,
+    "mean_ns": 4783290.70409139,
+    "median_ns": 4798332.192408954,
+    "median_raw_ns": 4806655.8837890625,
+    "outside_bursts_ns": [
+     4901792.25,
+     4960241.875,
+     4972378
+    ],
+    "outside_ns": 4901792.25,
+    "paired_ratio": 1.000324250088355,
+    "parent_ns": 4810336.059657857,
+    "parent_runs_ns": [
+     4834976,
+     4843712,
+     4689856,
+     4785696,
+     4699584,
+     4863936
+    ],
+    "ratios": [
+     1.00259,
+     0.99806,
+     1.00071,
+     0.99872,
+     1.00184,
+     1.00151
+    ],
+    "replay_overhead": {
+     "gate_ns": 300447.9941446334,
+     "one_ns": 4927.999805659056,
+     "overhead_ns": 3871.999680995941,
+     "parent_one_ns": 305664.0028953552,
+     "parent_two_ns": 306239.9923801422,
+     "two_ns": 5983.99993032217
+    },
+    "runs": 6,
+    "runs_ns": [
+     4830688,
+     4840384,
+     4687168,
+     4782624,
+     4696864,
+     4862016
+    ],
+    "speed_of_light_ns": 1992419.5081577352,
+    "speedup": 1.000324250088355,
+    "speedup_of_medians": 0.999397051349458,
+    "status": "pass",
+    "std_ns": 75383.55448562947,
+    "worst_ns": 4862016.201019287
+   },
+   {
+    "baseline_ns": 18464383.89318064,
+    "baseline_parent_ns": 18476511.790417135,
+    "baseline_raw_ns": 18468319.8928833,
+    "baseline_runs_ns": [
+     18383295,
+     18570848,
+     18471807,
+     18144480,
+     18464832,
+     18745440
+    ],
+    "baseline_stats": {
+     "best_ns": 18144479.751586914,
+     "err_ns": 81504.82953455807,
+     "mean_ns": 18463450.43182373,
+     "runs": 6,
+     "std_ns": 199645.2439321914,
+     "worst_ns": 18745439.529418945
+    },
+    "best_ns": 18069280.62438965,
+    "case": {
+     "batch": 1,
+     "ctx": 0,
+     "dist": "soft",
+     "layer": "full",
+     "load": "first turn",
+     "page": 1,
+     "q_len": 16384,
+     "repeats": 6,
+     "seed": 629541111323645977,
+     "weight": 16
+    },
+    "err_ns": 45213.081888304805,
+    "event": "benchmark",
+    "event_median_ns": 18236240.38696289,
+    "flags": [],
+    "index": 4,
+    "mean_ns": 18234090.80505371,
+    "median_ns": 18300058.74543565,
+    "median_raw_ns": 18236240.38696289,
+    "outside_bursts_ns": [
+     18350910,
+     19104812,
+     19827215.5
+    ],
+    "outside_ns": 18350910,
+    "paired_ratio": 1.008979487444868,
+    "parent_ns": 18238928.630016744,
+    "parent_runs_ns": [
+     18397952,
+     18230656,
+     18299231,
+     18172992,
+     18247201,
+     18070304
+    ],
+    "ratios": [
+     0.99929,
+     1.01876,
+     1.00964,
+     0.99854,
+     1.01213,
+     1.03743
+    ],
+    "replay_overhead": {
+     "gate_ns": 302272.0078006387,
+     "one_ns": 5055.9998489916325,
+     "overhead_ns": 3935.9997026622295,
+     "parent_one_ns": 307520.0021266937,
+     "parent_two_ns": 308288.00797462463,
+     "two_ns": 6175.999995321035
+    },
+    "runs": 6,
+    "runs_ns": [
+     18396288,
+     18228960,
+     18295456,
+     18171040,
+     18243521,
+     18069281
+    ],
+    "speed_of_light_ns": 5518431.777650151,
+    "speedup": 1.008979487444868,
+    "speedup_of_medians": 1.0127290276089607,
+    "status": "pass",
+    "std_ns": 110748.98032501849,
+    "worst_ns": 18396287.91809082
+   },
+   {
+    "baseline_ns": 17053440.21972269,
+    "baseline_parent_ns": 17059424.504172057,
+    "baseline_raw_ns": 17057184.21936035,
+    "baseline_runs_ns": [
+     17110016,
+     16964161,
+     17238144,
+     17004353,
+     17158848,
+     16926399
+    ],
+    "baseline_stats": {
+     "best_ns": 16926399.23095703,
+     "err_ns": 49613.767888963914,
+     "mean_ns": 17066986.719767254,
+     "runs": 6,
+     "std_ns": 121528.41554484252,
+     "worst_ns": 17238143.920898438
+    },
+    "best_ns": 16926656.72302246,
+    "case": {
+     "batch": 1,
+     "ctx": 32768,
+     "dist": "soft",
+     "layer": "sliding",
+     "load": "first turn",
+     "page": 1,
+     "q_len": 16384,
+     "repeats": 6,
+     "seed": 629608935850976641,
+     "weight": 138
+    },
+    "err_ns": 87868.89603247071,
+    "event": "benchmark",
+    "event_median_ns": 17044159.88922119,
+    "flags": [],
+    "index": 5,
+    "mean_ns": 17099888.16579183,
+    "median_ns": 17051831.110109072,
+    "median_raw_ns": 17044159.88922119,
+    "outside_bursts_ns": [
+     17324737,
+     18649511,
+     18740849
+    ],
+    "outside_ns": 17324737,
+    "paired_ratio": 1.0000943657958623,
+    "parent_ns": 17046144.5893161,
+    "parent_runs_ns": [
+     17119728,
+     16953968,
+     17085552,
+     17006737,
+     17518032,
+     16925903
+    ],
+    "ratios": [
+     0.99958,
+     1.0006,
+     1.00913,
+     0.99989,
+     0.97976,
+     0.99998
+    ],
+    "replay_overhead": {
+     "gate_ns": 303439.99015167356,
+     "one_ns": 4927.999805659056,
+     "overhead_ns": 3743.9996376633644,
+     "parent_one_ns": 308416.0089492798,
+     "parent_two_ns": 309536.01002693176,
+     "two_ns": 6111.999973654747
+    },
+    "runs": 6,
+    "runs_ns": [
+     17117121,
+     16953920,
+     17082144,
+     17006176,
+     17513311,
+     16926657
+    ],
+    "speed_of_light_ns": 5663353.674806875,
+    "speedup": 1.0000943657958623,
+    "speedup_of_medians": 1.0007643199686882,
+    "status": "pass",
+    "std_ns": 215233.9595412185,
+    "worst_ns": 17513311.3861084
+   },
+   {
+    "baseline_ns": 20764400.192536414,
+    "baseline_parent_ns": 20771823.815070093,
+    "baseline_raw_ns": 20768400.192260742,
+    "baseline_runs_ns": [
+     20431744,
+     20199104,
+     21192896,
+     21380159,
+     20231615,
+     21105057
+    ],
+    "baseline_stats": {
+     "best_ns": 20199104.30908203,
+     "err_ns": 215448.72941430242,
+     "mean_ns": 20756762.504577637,
+     "runs": 6,
+     "std_ns": 527739.4527960022,
+     "worst_ns": 21380159.378051758
+    },
+    "best_ns": 20200479.50744629,
+    "case": {
+     "batch": 1,
+     "ctx": 32768,
+     "dist": "soft",
+     "layer": "full",
+     "load": "first turn",
+     "page": 1,
+     "q_len": 16384,
+     "repeats": 6,
+     "seed": 629676760378307306,
+     "weight": 16
+    },
+    "err_ns": 191033.83988652844,
+    "event": "benchmark",
+    "event_median_ns": 21043312.072753906,
+    "flags": [],
+    "index": 6,
+    "mean_ns": 20885295.867919922,
+    "median_ns": 20775296.02176745,
+    "median_raw_ns": 21043312.072753906,
+    "outside_bursts_ns": [
+     21233646,
+     21361000,
+     22820125
+    ],
+    "outside_ns": 21233646,
+    "paired_ratio": 0.9994755391586422,
+    "parent_ns": 21048928.192816675,
+    "parent_runs_ns": [
+     20432849,
+     20202161,
+     21207824,
+     21393359,
+     20981584,
+     21116273
+    ],
+    "ratios": [
+     1.00012,
+     0.99993,
+     0.99948,
+     0.99947,
+     0.96469,
+     0.99954
+    ],
+    "replay_overhead": {
+     "gate_ns": 301776.00029855967,
+     "one_ns": 4991.999827325344,
+     "overhead_ns": 3999.999724328518,
+     "parent_one_ns": 306623.99530410767,
+     "parent_two_ns": 307904.0050506592,
+     "two_ns": 5983.99993032217
+    },
+    "runs": 6,
+    "runs_ns": [
+     20429279,
+     20200480,
+     21203840,
+     21391552,
+     20971935,
+     21114689
+    ],
+    "speed_of_light_ns": 7710004.388626896,
+    "speedup": 0.9994755391586422,
+    "speedup_of_medians": 0.9869334187572808,
+    "status": "pass",
+    "std_ns": 467935.43132653536,
+    "worst_ns": 21391551.971435547
+   },
+   {
+    "baseline_ns": 24557776.68999508,
+    "baseline_parent_ns": 24570863.857632503,
+    "baseline_raw_ns": 24561744.689941406,
+    "baseline_runs_ns": [
+     24283552,
+     24396929,
+     25211489,
+     23965919,
+     24726561,
+     25193377
+    ],
+    "baseline_stats": {
+     "best_ns": 23965919.494628906,
+     "err_ns": 206574.97673634806,
+     "mean_ns": 24629637.718200684,
+     "runs": 6,
+     "std_ns": 506003.28663135815,
+     "worst_ns": 25211488.723754883
+    },
+    "best_ns": 23927455.90209961,
+    "case": {
+     "batch": 1,
+     "ctx": 65536,
+     "dist": "soft",
+     "layer": "full",
+     "load": "first turn",
+     "page": 1,
+     "q_len": 16384,
+     "repeats": 6,
+     "seed": 629812409432968639,
+     "weight": 16
+    },
+    "err_ns": 271840.8644516073,
+    "event": "benchmark",
+    "event_median_ns": 24421839.714050293,
+    "flags": [],
+    "index": 7,
+    "mean_ns": 24589328.13008626,
+    "median_ns": 24640185.378908046,
+    "median_raw_ns": 24421839.714050293,
+    "outside_bursts_ns": [
+     25273817,
+     26033407,
+     27380308
+    ],
+    "outside_ns": 25273817,
+    "paired_ratio": 0.9966555166835916,
+    "parent_ns": 24424639.83572088,
+    "parent_runs_ns": [
+     24423231,
+     24426048,
+     25627936,
+     23929279,
+     24005119,
+     25148928
+    ],
+    "ratios": [
+     0.99442,
+     0.99889,
+     0.98403,
+     1.00161,
+     1.03035,
+     1.00189
+    ],
+    "replay_overhead": {
+     "gate_ns": 301504.00125421584,
+     "one_ns": 4960.000049322844,
+     "overhead_ns": 3967.9999463260174,
+     "parent_one_ns": 306560.0097179413,
+     "parent_two_ns": 307487.99443244934,
+     "two_ns": 5952.00015231967
+    },
+    "runs": 6,
+    "runs_ns": [
+     24419680,
+     24424000,
+     25620705,
+     23927456,
+     23998304,
+     25145824
+    ],
+    "speed_of_light_ns": 9847682.949824065,
+    "speedup": 0.9966555166835918,
+    "speedup_of_medians": 1.005729613847152,
+    "status": "pass",
+    "std_ns": 665871.4091435242,
+    "worst_ns": 25620704.650878906
+   },
+   {
+    "case": {
+     "batch": 1,
+     "ctx": 80000,
+     "dist": "soft",
+     "layer": "sliding",
+     "load": "turn 1",
+     "page": 1,
+     "q_len": 753,
+     "repeats": 6,
+     "seed": 629201988686992672,
+     "weight": 46
+    },
+    "event": "profile",
+    "index": 0,
+    "report": "kernel                                                           GPU time  share  calls\nvoid sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...     733.9 \u00b5s  66.8%      2\nnvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN                   154.1 \u00b5s  14.0%      3\nnvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN                          39.3 \u00b5s   3.6%      1\nvoid cutlass::device_kernel<flash::enable_sm90_or_later<f...      26.1 \u00b5s   2.4%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...      22.5 \u00b5s   2.0%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...      20.8 \u00b5s   1.9%      1\nnvjet_sm90_tss_64x96_64x10_2x1_v_bz_splitK_NNT                    20.0 \u00b5s   1.8%      2\nvoid sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...      15.1 \u00b5s   1.4%      1\n_post_expert_norm_weighted_sum_kernel                              9.2 \u00b5s   0.8%      1\nvoid cutlass::device_kernel<flash::FlashAttnFwdCombine<cu...       7.3 \u00b5s   0.7%      1\nvoid at::native::(anonymous namespace)::vectorized_layer_...       6.7 \u00b5s   0.6%      1\nvoid count_and_sort_expert_tokens_kernel<int>(int const*,...       5.1 \u00b5s   0.5%      1\n... 14 more\ntotal                                                           1098.0 \u00b5s"
+   },
+   {
+    "case": {
+     "batch": 1,
+     "ctx": 80000,
+     "dist": "soft",
+     "layer": "full",
+     "load": "turn 1",
+     "page": 1,
+     "q_len": 753,
+     "repeats": 6,
+     "seed": 629269813214323331,
+     "weight": 16
+    },
+    "event": "profile",
+    "index": 1,
+    "report": "kernel                                                           GPU time  share  calls\nvoid sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...     726.0 \u00b5s  47.0%      2\nvoid cutlass::device_kernel<flash::enable_sm90_or_later<f...     418.3 \u00b5s  27.1%      1\nnvjet_sm90_tst_128x192_64x5_2x1_v_bz_coopB_TNN                   158.9 \u00b5s  10.3%      3\nvoid cublasLt::splitKreduce_kernel<32, 16, int, float, fl...      44.4 \u00b5s   2.9%      2\nnvjet_sm90_tss_64x96_64x10_2x1_v_bz_splitK_NNT                    39.8 \u00b5s   2.6%      2\nnvjet_sm90_tst_112x128_64x7_1x2_h_bz_TNN                          39.0 \u00b5s   2.5%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...      21.4 \u00b5s   1.4%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...      21.4 \u00b5s   1.4%      1\nvoid sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...      14.3 \u00b5s   0.9%      1\n_post_expert_norm_weighted_sum_kernel                              8.6 \u00b5s   0.6%      1\nvoid cutlass::device_kernel<flash::FlashAttnFwdCombine<cu...       7.3 \u00b5s   0.5%      1\nvoid at::native::(anonymous namespace)::vectorized_layer_...       6.8 \u00b5s   0.4%      1\n... 14 more\ntotal                                                           1546.0 \u00b5s\nGPU busy (kernels overlap: PDL or streams)                      1471.3 \u00b5s\nan overlapping kernel's time includes any wait for the one before it, so the rows add up to more"
+   },
+   {
+    "case": {
+     "batch": 4,
+     "ctx": 80000,
+     "dist": "soft",
+     "layer": "sliding",
+     "load": "turn 4",
+     "page": 1,
+     "q_len": 753,
+     "repeats": 6,
+     "seed": 629337637741653991,
+     "weight": 46
+    },
+    "event": "profile",
+    "index": 2,
+    "report": "kernel                                                           GPU time  share  calls\nvoid sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...    2207.6 \u00b5s  64.1%      2\nnvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT                   322.8 \u00b5s   9.4%      2\nnvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN                   252.1 \u00b5s   7.3%      1\nnvjet_sm90_tst_192x144_64x5_1x2_h_bz_coopB_TNT                   149.6 \u00b5s   4.3%      1\nnvjet_sm90_tss_64x104_64x10_4x2_h_bz_NNT                         125.9 \u00b5s   3.7%      2\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...      77.7 \u00b5s   2.3%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...      77.1 \u00b5s   2.2%      1\nvoid cutlass::device_kernel<flash::enable_sm90_or_later<f...      61.4 \u00b5s   1.8%      1\nvoid sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...      53.0 \u00b5s   1.5%      1\n_post_expert_norm_weighted_sum_kernel                             24.6 \u00b5s   0.7%      1\nvoid at::native::(anonymous namespace)::vectorized_layer_...      17.9 \u00b5s   0.5%      1\nvoid count_and_sort_expert_tokens_kernel<int>(int const*,...      17.4 \u00b5s   0.5%      1\n... 14 more\ntotal                                                           3443.9 \u00b5s\nGPU busy (kernels overlap: PDL or streams)                      3359.9 \u00b5s\nan overlapping kernel's time includes any wait for the one before it, so the rows add up to more"
+   },
+   {
+    "case": {
+     "batch": 4,
+     "ctx": 80000,
+     "dist": "soft",
+     "layer": "full",
+     "load": "turn 4",
+     "page": 1,
+     "q_len": 753,
+     "repeats": 6,
+     "seed": 629405462268984652,
+     "weight": 16
+    },
+    "event": "profile",
+    "index": 3,
+    "report": "kernel                                                           GPU time  share  calls\nvoid sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...    2327.4 \u00b5s  45.1%      2\nvoid cutlass::device_kernel<flash::enable_sm90_or_later<f...    1627.3 \u00b5s  31.6%      1\nnvjet_sm90_tst_256x152_64x4_1x2_h_bz_coopA_TNT                   319.9 \u00b5s   6.2%      2\nnvjet_sm90_tst_128x256_64x4_2x1_v_bz_coopA_TNN                   273.6 \u00b5s   5.3%      1\nnvjet_sm90_tst_192x144_64x5_1x2_h_bz_coopB_TNT                   148.1 \u00b5s   2.9%      1\nnvjet_sm90_tss_64x104_64x10_4x2_h_bz_NNT                         134.8 \u00b5s   2.6%      2\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...      78.3 \u00b5s   1.5%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...      76.2 \u00b5s   1.5%      1\nvoid sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...      54.3 \u00b5s   1.1%      1\n_post_expert_norm_weighted_sum_kernel                             24.8 \u00b5s   0.5%      1\nvoid at::native::(anonymous namespace)::vectorized_layer_...      18.1 \u00b5s   0.4%      1\nvoid count_and_sort_expert_tokens_kernel<int>(int const*,...      17.2 \u00b5s   0.3%      1\n... 14 more\ntotal                                                           5156.5 \u00b5s\nGPU busy (kernels overlap: PDL or streams)                      5043.8 \u00b5s\nan overlapping kernel's time includes any wait for the one before it, so the rows add up to more"
+   },
+   {
+    "case": {
+     "batch": 1,
+     "ctx": 0,
+     "dist": "soft",
+     "layer": "full",
+     "load": "first turn",
+     "page": 1,
+     "q_len": 16384,
+     "repeats": 6,
+     "seed": 629541111323645977,
+     "weight": 16
+    },
+    "event": "profile",
+    "index": 4,
+    "report": "kernel                                                           GPU time  share  calls\nvoid sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...   11786.3 \u00b5s  63.8%      2\nnvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                  2495.3 \u00b5s  13.5%      3\nnvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT                  1470.9 \u00b5s   8.0%      1\nvoid cutlass::device_kernel<flash::enable_sm90_or_later<f...     901.5 \u00b5s   4.9%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...     398.1 \u00b5s   2.2%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...     397.0 \u00b5s   2.1%      1\nvoid sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...     294.2 \u00b5s   1.6%      1\nnvjet_sm90_tss_128x256_64x4_2x1_v_bz_coopA_NNN                   282.1 \u00b5s   1.5%      2\n_post_expert_norm_weighted_sum_kernel                            125.3 \u00b5s   0.7%      1\nvoid count_and_sort_expert_tokens_kernel<int>(int const*,...      84.2 \u00b5s   0.5%      1\nvoid at::native::(anonymous namespace)::vectorized_layer_...      80.3 \u00b5s   0.4%      1\n_qk_rms_norm_fwd_kernel                                           31.1 \u00b5s   0.2%      1\n... 13 more\ntotal                                                          18472.5 \u00b5s\nGPU busy (kernels overlap: PDL or streams)                     18265.7 \u00b5s\nan overlapping kernel's time includes any wait for the one before it, so the rows add up to more"
+   },
+   {
+    "case": {
+     "batch": 1,
+     "ctx": 32768,
+     "dist": "soft",
+     "layer": "sliding",
+     "load": "first turn",
+     "page": 1,
+     "q_len": 16384,
+     "repeats": 6,
+     "seed": 629608935850976641,
+     "weight": 138
+    },
+    "event": "profile",
+    "index": 5,
+    "report": "kernel                                                           GPU time  share  calls\nvoid sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...   10972.0 \u00b5s  64.7%      2\nnvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                  2488.0 \u00b5s  14.7%      3\nnvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT                  1372.6 \u00b5s   8.1%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...     397.2 \u00b5s   2.3%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...     395.6 \u00b5s   2.3%      1\nvoid cutlass::device_kernel<flash::enable_sm90_or_later<f...     306.4 \u00b5s   1.8%      1\nvoid sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...     286.3 \u00b5s   1.7%      1\nnvjet_sm90_tss_128x256_64x4_2x1_v_bz_coopA_NNN                   277.2 \u00b5s   1.6%      2\n_post_expert_norm_weighted_sum_kernel                            121.2 \u00b5s   0.7%      1\nvoid count_and_sort_expert_tokens_kernel<int>(int const*,...      86.6 \u00b5s   0.5%      1\nvoid at::native::(anonymous namespace)::vectorized_layer_...      79.2 \u00b5s   0.5%      1\n_qk_rms_norm_fwd_kernel                                           43.3 \u00b5s   0.3%      1\n... 13 more\ntotal                                                          16951.1 \u00b5s"
+   },
+   {
+    "case": {
+     "batch": 1,
+     "ctx": 32768,
+     "dist": "soft",
+     "layer": "full",
+     "load": "first turn",
+     "page": 1,
+     "q_len": 16384,
+     "repeats": 6,
+     "seed": 629676760378307306,
+     "weight": 16
+    },
+    "event": "profile",
+    "index": 6,
+    "report": "kernel                                                           GPU time  share  calls\nvoid sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...   12210.0 \u00b5s  53.7%      2\nvoid cutlass::device_kernel<flash::enable_sm90_or_later<f...    4695.9 \u00b5s  20.7%      1\nnvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                  2513.2 \u00b5s  11.1%      3\nnvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT                  1476.7 \u00b5s   6.5%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...     404.8 \u00b5s   1.8%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...     396.4 \u00b5s   1.7%      1\nvoid sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...     297.4 \u00b5s   1.3%      1\nnvjet_sm90_tss_128x256_64x4_2x1_v_bz_coopA_NNN                   285.0 \u00b5s   1.3%      2\n_post_expert_norm_weighted_sum_kernel                            127.8 \u00b5s   0.6%      1\nvoid count_and_sort_expert_tokens_kernel<int>(int const*,...      85.2 \u00b5s   0.4%      1\nvoid at::native::(anonymous namespace)::vectorized_layer_...      80.5 \u00b5s   0.4%      1\n_qk_rms_norm_fwd_kernel                                           30.8 \u00b5s   0.1%      1\n... 13 more\ntotal                                                          22732.0 \u00b5s"
+   },
+   {
+    "case": {
+     "batch": 1,
+     "ctx": 65536,
+     "dist": "soft",
+     "layer": "full",
+     "load": "first turn",
+     "page": 1,
+     "q_len": 16384,
+     "repeats": 6,
+     "seed": 629812409432968639,
+     "weight": 16
+    },
+    "event": "profile",
+    "index": 7,
+    "report": "kernel                                                           GPU time  share  calls\nvoid sglang::device::marlin_moe::Marlin<__nv_bfloat16, 56...   10686.5 \u00b5s  43.6%      2\nvoid cutlass::device_kernel<flash::enable_sm90_or_later<f...    8166.4 \u00b5s  33.3%      1\nnvjet_sm90_tst_192x192_64x4_2x1_v_bz_coopB_TNN                  2489.1 \u00b5s  10.2%      3\nnvjet_sm90_tst_320x128_64x3_1x2_h_bz_coopB_TNT                  1373.6 \u00b5s   5.6%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...     397.3 \u00b5s   1.6%      1\nvoid sglang::muse_spark_norm_residual_kernel<8192l, 512, ...     397.2 \u00b5s   1.6%      1\nvoid sglang::act_and_mul_kernel<__nv_bfloat16, (sglang::A...     283.1 \u00b5s   1.2%      1\nnvjet_sm90_tss_128x256_64x4_2x1_v_bz_coopA_NNN                   278.2 \u00b5s   1.1%      2\n_post_expert_norm_weighted_sum_kernel                            116.6 \u00b5s   0.5%      1\nvoid count_and_sort_expert_tokens_kernel<int>(int const*,...      88.4 \u00b5s   0.4%      1\nvoid at::native::(anonymous namespace)::vectorized_layer_...      80.3 \u00b5s   0.3%      1\n_qk_rms_norm_fwd_kernel                                           31.3 \u00b5s   0.1%      1\n... 13 more\ntotal                                                          24512.9 \u00b5s"
+   }
+  ],
+  "returncode": 0,
+  "score_us": 387046.98025157856,
+  "speedup": 1.0009221613050423,
+  "speedup_ci": [
+   0.9859083288854666,
+   1.0159359937246177
+  ],
+  "status": "ok"
+ },
+ "started_at": 1792818371.9496129,
+ "status": "done",
+ "team": "LeiLiu8102"
+}

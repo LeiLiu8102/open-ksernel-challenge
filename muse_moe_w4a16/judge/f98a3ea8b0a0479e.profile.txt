@@ -1,0 +1,65 @@
+okc run f98a3ea8b0a0479e on muse_moe_w4a16
+submission  /Users/lei1.liu/ll-workspace/open-ksernel-challenge/muse_moe_w4a16/submission.py
+status      ok
+passed      true
+speedup     1.2019342107493967
+speedup_ci  [1.1839051975881556 1.2199632239106375]
+score_us    11189.048352001699
+tests       5/5 passed
+
+scored shapes (µs; speed of light is the reference's bound)
+case                                                         sglang      yours  speedup        sol  
+bs=1 load=decode 1 sharding=ep8                               77.15      56.68   1.361x      11.42  
+bs=16 load=decode 16 sharding=ep8                            188.69     156.14   1.208x      52.52  
+bs=32 load=decode 32 sharding=ep8                            204.99     204.49   1.002x      70.76  
+bs=8 load=verify 1 sharding=ep8                              150.56     116.82   1.289x      37.32  
+bs=128 load=verify 16 sharding=ep8                           466.08     392.03   1.189x     101.34  
+bs=256 load=verify 32 sharding=ep8                           616.72     516.82   1.193x     108.94  
+
+profile 0: bs=1 load=decode 1 sharding=ep8
+kernel                                                           GPU time  share  calls
+gemm2_nt1                                                         18.1 µs  47.1%      1
+gemm1_nt1                                                         17.3 µs  45.2%      1
+finalize_kernel                                                    2.0 µs   5.1%      1
+route_kernel                                                       1.0 µs   2.7%      1
+total                                                             38.4 µs
+
+profile 1: bs=16 load=decode 16 sharding=ep8
+kernel                                                           GPU time  share  calls
+gemm1_nt1                                                         85.0 µs  58.2%      1
+gemm2_nt1                                                         57.0 µs  39.0%      1
+finalize_kernel                                                    2.9 µs   2.0%      1
+route_kernel                                                       1.2 µs   0.8%      1
+total                                                            146.0 µs
+
+profile 2: bs=32 load=decode 32 sharding=ep8
+kernel                                                           GPU time  share  calls
+gemm1_nt1                                                        128.6 µs  57.4%      1
+gemm2_nt1                                                         90.8 µs  40.5%      1
+finalize_kernel                                                    3.5 µs   1.6%      1
+route_kernel                                                       1.1 µs   0.5%      1
+total                                                            224.0 µs
+
+profile 3: bs=8 load=verify 1 sharding=ep8
+kernel                                                           GPU time  share  calls
+gemm1_nt1                                                         65.2 µs  60.9%      1
+gemm2_nt1                                                         37.8 µs  35.3%      1
+finalize_kernel                                                    3.1 µs   2.9%      1
+route_kernel                                                       1.0 µs   1.0%      1
+total                                                            107.1 µs
+
+profile 4: bs=128 load=verify 16 sharding=ep8
+kernel                                                           GPU time  share  calls
+gemm1_nt2                                                        246.3 µs  63.3%      1
+gemm2_nt2                                                        137.8 µs  35.4%      1
+finalize_kernel                                                    3.6 µs   0.9%      1
+route_kernel                                                       1.2 µs   0.3%      1
+total                                                            388.9 µs
+
+profile 5: bs=256 load=verify 32 sharding=ep8
+kernel                                                           GPU time  share  calls
+gemm1_nt2                                                        321.5 µs  63.4%      1
+gemm2_nt2                                                        179.9 µs  35.5%      1
+finalize_kernel                                                    4.6 µs   0.9%      1
+route_kernel                                                       1.4 µs   0.3%      1
+total                                                            507.4 µs
