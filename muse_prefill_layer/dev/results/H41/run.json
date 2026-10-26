@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_prefill_layer/H41",
+  "id": "q-5ad3881ecfc0426c983f542dd2a4216c",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_prefill_layer/dev/h41_boundary_full_layer.py"
+    ],
+    "experiment": "H41",
+    "independent": true,
+    "owner": "prefill owner",
+    "priority": 15,
+    "problem": "muse_prefill_layer",
+    "question": "Do the three independently positive fixed boundary keys preserve a credible complete changed-path gain under fresh inputs and both routers?",
+    "script_sha256": "271bcfc87f50d28e0f80197fc095244017c0d9bad1ee788c4dbc16310ed1002e",
+    "source_sha256": "1c53d8606dfcacc2fa8853331dc4d7c7e984d44542984cbfd2d24f050b1c095c",
+    "workspace": "prefill-h32plus-20261025b-h41"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "458e4ef18647ee8e15e3552c463332f4d0e08852",
+  "state": "completed"
+}

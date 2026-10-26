@@ -1,0 +1,33 @@
+OKC_EVENT {"at": "2026-10-26T06:07:59.786382+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1120663884279208, "pid": 28079, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T06:08:09.174609+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3856886310135, "pid": 17161, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T06:08:09.174853+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3856886548293, "pid": 17161, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T06:08:10.263500+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3857975206269, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T06:08:17.000773+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3864712478356, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T06:08:17.581520+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3865293228223, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:08:18.597741+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3866309444280, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.09 us (one 4.86, two 6.64)
+OKC_EVENT {"at": "2026-10-26T06:08:19.338775+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3867050486965, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:08:19.545503+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3867257206551, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.87 us (one 5.28, two 6.69)
+OKC_EVENT {"at": "2026-10-26T06:08:20.414372+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3868126089343, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:08:20.710501+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3868422212201, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.94 us (one 5.28, two 6.62)
+OKC_EVENT {"at": "2026-10-26T06:08:21.852202+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3869563915208, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:08:22.421582+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3870133287603, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.55 us (one 5.15, two 6.75)
+OKC_EVENT {"at": "2026-10-26T06:08:24.327718+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3872039433555, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T06:08:24.563245+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3872274953355, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:08:24.701219+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3872412922311, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.39 us (one 4.99, two 6.59)
+OKC_EVENT {"at": "2026-10-26T06:08:25.481086+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3873192797922, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:08:25.702181+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3873413885722, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.84 us (one 5.22, two 6.59)
+OKC_EVENT {"at": "2026-10-26T06:08:26.586340+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3874298057561, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:08:26.839297+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3874551014705, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.39 us (one 5.14, two 6.88)
+OKC_EVENT {"at": "2026-10-26T06:08:28.067460+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3875779171682, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:08:28.644379+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3876356084422, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.70 us (one 5.15, two 6.61)
+OKC_EVENT {"at": "2026-10-26T06:08:30.622751+00:00", "details": {"outcome": "promising"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3878334458653, "pid": 17168, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-26T06:08:32.084567+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3879796274255, "pid": 17161, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T06:08:32.066899+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1120696165665583, "pid": 28425, "run_id": "q-5ad3881ecfc0426c983f542dd2a4216c", "source": "transport", "stage": "copying_back"}
