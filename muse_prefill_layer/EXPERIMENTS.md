@@ -393,3 +393,15 @@ Tried and rejected:
 - Exact command: `OKC_H100=lei1liu@89.169.110.239 OKC_H100_IDENTITY=/Users/cokeice/.ssh/nebius_personal OKC_WS=prefill-h32plus-20261025b-h33 tools/h100/run.sh --lock python muse_prefill_layer/dev/h33_full_layer.py`.
 - Result: exit `1`; facts `{}`; decision **retry**. Evidence: `dev/results/H33/`.
 - Analysis: Infrastructure/harness-invalid before any candidate prepare, correctness or timing: importing the local reference failed with ModuleNotFoundError: checks because the fresh full-layer harness added its dev directory but omitted the problem directory from sys.path. The candidate source was not executed and there are no performance measurements. Preserve H33 preregistration and its self-contained candidate hash e0f60f5d632ead7ffe69ea9c280cb0d26fdb647874c20ce5a924aa21b372c1cd unchanged. Fresh H34 will add the local problem import path before loading reference/submission modules and move dependency loading inside Probe so error artifacts survive. All inputs, routing sets, candidate, paired/uncertainty gates and intended decision remain unchanged. This is a bounded mechanical harness repair, not evidence for or against the scheduling mechanism; no judge job was used.
+
+
+## H34 — Import-path repair of H33 full-layer preservation gate
+
+- Date: 2026-10-25 PT
+- Hypothesis: H33 failed before any GPU candidate work because its fresh harness omitted the problem directory from Python module search. Adding that path before loading reference/submission and moving dependency loads inside `Probe` permits the otherwise exact independent full-layer gate.
+- Frozen source: `dev/h34_full_layer.py`, SHA-256 `99e4dad6bc6a279c6dd945ffc399dc790e94ab3930ae3b84bc87d6877c7693f6`. Runtime candidate remains byte-identical `dev/versions/h33_dual_stream.py`, SHA-256 `e0f60f5d632ead7ffe69ea9c280cb0d26fdb647874c20ce5a924aa21b372c1cd`. Only harness import/error-capture plumbing differs; H33's exact inputs/configs, same-state controls, dual/full shape weights46/16, two routers, 32 paired samples each, 4,000 bootstrap intervals, positive weighted lower bound and shape lower>=0.995 risk gate all carry forward unchanged. H33 contains the complete production work/attribution/validity specification.
+- Validity/decision: both sides pass unchanged formal layer checker for all four independent cases. This is small-win retention; no standalone 2% requirement and no official claim. Preserve positive independent full-layer evidence for composition; uncertainty remains provisional. Do not change the candidate or tuning gates in response to this harness failure.
+- CPU checks: Python compilation, local problem path precedes module loads, dependency loads occur inside `Probe`, unchanged candidate SHA-256, `git diff --check`.
+- Exact command: `OKC_H100=lei1liu@89.169.110.239 OKC_H100_IDENTITY=/Users/cokeice/.ssh/nebius_personal OKC_WS=prefill-h32plus-20261025b-h34 tools/h100/run.sh --lock python muse_prefill_layer/dev/h34_full_layer.py`.
+- Result: pending.
+- Analysis: pending.
