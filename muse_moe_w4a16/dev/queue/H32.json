@@ -1,0 +1,10 @@
+{
+  "problem": "muse_moe_w4a16",
+  "experiment": "H32",
+  "owner": "moe owner",
+  "workspace": "moe-h32-conditional-plain-route",
+  "question": "Does removing unnecessary route-position stores from H31's non-fused loads raise the stable candidate above the 2% score gate?",
+  "independent": true,
+  "priority": 20,
+  "argv": ["python", "muse_moe_w4a16/dev/h32_conditional_plain_route.py"]
+}
