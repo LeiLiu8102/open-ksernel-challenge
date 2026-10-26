@@ -1,0 +1,10 @@
+OKC_EVENT {"at": "2026-10-26T06:42:54.536833+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1121688724542750, "pid": 31276, "run_id": "q-b394e89b7c7b40248d3fdc047429a273", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T06:43:02.863388+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 5950575087465, "pid": 21810, "run_id": "q-b394e89b7c7b40248d3fdc047429a273", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T06:43:02.863620+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 5950575313977, "pid": 21810, "run_id": "q-b394e89b7c7b40248d3fdc047429a273", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T06:43:02.903853+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 5950615551716, "pid": 21817, "run_id": "q-b394e89b7c7b40248d3fdc047429a273", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T06:43:02.904971+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 5950616667007, "pid": 21817, "run_id": "q-b394e89b7c7b40248d3fdc047429a273", "source": "probe", "stage": "profiling"}
+H34 exact production validity/repeat passed; one matched kernel profiled.
+
+OKC_EVENT {"at": "2026-10-26T06:43:10.929453+00:00", "details": {"outcome": "diagnostic_complete"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 5958641156467, "pid": 21817, "run_id": "q-b394e89b7c7b40248d3fdc047429a273", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-26T06:43:10.937593+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 5958649293345, "pid": 21810, "run_id": "q-b394e89b7c7b40248d3fdc047429a273", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T06:43:11.027028+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1121705214562041, "pid": 31312, "run_id": "q-b394e89b7c7b40248d3fdc047429a273", "source": "transport", "stage": "copying_back"}

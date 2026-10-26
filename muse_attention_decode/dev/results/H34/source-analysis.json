@@ -1,0 +1,149 @@
+{
+  "source_csv_sha256": "bc7e26932efb4a17c8918ded93aa05f3d1eed9073360aa971683c93f73e28e78",
+  "sass_sha256": "b8cf7163e6dd7e49b8672adfa22e3b82674e02c0434d787c558b3cfc9204900b",
+  "total_samples": 19103,
+  "not_issued_samples": 8548,
+  "not_issued_stall_categories": {
+    "stall_barrier (Not Issued)": 2405,
+    "stall_branch_resolving (Not Issued)": 43,
+    "stall_dispatch (Not Issued)": 52,
+    "stall_drain (Not Issued)": 2,
+    "stall_imc (Not Issued)": 84,
+    "stall_lg (Not Issued)": 0,
+    "stall_long_sb (Not Issued)": 2358,
+    "stall_math (Not Issued)": 43,
+    "stall_membar (Not Issued)": 35,
+    "stall_mio (Not Issued)": 389,
+    "stall_misc (Not Issued)": 0,
+    "stall_no_inst (Not Issued)": 36,
+    "stall_not_selected (Not Issued)": 0,
+    "stall_selected (Not Issued)": 0,
+    "stall_short_sb (Not Issued)": 1832,
+    "stall_sleeping (Not Issued)": 0,
+    "stall_tex (Not Issued)": 0,
+    "stall_wait (Not Issued)": 1220
+  },
+  "top_not_issued_pcs": [
+    {
+      "address": "0x78b6236f3dd0",
+      "sass": "UMOV UR18, UR4",
+      "samples": 1252,
+      "not_issued": 631
+    },
+    {
+      "address": "0x78b6236f3ea0",
+      "sass": "BAR.SYNC.DEFER_BLOCKING 0x0",
+      "samples": 956,
+      "not_issued": 614
+    },
+    {
+      "address": "0x78b6236f48e0",
+      "sass": "WARPGROUP.DEPBAR.LE gsb0, 0x0",
+      "samples": 1022,
+      "not_issued": 482
+    },
+    {
+      "address": "0x78b6236f3da0",
+      "sass": "IMAD R102, R12, 0x800, R19",
+      "samples": 820,
+      "not_issued": 451
+    },
+    {
+      "address": "0x78b6236f3e90",
+      "sass": "FENCE.VIEW.ASYNC.S",
+      "samples": 666,
+      "not_issued": 422
+    },
+    {
+      "address": "0x78b6236f3e10",
+      "sass": "STS.128 [R105+UR6+0x3000], R84",
+      "samples": 744,
+      "not_issued": 395
+    },
+    {
+      "address": "0x78b6236f4570",
+      "sass": "FENCE.VIEW.ASYNC.S",
+      "samples": 586,
+      "not_issued": 348
+    },
+    {
+      "address": "0x78b6236f3f00",
+      "sass": "WARPGROUP.DEPBAR.LE gsb0, 0x0",
+      "samples": 692,
+      "not_issued": 330
+    },
+    {
+      "address": "0x78b6236f7330",
+      "sass": "LDS R19, [UR5]",
+      "samples": 364,
+      "not_issued": 302
+    },
+    {
+      "address": "0x78b6236f4990",
+      "sass": "FADD R66, R66, R57",
+      "samples": 400,
+      "not_issued": 249
+    },
+    {
+      "address": "0x78b6236f40c0",
+      "sass": "FMNMX R85, R84, R75, !PT",
+      "samples": 465,
+      "not_issued": 245
+    },
+    {
+      "address": "0x78b6236f4130",
+      "sass": "FMNMX R73, R85, R86, !PT",
+      "samples": 370,
+      "not_issued": 208
+    },
+    {
+      "address": "0x78b6236f4780",
+      "sass": "SHFL.BFLY PT, R14, R69, 0x2, 0x1f",
+      "samples": 339,
+      "not_issued": 199
+    },
+    {
+      "address": "0x78b6236f4bc0",
+      "sass": "@P6   BRA 0x78b6236f3d90",
+      "samples": 320,
+      "not_issued": 179
+    },
+    {
+      "address": "0x78b6236f3ec0",
+      "sass": "QGMMA.64x32x32.F32.E4M3.E4M3 R56, R72, gdesc[UR16], RZ, !UPT",
+      "samples": 382,
+      "not_issued": 171
+    },
+    {
+      "address": "0x78b6236f4a40",
+      "sass": "FADD R61, R66, R61",
+      "samples": 270,
+      "not_issued": 169
+    },
+    {
+      "address": "0x78b6236f48c0",
+      "sass": "HGMMA.64x64x16.F32 R24, R56, gdesc[UR16].tnspB, R24",
+      "samples": 394,
+      "not_issued": 156
+    },
+    {
+      "address": "0x78b6236f4810",
+      "sass": "FADD R14, R69, R14",
+      "samples": 242,
+      "not_issued": 144
+    },
+    {
+      "address": "0x78b6236f8f90",
+      "sass": "LDS R0, [UR4]",
+      "samples": 161,
+      "not_issued": 139
+    },
+    {
+      "address": "0x78b6236f4290",
+      "sass": "FMNMX R60, R56, R57, !PT",
+      "samples": 215,
+      "not_issued": 135
+    }
+  ],
+  "sampling_caveat": "One short-kernel profile; PC attribution can be to the instruction after a wait. Counts are not additive time or speedup bounds."
+}

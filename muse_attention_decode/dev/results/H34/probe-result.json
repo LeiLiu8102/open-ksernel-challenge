@@ -1,0 +1,863 @@
+{
+  "checks": [
+    {
+      "kind": "validity",
+      "name": "profiler_available",
+      "observed": "/opt/nvidia/nsight-compute/2025.3.1/ncu",
+      "passed": true,
+      "reason": "Missing profiler is infrastructure-unavailable, not a kernel failure."
+    },
+    {
+      "kind": "validity",
+      "name": "profiler_completed",
+      "observed": 0,
+      "passed": true,
+      "reason": "Profiler/tool/permission errors are invalid diagnostic evidence, not architecture rejection."
+    },
+    {
+      "kind": "validity",
+      "name": "one_production_kernel",
+      "observed": {
+        "ids": [
+          "0"
+        ],
+        "names": [
+          "_attn_kernel"
+        ]
+      },
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "kind": "validity",
+      "name": "nonempty_profile",
+      "observed": 120,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "kind": "diagnostic",
+      "name": "sass_available",
+      "observed": 0,
+      "passed": true,
+      "reason": "PTX and profiler remain evidence if disassembler is absent."
+    }
+  ],
+  "conclusion": "Exact production lowering and hardware-stall evidence captured; inspect before any cross-tile core design.",
+  "events": [
+    {
+      "at": "2026-10-26T06:43:02.903853+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 5950615551716,
+      "pid": 21817,
+      "run_id": "q-b394e89b7c7b40248d3fdc047429a273",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T06:43:02.904971+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 5950616667007,
+      "pid": 21817,
+      "run_id": "q-b394e89b7c7b40248d3fdc047429a273",
+      "source": "probe",
+      "stage": "profiling"
+    },
+    {
+      "at": "2026-10-26T06:43:10.929453+00:00",
+      "details": {
+        "outcome": "diagnostic_complete"
+      },
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 5958641156467,
+      "pid": 21817,
+      "run_id": "q-b394e89b7c7b40248d3fdc047429a273",
+      "source": "probe",
+      "stage": "probe_finished"
+    }
+  ],
+  "experiment": "H34",
+  "metric_row_count": 678,
+  "metrics": {
+    "device__attribute_max_registers_per_thread": {
+      "unit": "",
+      "value": "255"
+    },
+    "gpu__compute_memory_access_throughput.avg.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "60.52"
+    },
+    "gpu__compute_memory_access_throughput.max.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "64.78"
+    },
+    "gpu__compute_memory_access_throughput.min.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "45.55"
+    },
+    "gpu__compute_memory_access_throughput.sum.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "60.52"
+    },
+    "gpu__compute_memory_access_throughput_internal_activity.avg.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "42.43"
+    },
+    "gpu__compute_memory_access_throughput_internal_activity.max.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "44.51"
+    },
+    "gpu__compute_memory_access_throughput_internal_activity.min.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "42.06"
+    },
+    "gpu__compute_memory_access_throughput_internal_activity.sum.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "42.43"
+    },
+    "gpu__compute_memory_request_throughput.avg.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "57.82"
+    },
+    "gpu__compute_memory_request_throughput.max.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "58.06"
+    },
+    "gpu__compute_memory_request_throughput.min.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "57.61"
+    },
+    "gpu__compute_memory_request_throughput.sum.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "57.82"
+    },
+    "gpu__compute_memory_request_throughput_internal_activity.avg.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "0"
+    },
+    "gpu__compute_memory_request_throughput_internal_activity.max.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "0"
+    },
+    "gpu__compute_memory_request_throughput_internal_activity.min.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "0"
+    },
+    "gpu__compute_memory_request_throughput_internal_activity.sum.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "0"
+    },
+    "gpu__compute_memory_throughput.avg.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "60.52"
+    },
+    "gpu__compute_memory_throughput.max.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "64.78"
+    },
+    "gpu__compute_memory_throughput.min.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "57.61"
+    },
+    "gpu__compute_memory_throughput.sum.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "60.52"
+    },
+    "gpu__dram_throughput.avg.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "57.82"
+    },
+    "gpu__dram_throughput.max.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "58.06"
+    },
+    "gpu__dram_throughput.min.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "57.61"
+    },
+    "gpu__dram_throughput.sum.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "57.82"
+    },
+    "gpu__time_duration.avg": {
+      "unit": "ns",
+      "value": "176416"
+    },
+    "gpu__time_duration.max": {
+      "unit": "ns",
+      "value": "176416"
+    },
+    "gpu__time_duration.min": {
+      "unit": "ns",
+      "value": "176416"
+    },
+    "gpu__time_duration.sum": {
+      "unit": "ns",
+      "value": "176416"
+    },
+    "l1tex__throughput.avg.pct_of_peak_sustained_active": {
+      "unit": "%",
+      "value": "63.48"
+    },
+    "l1tex__throughput.max.pct_of_peak_sustained_active": {
+      "unit": "%",
+      "value": "67.94"
+    },
+    "l1tex__throughput.min.pct_of_peak_sustained_active": {
+      "unit": "%",
+      "value": "47.78"
+    },
+    "l1tex__throughput.sum.pct_of_peak_sustained_active": {
+      "unit": "%",
+      "value": "63.48"
+    },
+    "launch__occupancy_cluster_gpu_pct": {
+      "unit": "%",
+      "value": "0"
+    },
+    "launch__occupancy_cluster_pct": {
+      "unit": "%",
+      "value": "0"
+    },
+    "launch__occupancy_limit_barriers": {
+      "unit": "block",
+      "value": "32"
+    },
+    "launch__occupancy_limit_blocks": {
+      "unit": "block",
+      "value": "32"
+    },
+    "launch__occupancy_limit_registers": {
+      "unit": "block",
+      "value": "4"
+    },
+    "launch__occupancy_limit_shared_mem": {
+      "unit": "block",
+      "value": "7"
+    },
+    "launch__occupancy_limit_warps": {
+      "unit": "block",
+      "value": "16"
+    },
+    "launch__occupancy_per_barrier_count": {
+      "unit": "",
+      "value": "548"
+    },
+    "launch__occupancy_per_block_size": {
+      "unit": "",
+      "value": "425"
+    },
+    "launch__occupancy_per_cluster_size": {
+      "unit": "",
+      "value": "0"
+    },
+    "launch__occupancy_per_register_count": {
+      "unit": "",
+      "value": "4252"
+    },
+    "launch__occupancy_per_shared_mem_size": {
+      "unit": "",
+      "value": "1400"
+    },
+    "launch__registers_per_thread": {
+      "unit": "register/thread",
+      "value": "108"
+    },
+    "launch__registers_per_thread_allocated": {
+      "unit": "register/thread",
+      "value": "112"
+    },
+    "launch__shared_mem_per_block": {
+      "unit": "byte/block",
+      "value": "17664"
+    },
+    "launch__shared_mem_per_block_allocated": {
+      "unit": "byte/block",
+      "value": "17664"
+    },
+    "launch__shared_mem_per_block_driver": {
+      "unit": "byte/block",
+      "value": "1024"
+    },
+    "launch__shared_mem_per_block_dynamic": {
+      "unit": "byte/block",
+      "value": "16640"
+    },
+    "launch__shared_mem_per_block_static": {
+      "unit": "byte/block",
+      "value": "0"
+    },
+    "lts__throughput.avg.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "73.03"
+    },
+    "lts__throughput.max.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "73.82"
+    },
+    "lts__throughput.min.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "72.59"
+    },
+    "lts__throughput.sum.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "73.03"
+    },
+    "sm__instruction_throughput_internal_activity.avg.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "0"
+    },
+    "sm__instruction_throughput_internal_activity.max.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "0"
+    },
+    "sm__instruction_throughput_internal_activity.min.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "0"
+    },
+    "sm__instruction_throughput_internal_activity.sum.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "0"
+    },
+    "sm__issue_active.avg.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "46.95"
+    },
+    "sm__issue_active.max.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "50.03"
+    },
+    "sm__issue_active.min.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "35.72"
+    },
+    "sm__issue_active.sum.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "46.95"
+    },
+    "sm__memory_throughput.avg.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "30.52"
+    },
+    "sm__memory_throughput.max.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "32.10"
+    },
+    "sm__memory_throughput.min.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "23.43"
+    },
+    "sm__memory_throughput.sum.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "30.52"
+    },
+    "sm__memory_throughput_internal_activity.avg.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "0"
+    },
+    "sm__memory_throughput_internal_activity.max.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "0"
+    },
+    "sm__memory_throughput_internal_activity.min.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "0"
+    },
+    "sm__memory_throughput_internal_activity.sum.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "0"
+    },
+    "sm__throughput.avg.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "46.95"
+    },
+    "sm__throughput.max.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "50.04"
+    },
+    "sm__throughput.min.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "35.72"
+    },
+    "sm__throughput.sum.pct_of_peak_sustained_elapsed": {
+      "unit": "%",
+      "value": "46.95"
+    },
+    "sm__warps_active.avg.pct_of_peak_sustained_active": {
+      "unit": "%",
+      "value": "23.42"
+    },
+    "sm__warps_active.max.pct_of_peak_sustained_active": {
+      "unit": "%",
+      "value": "25.00"
+    },
+    "sm__warps_active.min.pct_of_peak_sustained_active": {
+      "unit": "%",
+      "value": "17.66"
+    },
+    "sm__warps_active.sum.pct_of_peak_sustained_active": {
+      "unit": "%",
+      "value": "23.42"
+    },
+    "smsp__average_warps_active_per_inst_executed.ratio": {
+      "unit": "cycle",
+      "value": "7.61"
+    },
+    "smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "1.69"
+    },
+    "smsp__average_warps_issue_stalled_branch_resolving_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.02"
+    },
+    "smsp__average_warps_issue_stalled_dispatch_stall_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.22"
+    },
+    "smsp__average_warps_issue_stalled_drain_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.00"
+    },
+    "smsp__average_warps_issue_stalled_gmma_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.05"
+    },
+    "smsp__average_warps_issue_stalled_imc_miss_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.02"
+    },
+    "smsp__average_warps_issue_stalled_lg_throttle_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.00"
+    },
+    "smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "1.43"
+    },
+    "smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.10"
+    },
+    "smsp__average_warps_issue_stalled_membar_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.01"
+    },
+    "smsp__average_warps_issue_stalled_mio_throttle_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.26"
+    },
+    "smsp__average_warps_issue_stalled_misc_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.00"
+    },
+    "smsp__average_warps_issue_stalled_no_instruction_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.03"
+    },
+    "smsp__average_warps_issue_stalled_not_selected_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.73"
+    },
+    "smsp__average_warps_issue_stalled_selected_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "1.00"
+    },
+    "smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "1.19"
+    },
+    "smsp__average_warps_issue_stalled_sleeping_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0"
+    },
+    "smsp__average_warps_issue_stalled_tex_throttle_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0"
+    },
+    "smsp__average_warps_issue_stalled_wait_per_issue_active.ratio": {
+      "unit": "inst",
+      "value": "0.88"
+    },
+    "smsp__issue_active.avg.pct_of_peak_sustained_active": {
+      "unit": "%",
+      "value": "49.25"
+    },
+    "smsp__issue_active.avg.per_cycle_active": {
+      "unit": "",
+      "value": "0.49"
+    },
+    "smsp__issue_active.max.pct_of_peak_sustained_active": {
+      "unit": "%",
+      "value": "52.48"
+    },
+    "smsp__issue_active.max.per_cycle_active": {
+      "unit": "",
+      "value": "0.52"
+    },
+    "smsp__issue_active.min.pct_of_peak_sustained_active": {
+      "unit": "%",
+      "value": "37.39"
+    },
+    "smsp__issue_active.min.per_cycle_active": {
+      "unit": "",
+      "value": "0.37"
+    },
+    "smsp__issue_active.sum.pct_of_peak_sustained_active": {
+      "unit": "%",
+      "value": "49.25"
+    },
+    "smsp__issue_active.sum.per_cycle_active": {
+      "unit": "",
+      "value": "260.03"
+    },
+    "smsp__warps_active.avg.peak_sustained": {
+      "unit": "warp",
+      "value": "16"
+    },
+    "smsp__warps_active.avg.per_cycle_active": {
+      "unit": "warp",
+      "value": "3.75"
+    },
+    "smsp__warps_active.max.peak_sustained": {
+      "unit": "warp",
+      "value": "16"
+    },
+    "smsp__warps_active.max.per_cycle_active": {
+      "unit": "warp",
+      "value": "3.99"
+    },
+    "smsp__warps_active.min.peak_sustained": {
+      "unit": "warp",
+      "value": "16"
+    },
+    "smsp__warps_active.min.per_cycle_active": {
+      "unit": "warp",
+      "value": "2.83"
+    },
+    "smsp__warps_active.sum.peak_sustained": {
+      "unit": "warp",
+      "value": "8448"
+    },
+    "smsp__warps_active.sum.per_cycle_active": {
+      "unit": "warp",
+      "value": "1977.63"
+    },
+    "smsp__warps_eligible.avg.per_cycle_active": {
+      "unit": "warp",
+      "value": "0.85"
+    },
+    "smsp__warps_eligible.max.per_cycle_active": {
+      "unit": "warp",
+      "value": "0.94"
+    },
+    "smsp__warps_eligible.min.per_cycle_active": {
+      "unit": "warp",
+      "value": "0.53"
+    },
+    "smsp__warps_eligible.sum.per_cycle_active": {
+      "unit": "warp",
+      "value": "448.11"
+    }
+  },
+  "outcome": "diagnostic_complete",
+  "production": {
+    "candidate_sha256": "089f2ad1ff7cc48f2544342441021743723cbdc2865872c2eafdb21233bf8384",
+    "checker": "relative L2 error 2.917e-02 (worst row 6.230e-02) [bound 0.088: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]",
+    "cubin_sha256": "bbc403ddae868d26d9aa2e32efd4a6400f5b698cd250c6aac747b288ea599c1e",
+    "repeat": true,
+    "resources": {
+      "ptx_bar_sync": 52,
+      "ptx_cp_async": 52,
+      "ptx_e4m3_cvt": 44,
+      "ptx_exp2": 55,
+      "ptx_mma_sync": 0,
+      "ptx_sha256": "5f3e58d07266e1893c5891b9ab0f1cc6ec85f6364a99cc0f6ca4b3750d3e06c8",
+      "ptx_wgmma_fence": 6,
+      "ptx_wgmma_wait": 6,
+      "registers": 108,
+      "shared_bytes": 16640,
+      "spills": 0,
+      "wgmma_instructions": {
+        "wgmma.mma_async.sync.aligned.m64n16k32.f32.e4m3.e4m3": 2,
+        "wgmma.mma_async.sync.aligned.m64n32k32.f32.e4m3.e4m3": 4,
+        "wgmma.mma_async.sync.aligned.m64n64k16.f32.f16.f16": 5
+      }
+    },
+    "sass_dependency_lines": [
+      "/*0bb0*/                   MUFU.RSQ R53, R48 ;                                                 /* 0x0000003000357308 */",
+      "/*0c00*/                   MUFU.RSQ R45, R45 ;                                                 /* 0x0000002d002d7308 */",
+      "/*0c30*/                   MUFU.RSQ R44, R44 ;                                                 /* 0x0000002c002c7308 */",
+      "/*0cb0*/                   MUFU.RSQ R50, R50 ;                                                 /* 0x0000003200327308 */",
+      "/*13f0*/                   MUFU.RCP R10, R10 ;                                                 /* 0x0000000a000a7308 */",
+      "/*1620*/                   MUFU.RSQ R34, R34 ;                                                 /* 0x0000002200227308 */",
+      "/*1900*/                   MUFU.RCP R26, R26 ;                                                 /* 0x0000001a001a7308 */",
+      "/*1d60*/                   WARPGROUP.ARRIVE ;                                                  /* 0x00000000000079c5 */",
+      "/*1dc0*/                   WARPGROUP.DEPBAR.LE gsb0, 0x0 ;                                     /* 0x00008000000079c5 */",
+      "/*1fe0*/                   MUFU.EX2 R56, R17 ;                                                 /* 0x0000001100387308 */",
+      "/*2030*/                   MUFU.EX2 R29, R18 ;                                                 /* 0x00000012001d7308 */",
+      "/*2050*/                   MUFU.EX2 R22, R0 ;                                                  /* 0x0000000000167308 */",
+      "/*2080*/                   MUFU.EX2 R25, R25 ;                                                 /* 0x0000001900197308 */",
+      "/*20c0*/                   MUFU.EX2 R26, R26 ;                                                 /* 0x0000001a001a7308 */",
+      "/*2160*/                   MUFU.EX2 R27, R27 ;                                                 /* 0x0000001b001b7308 */",
+      "/*2180*/                   MUFU.EX2 R21, R20 ;                                                 /* 0x0000001400157308 */",
+      "/*2190*/                   MUFU.EX2 R3, R2 ;                                                   /* 0x0000000200037308 */",
+      "/*24b0*/                   WARPGROUP.ARRIVE ;                                                  /* 0x00000000000079c5 */",
+      "/*24c0*/                   HGMMA.64x64x16.F32 R24, R56, gdesc[UR8].tnspB, R24, gsb0 ;          /* 0x40e0000838187df0 */",
+      "/*24d0*/                   WARPGROUP.DEPBAR.LE gsb0, 0x0 ;                                     /* 0x00008000000079c5 */",
+      "/*25f0*/                   MUFU.RCP R20, R20 ;                                                 /* 0x0000001400147308 */",
+      "/*2980*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*2a40*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*2a50*/                   DEPBAR.LE SB0, 0x1 ;                                                /* 0x000080400000791a */",
+      "/*2b70*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*2bb0*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*2c30*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*2c40*/                   DEPBAR.LE SB0, 0x3 ;                                                /* 0x000080c00000791a */",
+      "/*2d90*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*2df0*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*2ed0*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*3090*/                   DEPBAR.LE SB0, 0x3 ;                                                /* 0x000080c00000791a */",
+      "/*31b0*/                   WARPGROUP.ARRIVE ;                                                  /* 0x00000000000079c5 */",
+      "/*3200*/                   WARPGROUP.DEPBAR.LE gsb0, 0x0 ;                                     /* 0x00008000000079c5 */",
+      "/*3500*/                   MUFU.EX2 R75, R75 ;                                                 /* 0x0000004b004b7308 */",
+      "/*3510*/                   MUFU.EX2 R10, R10 ;                                                 /* 0x0000000a000a7308 */",
+      "/*3520*/                   MUFU.EX2 R77, R77 ;                                                 /* 0x0000004d004d7308 */",
+      "/*35a0*/                   MUFU.EX2 R72, R72 ;                                                 /* 0x0000004800487308 */",
+      "/*3710*/                   MUFU.EX2 R68, R68 ;                                                 /* 0x0000004400447308 */",
+      "/*3790*/                   MUFU.EX2 R79, R79 ;                                                 /* 0x0000004f004f7308 */",
+      "/*37b0*/                   MUFU.EX2 R64, R64 ;                                                 /* 0x0000004000407308 */",
+      "/*3880*/                   MUFU.EX2 R85, R85 ;                                                 /* 0x0000005500557308 */",
+      "/*3900*/                   MUFU.EX2 R74, R74 ;                                                 /* 0x0000004a004a7308 */",
+      "/*3980*/                   MUFU.EX2 R69, R69 ;                                                 /* 0x0000004500457308 */",
+      "/*39f0*/                   MUFU.EX2 R11, R11 ;                                                 /* 0x0000000b000b7308 */",
+      "/*3a20*/                   MUFU.EX2 R76, R76 ;                                                 /* 0x0000004c004c7308 */",
+      "/*3a60*/                   MUFU.EX2 R78, R78 ;                                                 /* 0x0000004e004e7308 */",
+      "/*3a90*/                   MUFU.EX2 R87, R87 ;                                                 /* 0x0000005700577308 */",
+      "/*3ac0*/                   MUFU.EX2 R66, R66 ;                                                 /* 0x0000004200427308 */",
+      "/*3ad0*/                   MUFU.EX2 R67, R67 ;                                                 /* 0x0000004300437308 */",
+      "/*3b20*/                   MUFU.EX2 R70, R70 ;                                                 /* 0x0000004600467308 */",
+      "/*3b30*/                   MUFU.EX2 R71, R71 ;                                                 /* 0x0000004700477308 */",
+      "/*3bb0*/                   WARPGROUP.ARRIVE ;                                                  /* 0x00000000000079c5 */",
+      "/*3bc0*/                   HGMMA.64x64x16.F32 R24, R56, gdesc[UR16].tnspB, R24 ;               /* 0x40e0001038187df0 */",
+      "/*3bd0*/                   HGMMA.64x64x16.F32 R24, R60, gdesc[UR24].tnspB, R24, gsb0 ;         /* 0x40e000183c187df0 */",
+      "/*3be0*/                   WARPGROUP.DEPBAR.LE gsb0, 0x0 ;                                     /* 0x00008000000079c5 */",
+      "/*3d60*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*3dc0*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*3eb0*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*3ed0*/                   DEPBAR.LE SB0, 0x0 ;                                                /* 0x000080000000791a */",
+      "/*3fb0*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*4060*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*4070*/                   DEPBAR.LE SB0, 0x1 ;                                                /* 0x000080400000791a */",
+      "/*41d0*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*4200*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*42a0*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*42b0*/                   DEPBAR.LE SB0, 0x3 ;                                                /* 0x000080c00000791a */",
+      "/*43f0*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*4450*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*44d0*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*47a0*/                   DEPBAR.LE SB0, 0x3 ;                                                /* 0x000080c00000791a */",
+      "/*4920*/                   WARPGROUP.ARRIVE ;                                                  /* 0x00000000000079c5 */",
+      "/*4970*/                   WARPGROUP.DEPBAR.LE gsb0, 0x0 ;                                     /* 0x00008000000079c5 */",
+      "/*4de0*/                   MUFU.EX2 R71, R71 ;                                                 /* 0x0000004700477308 */",
+      "/*4e30*/                   MUFU.EX2 R66, R66 ;                                                 /* 0x0000004200427308 */",
+      "/*4e40*/                   MUFU.EX2 R11, R11 ;                                                 /* 0x0000000b000b7308 */",
+      "/*4e50*/                   MUFU.EX2 R74, R74 ;                                                 /* 0x0000004a004a7308 */",
+      "/*4ed0*/                   MUFU.EX2 R76, R76 ;                                                 /* 0x0000004c004c7308 */",
+      "/*4f90*/                   MUFU.EX2 R85, R59 ;                                                 /* 0x0000003b00557308 */",
+      "/*5050*/                   MUFU.EX2 R75, R75 ;                                                 /* 0x0000004b004b7308 */",
+      "/*50e0*/                   MUFU.EX2 R80, R65 ;                                                 /* 0x0000004100507308 */",
+      "/*5150*/                   MUFU.EX2 R73, R73 ;                                                 /* 0x0000004900497308 */",
+      "/*51d0*/                   MUFU.EX2 R78, R78 ;                                                 /* 0x0000004e004e7308 */",
+      "/*5250*/                   MUFU.EX2 R70, R70 ;                                                 /* 0x0000004600467308 */",
+      "/*52d0*/                   MUFU.EX2 R77, R77 ;                                                 /* 0x0000004d004d7308 */",
+      "/*5320*/                   MUFU.EX2 R10, R10 ;                                                 /* 0x0000000a000a7308 */",
+      "/*5340*/                   MUFU.EX2 R79, R79 ;                                                 /* 0x0000004f004f7308 */",
+      "/*5370*/                   MUFU.EX2 R69, R69 ;                                                 /* 0x0000004500457308 */",
+      "/*53a0*/                   MUFU.EX2 R72, R72 ;                                                 /* 0x0000004800487308 */",
+      "/*5400*/                   MUFU.EX2 R68, R68 ;                                                 /* 0x0000004400447308 */",
+      "/*5410*/                   MUFU.EX2 R65, R61 ;                                                 /* 0x0000003d00417308 */",
+      "/*5580*/                   WARPGROUP.ARRIVE ;                                                  /* 0x00000000000079c5 */",
+      "/*5590*/                   HGMMA.64x64x16.F32 R24, R56, gdesc[UR8].tnspB, R24 ;                /* 0x40e0000838187df0 */",
+      "/*55c0*/                   HGMMA.64x64x16.F32 R24, R60, gdesc[UR20].tnspB, R24, gsb0 ;         /* 0x40e000143c187df0 */",
+      "/*55d0*/                   WARPGROUP.DEPBAR.LE gsb0, 0x0 ;                                     /* 0x00008000000079c5 */",
+      "/*57a0*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*57e0*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*5890*/                   LDGDEPBAR ;                                                         /* 0x00000000000079af */",
+      "/*5900*/                   DEPBAR.LE SB0, 0x0 ;                                                /* 0x000080000000791a */",
+      "/*6ce0*/                   MUFU.EX2 R17, R26 ;                                                 /* 0x0000001a00117308 */"
+    ],
+    "sass_returncode": 0,
+    "sass_sha256": "76ef9c1445c698d9d9749434bfca5bb2a03b43f0de888fbbd80b0e6ac402f7a2"
+  },
+  "profiled_kernels": [
+    "_attn_kernel"
+  ],
+  "profiler_command": [
+    "/opt/nvidia/nsight-compute/2025.3.1/ncu",
+    "--target-processes",
+    "application-only",
+    "--kernel-name",
+    "regex:_attn_kernel",
+    "--launch-skip",
+    "2",
+    "--launch-count",
+    "1",
+    "--replay-mode",
+    "kernel",
+    "--cache-control",
+    "all",
+    "--clock-control",
+    "none",
+    "--csv",
+    "--page",
+    "raw",
+    "--log-file",
+    "h100_out/runs/q-b394e89b7c7b40248d3fdc047429a273/ncu.csv",
+    "--export",
+    "h100_out/runs/q-b394e89b7c7b40248d3fdc047429a273/current_profile",
+    "--force-overwrite",
+    "--section",
+    "SpeedOfLight",
+    "--section",
+    "SchedulerStats",
+    "--section",
+    "WarpStateStats",
+    "--section",
+    "MemoryWorkloadAnalysis",
+    "--section",
+    "LaunchStats",
+    "--section",
+    "SourceCounters",
+    "/home/lei1liu/okc-venv/bin/python",
+    "/home/lei1liu/okc-ws/attn-h26plus-20261025b-h34-stalls/muse_attention_decode/dev/h34_production_stall_audit.py",
+    "--child",
+    "--output",
+    "h100_out/runs/q-b394e89b7c7b40248d3fdc047429a273"
+  ],
+  "profiler_returncode": 0,
+  "raw_csv_sha256": "835bbee8cda5ab8f996d21f91a4898002c6a4a8bca936a86d986e22ef283bdae",
+  "resources": {},
+  "run_id": "q-b394e89b7c7b40248d3fdc047429a273",
+  "schema": 1,
+  "script_sha256": "396994ee40a552e4388052ce932614a5153036be2c261cc7ece2bc05f2ba43b7",
+  "source_dependency_excerpt": [
+    "\"0x78b6236f18b0\",\"      MUFU.RSQ R53, R48\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f1900\",\"      MUFU.RSQ R45, R45\",\"1\",\"0\",\"1\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f1930\",\"      MUFU.RSQ R44, R44\",\"1\",\"0\",\"1\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f19b0\",\"      MUFU.RSQ R50, R50\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f20f0\",\"      MUFU.RCP R10, R10\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"32\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f2320\",\"      MUFU.RSQ R34, R34\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f2600\",\"      MUFU.RCP R26, R26\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f2a60\",\"      WARPGROUP.ARRIVE\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f2ac0\",\"      WARPGROUP.DEPBAR.LE gsb0, 0x0\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f2ce0\",\"      MUFU.EX2 R56, R17\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f2d30\",\"      MUFU.EX2 R29, R18\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f2d50\",\"      MUFU.EX2 R22, R0\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f2d80\",\"      MUFU.EX2 R25, R25\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f2dc0\",\"      MUFU.EX2 R26, R26\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f2e60\",\"      MUFU.EX2 R27, R27\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f2e80\",\"      MUFU.EX2 R21, R20\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f2e90\",\"      MUFU.EX2 R3, R2\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f31b0\",\"      WARPGROUP.ARRIVE\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f31c0\",\"      HGMMA.64x64x16.F32 R24, R56, gdesc[UR8].tnspB, R24, gsb0\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"Shared\",\"Load\",\"-\",\"0\",\"4\",\"0\",\"512\",\"512\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f31d0\",\"      WARPGROUP.DEPBAR.LE gsb0, 0x0\",\"2\",\"2\",\"2\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"2\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"2\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f32f0\",\"      MUFU.RCP R20, R20\",\"1\",\"0\",\"1\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f3680\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f3740\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"24\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f3750\",\"      DEPBAR.LE SB0, 0x1\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f3870\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f38b0\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f3930\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"24\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f3940\",\"      DEPBAR.LE SB0, 0x3\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f3a90\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f3af0\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f3bd0\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f3d90\",\"      DEPBAR.LE SB0, 0x3\",\"80\",\"36\",\"80\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"33\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"22\",\"23\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"20\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"15\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\"",
+    "\"0x78b6236f3eb0\",\"      WARPGROUP.ARRIVE\",\"97\",\"32\",\"97\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"2\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"24\",\"11\",\"0\",\"0\",\"0\",\"60\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"32\"",
+    "\"0x78b6236f3f00\",\"      WARPGROUP.DEPBAR.LE gsb0, 0x0\",\"692\",\"330\",\"692\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"625\",\"0\",\"8\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"30\",\"10\",\"0\",\"0\",\"0\",\"19\",\"322\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"7\"",
+    "\"0x78b6236f4200\",\"      MUFU.EX2 R75, R75\",\"19\",\"0\",\"19\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"8\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"10\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4210\",\"      MUFU.EX2 R10, R10\",\"137\",\"51\",\"137\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"5\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"33\",\"0\",\"0\",\"22\",\"6\",\"0\",\"0\",\"0\",\"71\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"17\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"34\"",
+    "\"0x78b6236f4220\",\"      MUFU.EX2 R77, R77\",\"168\",\"64\",\"168\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"7\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"40\",\"0\",\"0\",\"32\",\"7\",\"0\",\"0\",\"0\",\"82\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"19\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"45\"",
+    "\"0x78b6236f42a0\",\"      MUFU.EX2 R72, R72\",\"30\",\"8\",\"30\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"17\",\"0\",\"0\",\"4\",\"9\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"8\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4410\",\"      MUFU.EX2 R68, R68\",\"335\",\"98\",\"335\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"257\",\"0\",\"6\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"18\",\"0\",\"0\",\"42\",\"12\",\"0\",\"0\",\"0\",\"0\",\"88\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"10\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4490\",\"      MUFU.EX2 R79, R79\",\"31\",\"5\",\"31\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"5\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"10\",\"0\",\"0\",\"9\",\"7\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"5\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f44b0\",\"      MUFU.EX2 R64, R64\",\"152\",\"43\",\"152\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"5\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"38\",\"0\",\"0\",\"35\",\"10\",\"0\",\"0\",\"0\",\"64\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"16\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"27\"",
+    "\"0x78b6236f4580\",\"      MUFU.EX2 R85, R85\",\"19\",\"1\",\"19\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"3\",\"0\",\"0\",\"0\",\"15\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4600\",\"      MUFU.EX2 R74, R74\",\"25\",\"2\",\"25\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"9\",\"0\",\"0\",\"5\",\"10\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"2\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4680\",\"      MUFU.EX2 R69, R69\",\"14\",\"1\",\"14\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"3\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"2\",\"0\",\"0\",\"1\",\"8\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f46f0\",\"      MUFU.EX2 R11, R11\",\"27\",\"3\",\"27\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"8\",\"0\",\"0\",\"4\",\"14\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"3\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4720\",\"      MUFU.EX2 R76, R76\",\"104\",\"40\",\"104\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"4\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"14\",\"0\",\"0\",\"17\",\"8\",\"0\",\"0\",\"0\",\"61\",\"0\",\"0\",\"3\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"4\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"33\"",
+    "\"0x78b6236f4760\",\"      MUFU.EX2 R78, R78\",\"47\",\"12\",\"47\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"2\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"24\",\"0\",\"0\",\"9\",\"7\",\"0\",\"0\",\"0\",\"5\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"11\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\"",
+    "\"0x78b6236f4790\",\"      MUFU.EX2 R87, R87\",\"32\",\"10\",\"32\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"2\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"12\",\"0\",\"0\",\"5\",\"13\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"10\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f47c0\",\"      MUFU.EX2 R66, R66\",\"118\",\"49\",\"118\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"6\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"26\",\"0\",\"0\",\"22\",\"6\",\"0\",\"0\",\"0\",\"58\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"9\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"39\"",
+    "\"0x78b6236f47d0\",\"      MUFU.EX2 R67, R67\",\"143\",\"56\",\"143\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"4\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"17\",\"0\",\"0\",\"22\",\"17\",\"0\",\"0\",\"0\",\"83\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"6\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"49\"",
+    "\"0x78b6236f4820\",\"      MUFU.EX2 R70, R70\",\"27\",\"6\",\"27\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"14\",\"0\",\"0\",\"4\",\"9\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"6\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4830\",\"      MUFU.EX2 R71, R71\",\"151\",\"49\",\"151\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"3\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"23\",\"0\",\"0\",\"29\",\"11\",\"0\",\"0\",\"0\",\"85\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"10\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"39\"",
+    "\"0x78b6236f48b0\",\"      WARPGROUP.ARRIVE\",\"14\",\"0\",\"14\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"2\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"12\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f48c0\",\"      HGMMA.64x64x16.F32 R24, R56, gdesc[UR16].tnspB, R24\",\"394\",\"156\",\"394\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"Shared\",\"Load\",\"-\",\"0\",\"4\",\"0\",\"1295936\",\"1295936\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"231\",\"0\",\"6\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"44\",\"9\",\"0\",\"0\",\"0\",\"17\",\"103\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"10\"",
+    "\"0x78b6236f48d0\",\"      HGMMA.64x64x16.F32 R24, R60, gdesc[UR24].tnspB, R24, gsb0\",\"55\",\"17\",\"55\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"Shared\",\"Load\",\"-\",\"0\",\"4\",\"0\",\"1295936\",\"1295936\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"6\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"15\",\"9\",\"0\",\"0\",\"0\",\"25\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"17\"",
+    "\"0x78b6236f48e0\",\"      WARPGROUP.DEPBAR.LE gsb0, 0x0\",\"1022\",\"482\",\"1022\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"965\",\"0\",\"2\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"32\",\"9\",\"0\",\"0\",\"0\",\"14\",\"475\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"7\"",
+    "\"0x78b6236f4a60\",\"      LDGDEPBAR\",\"13\",\"1\",\"13\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"2\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"2\",\"0\",\"0\",\"0\",\"9\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4ac0\",\"      LDGDEPBAR\",\"17\",\"4\",\"17\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"2\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"4\",\"0\",\"0\",\"2\",\"9\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"4\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4bb0\",\"      LDGDEPBAR\",\"74\",\"15\",\"74\",\"323984\",\"10367488\",\"10367488\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"6\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"12\",\"0\",\"0\",\"24\",\"10\",\"0\",\"0\",\"0\",\"22\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"7\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"8\"",
+    "\"0x78b6236f4bd0\",\"      DEPBAR.LE SB0, 0x0\",\"54\",\"28\",\"54\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"1\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"13\",\"0\",\"0\",\"0\",\"40\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"27\"",
+    "\"0x78b6236f4cb0\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4d60\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4d70\",\"      DEPBAR.LE SB0, 0x1\",\"1\",\"0\",\"1\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4ed0\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4f00\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4fa0\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"24\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f4fb0\",\"      DEPBAR.LE SB0, 0x3\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f50f0\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5150\",\"      LDGDEPBAR\",\"1\",\"1\",\"1\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f51d0\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f54a0\",\"      DEPBAR.LE SB0, 0x3\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5620\",\"      WARPGROUP.ARRIVE\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5670\",\"      WARPGROUP.DEPBAR.LE gsb0, 0x0\",\"1\",\"1\",\"1\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5ae0\",\"      MUFU.EX2 R71, R71\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5b30\",\"      MUFU.EX2 R66, R66\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5b40\",\"      MUFU.EX2 R11, R11\",\"1\",\"1\",\"1\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\"",
+    "\"0x78b6236f5b50\",\"      MUFU.EX2 R74, R74\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5bd0\",\"      MUFU.EX2 R76, R76\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5c90\",\"      MUFU.EX2 R85, R59\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5d50\",\"      MUFU.EX2 R75, R75\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5de0\",\"      MUFU.EX2 R80, R65\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5e50\",\"      MUFU.EX2 R73, R73\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5ed0\",\"      MUFU.EX2 R78, R78\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5f50\",\"      MUFU.EX2 R70, R70\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f5fd0\",\"      MUFU.EX2 R77, R77\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f6020\",\"      MUFU.EX2 R10, R10\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f6040\",\"      MUFU.EX2 R79, R79\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f6070\",\"      MUFU.EX2 R69, R69\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f60a0\",\"      MUFU.EX2 R72, R72\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f6100\",\"      MUFU.EX2 R68, R68\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f6110\",\"      MUFU.EX2 R65, R61\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f6280\",\"      WARPGROUP.ARRIVE\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f6290\",\"      HGMMA.64x64x16.F32 R24, R56, gdesc[UR8].tnspB, R24\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"Shared\",\"Load\",\"-\",\"0\",\"4\",\"0\",\"512\",\"512\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f62c0\",\"      HGMMA.64x64x16.F32 R24, R60, gdesc[UR20].tnspB, R24, gsb0\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"Shared\",\"Load\",\"-\",\"0\",\"4\",\"0\",\"512\",\"512\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f62d0\",\"      WARPGROUP.DEPBAR.LE gsb0, 0x0\",\"1\",\"1\",\"1\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f64a0\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f64e0\",\"      LDGDEPBAR\",\"0\",\"0\",\"0\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f6590\",\"      LDGDEPBAR\",\"1\",\"0\",\"1\",\"128\",\"4096\",\"4096\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f6600\",\"      DEPBAR.LE SB0, 0x0\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f79e0\",\"      MUFU.EX2 R17, R26\",\"1\",\"0\",\"1\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\""
+  ],
+  "source_export_returncode": 0,
+  "source_headers": [
+    "\"Kernel Name\",\"_attn_kernel\",",
+    "\"Address\",\"Source\",\"Warp Stall Sampling (All Samples)\",\"Warp Stall Sampling (Not-issued Samples)\",\"# Samples\",\"Instructions Executed\",\"Thread Instructions Executed\",\"Predicated-On Thread Instructions Executed\",\"Avg. Threads Executed\",\"Avg. Predicated-On Threads Executed\",\"Derivative Avg. Predicated-On Threads Executed\",\"Avg. Predicated-On Threads Unexecuted\",\"Divergent Branches\",\"Address Space\",\"Access Operation\",\"Access Size\",\"L1 Tag Requests Global\",\"L1 Conflicts Shared N-Way\",\"L1 Wavefronts Shared Excessive\",\"L1 Wavefronts Shared\",\"L1 Wavefronts Shared Ideal\",\"L2 Theoretical Sectors Global Excessive\",\"L2 Theoretical Sectors Global\",\"L2 Theoretical Sectors Global Ideal\",\"L2 Explicit Evict Policies\",\"L2 Explicit Hit Policy Evict First\",\"L2 Explicit Hit Policy Evict Last\",\"L2 Explicit Hit Policy Evict Normal\",\"L2 Explicit Hit Policy Evict Normal Demote\",\"L2 Explicit Miss Policy Evict First\",\"L2 Explicit Miss Policy Evict Normal\",\"stall_barrier\",\"stall_branch_resolving\",\"stall_dispatch\",\"stall_drain\",\"stall_imc\",\"stall_lg\",\"stall_long_sb\",\"stall_math\",\"stall_membar\",\"stall_mio\",\"stall_misc\",\"stall_no_inst\",\"stall_not_selected\",\"stall_selected\",\"stall_short_sb\",\"stall_sleep\",\"stall_tex\",\"stall_wait\",\"stall_barrier (Not Issued)\",\"stall_branch_resolving (Not Issued)\",\"stall_dispatch (Not Issued)\",\"stall_drain (Not Issued)\",\"stall_imc (Not Issued)\",\"stall_lg (Not Issued)\",\"stall_long_sb (Not Issued)\",\"stall_math (Not Issued)\",\"stall_membar (Not Issued)\",\"stall_mio (Not Issued)\",\"stall_misc (Not Issued)\",\"stall_no_inst (Not Issued)\",\"stall_not_selected (Not Issued)\",\"stall_selected (Not Issued)\",\"stall_short_sb (Not Issued)\",\"stall_sleeping (Not Issued)\",\"stall_tex (Not Issued)\",\"stall_wait (Not Issued)\"",
+    "\"0x78b6236f0d00\",\"      LDC R1, c[0x0][0x28]\",\"15\",\"15\",\"15\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"15\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"15\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f0d10\",\"      S2R R9, SR_TID.X\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f0d20\",\"      ULDC UR8, c[0x0][0x27c]\",\"66\",\"66\",\"66\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"66\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"66\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f0d30\",\"      ULDC.64 UR10, c[0x0][0x210]\",\"16\",\"16\",\"16\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"16\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"16\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f0d40\",\"      USHF.R.S32.HI UR5, URZ, 0x1f, UR8\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f0d50\",\"      S2R R8, SR_CTAID.Z\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f0d60\",\"      ULDC.64 UR14, c[0x0][0x208]\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f0d70\",\"      LDC.64 R30, c[0x0][0x230]\",\"3\",\"0\",\"3\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"1\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"2\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f0d80\",\"      S2R R7, SR_CTAID.Y\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\"",
+    "\"0x78b6236f0d90\",\"      SHF.R.U32.HI R11, RZ, 0x6, R9\",\"0\",\"0\",\"0\",\"2048\",\"65536\",\"65536\",\"32\",\"32\",\"0\",\"0\",\"0\",\"-\",\"-\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"-\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\",\"0\""
+  ],
+  "timings": {}
+}
