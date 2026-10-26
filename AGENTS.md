@@ -34,14 +34,14 @@ h100_out/            files copied back from the H100 (git-ignored)
 
 Speedups are geometric means over loads vs SGLang. The five 2026-10-25 promotion jobs all passed without flags and **no judge job is queued**. Every problem now has a scored row. The overall leaderboard reports four counted problems and rank **#209**, up from #689 before this promotion wave.
 
-The current H100 endpoint is `lei1liu@195.242.10.14`; use the explicit identity `/Users/cokeice/.ssh/nebius_personal`. The fresh VM was rebuilt with `tools/h100/setup.sh` and BF16 H26 passed 9/9 tests, 30/30 scored shapes and `1.2467x`, only `0.36%` below H19. The replacement node is calibrated. The first resumed architecture round is complete: attention H21-H24, prefill H30-H31, MoE H24-H25 and BF16 H27 all produced valid stop decisions; none yielded a score-ready candidate, so no new judge job is queued. Decode H27 quantifies a positive resident-boundary fusion budget and is the next implementation gate.
+The current H100 endpoint is `lei1liu@195.242.10.14`; use the explicit identity `/Users/cokeice/.ssh/nebius_personal`. The fresh VM was rebuilt with `tools/h100/setup.sh` and BF16 H26 passed 9/9 tests, 30/30 scored shapes and `1.2467x`, only `0.36%` below H19. The replacement node is calibrated. The first resumed architecture round is complete: attention H21-H24, prefill H30-H31, MoE H24-H25, BF16 H27 and decode H28 all produced valid stop decisions; none yielded a score-ready candidate, so no new judge job is queued.
 
 | Problem | Judge best | On the board | Current top-10 cutoff | Authoritative locked H100 candidate | Exact candidate state |
 |---|---|---|---|---|---|
 | muse_bf16_proj | S01 `1.2426×` (`af689c18`) | rank #353, `1.2426×` | `1.5406×` | H16/H19 `1.2512×`, 9/9 tests and 30/30 shapes | scored `dev/versions/h16_b1_flat.py`; H27 runtime X-pack closed at its absolute floor |
 | muse_attention_decode | S02 `1.5362×` (`4c7efa8a`) | rank #361, `1.5362×` | `2.5379×` | H08/H12 `1.6268×`, 16/16 tests | current `submission.py` = `dev/h08.py`; H21-H24 producer/cluster families closed |
 | muse_moe_w4a16 | S02 `1.8059×` (`277e5082`) | rank #231, `1.8059×` | `2.3724×` | E04/H14 `1.6473×`, 5/5 tests plus 6 quick guards | current `submission.py` = `dev/versions/submission_e04.py`; H24 compression and H25 persistent-X gates closed |
-| muse_decode_layer | S01 `1.6059×` (`fce21c66`) | rank #209, `1.6059×` | `2.1665×` | H23/H24 `1.5853×`, 13/13 tests | scored `dev/versions/submission_h23_attn_h08.py`; H27 resident-boundary implementation next |
+| muse_decode_layer | S01 `1.6059×` (`fce21c66`) | rank #209, `1.6059×` | `2.1665×` | H23/H24 `1.5853×`, 13/13 tests | scored `dev/versions/submission_h23_attn_h08.py`; H28 resident-boundary family closed |
 | muse_prefill_layer | S01 `1.3130×` (`e0e22db3`) | rank #224, `1.3130×` | `1.8132×` | E04/H24 `1.2841×`, 5/5 tests | current `submission.py` = `dev/versions/e04_submission.py`; H30 multi-WG and H31 dual-stream routes closed |
 
 ### Per-problem backlogs
@@ -51,13 +51,13 @@ Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists ever
 - **bf16_proj**: H16/B1 remains scored at `1.2426×`. H27 validated that runtime fragment packing improves modeled consumer traffic `1.572×`, but its `11.808 us` structural floor misses the `5.271 us` score budget by `2.24×`; the family is closed before MMA integration.
 - **attention_decode**: H08 remains scored at `1.5362×`; verify-16/32 remain weakest at `1.117/1.106×`. H22's true mapping did not deliver adjacent-lane whole-row loads, and corrected clustered H24 cost `798.24 us`; all tested producer/DSMEM families are closed. A new route must avoid per-tile cluster barriers and overlap gather inside the consumer.
 - **moe_w4a16**: E04 remains scored at `1.8059×`; decode-32 remains weakest at `1.411×`. H24's lossless 5-bit scale stream regressed the six-load GM by `4.32%`; H25's persistent-X probe passed functionality but violated its fixed shared-memory contract by 120 bytes and stopped before timing.
-- **decode_layer**: H23 remains scored at `1.6059×`. H27 calculates a `1.0394×` optimistic score ceiling for eliminating the two T<=32 residual/RMS boundaries; a +2% candidate requires paired two-boundary deltas of `<=3.21/3.45/2.59/2.69 us` at T=1/8/16/32. Implement the cooperative resident-producer Stage A next.
+- **decode_layer**: H23 remains scored at `1.6059×`. H28's 128-CTA cooperative resident-boundary Stage A passed correctness, repeatability, zero-spill and residency, but its T=1/8/16/32 incremental costs were `19.168/32.176/42.944/68.144 us`, missing the fixed `3.21/3.45/2.59/2.69 us` ceilings by `5.97–25.33×`. Close the resident/global-handoff family before Stage B.
 - **prefill_layer**: E04 remains scored at `1.3130×`; turn 1 remains weakest at `1.099×`. H30's four-warpgroup shared-X GEMM was `0.615×` the incumbent; H31 exposed only `77.856 us` / `1.0527×` of dual-stream overlap, projecting `+0.91%` score. Both routes are closed.
 
 ## Next round plan
 
-1. **Implement decode H27's resident-boundary Stage A.** Keep it to the frozen 128-CTA cooperative topology and T=1/8/16/32 delta gates. A fresh executable entry must freeze the script/hash/command before H100; the paper entry alone is not an execution preregistration.
-2. **Use the architecture viability ladder for every next family.** The first round showed why: H24 attention and H27 BF16 were stopped at structural floors, before expensive consumer/MMA integration. Keep the one-deep H100 queue full only with reviewed, preregistered probes whose residual score budget is positive.
+1. **Select the next positive-residual architecture before coding.** The current ready queue is empty after H28. Do not reopen the closed attention cluster, prefill fixed-WGMMA/dual-stream, MoE scale/persistent-X, BF16 runtime-X-pack or decode resident-handoff families without a materially different mechanism and a new score budget.
+2. **Use the architecture viability ladder for every next family.** The first round showed why: H24 attention, H27 BF16 and H28 decode were stopped at structural floors before expensive consumer/MMA integration. Keep the one-deep H100 queue full only with reviewed, preregistered probes whose residual score budget is positive.
 3. **Use the judge only after a local decision.** There is no score-ready candidate now. The project-wide rule is one official job per PT day, chosen only after H100 convergence and a credible >=2%-of-score opportunity.
 4. **Per-problem backlogs remain authoritative.** Keep completed/refuted ideas and exact starting files there; keep this section limited to cross-problem sequencing.
 
