@@ -133,6 +133,7 @@ another queued result to become valid. It is not permission for the worker to in
 follow-up runs. Both `python` and `python3` are accepted. Higher integer priority runs first, FIFO within a priority.
 
 ```sh
+export OKC_H100=lei1liu@89.169.110.239  # use the currently confirmed endpoint
 export OKC_H100_IDENTITY=/Users/cokeice/.ssh/nebius_personal
 python3 tools/h100/ready_queue.py add muse_bf16_proj/dev/queue/Hxx.json
 python3 tools/h100/ready_queue.py status
@@ -147,6 +148,11 @@ before a user-requested pause. A second worker on the same common Git directory 
 rejected. Designate one dispatching checkout across machines; do not combine the shared
 worker with other workers, manual runs or manual prequeues. The project-wide limit is
 one GPU holder and at most one remote waiter, not a requirement to create a waiter.
+
+Admission requires explicit `OKC_H100`; there is no silent queue endpoint default.
+Endpoint and identity are frozen by `add`, so exporting them only on `work` cannot
+repair an incorrectly admitted job. A transport-only failure gets a fresh recorded
+retry; do not repeatedly connect to a known stale endpoint.
 
 Enqueue freezes **committed HEAD**, records script and whole-source hashes, and rejects
 dirty problem/tools paths, duplicate experiment IDs/workspaces or non-pending entries.

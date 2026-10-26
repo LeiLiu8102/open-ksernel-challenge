@@ -203,6 +203,9 @@ raise SystemExit(subprocess.call(command))
 
 class QueueTests(unittest.TestCase):
     def setUp(self):
+        transport = mock.patch.dict(os.environ, {"OKC_H100": "unit@fake-admission"})
+        transport.start()
+        self.addCleanup(transport.stop)
         self.temp = tempfile.TemporaryDirectory(prefix="okc-queue-test-")
         self.root = Path(self.temp.name)
         self.problem = "muse_example"
@@ -236,6 +239,23 @@ class QueueTests(unittest.TestCase):
         return {"problem": self.problem, "experiment": entry, "workspace": "unit-" + entry.lower(),
                 "owner": "unit", "question": "does this change the decision?", "independent": True,
                 "priority": priority, "argv": ["python", self.problem + "/dev/probe.py"]}
+
+    def test_admission_requires_explicit_host_before_snapshot_or_queue_mutation(self):
+        for value in (None, "", "   "):
+            with mock.patch.dict(os.environ, {}, clear=True):
+                if value is not None:
+                    os.environ["OKC_H100"] = value
+                with self.assertRaisesRegex(ValueError, "set OKC_H100 explicitly"):
+                    self.queue.add(self.manifest())
+            self.assertEqual(self.queue.status(), [])
+            self.assertFalse((self.root / "h100_out").exists())
+
+    def test_admission_freezes_explicit_host_and_identity(self):
+        with mock.patch.dict(os.environ, {"OKC_H100": "unit@new-vm", "OKC_H100_IDENTITY": "/tmp/unit-key"}):
+            run_id = self.queue.add(self.manifest())
+        row = self.queue.conn.execute("SELECT manifest FROM jobs WHERE id=?", (run_id,)).fetchone()
+        self.assertEqual(json.loads(row["manifest"])["transport"],
+                         {"OKC_H100": "unit@new-vm", "OKC_H100_IDENTITY": "/tmp/unit-key"})
 
     def test_ready_snapshot_ignores_subsequent_worktree_edits_and_exports_evidence(self):
         run_id = self.queue.add(self.manifest())

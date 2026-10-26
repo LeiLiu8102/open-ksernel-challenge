@@ -88,6 +88,10 @@ class ReadyQueue:
                               (job_id, utcnow(), json.dumps(event, sort_keys=True)))
 
     def add(self, manifest):
+        # Admission freezes transport; worker environment cannot repair a stale default.
+        host = os.environ.get("OKC_H100", "").strip()
+        if not host:
+            raise ValueError("set OKC_H100 explicitly before queue add; transport is frozen at admission")
         manifest = dict(manifest)
         for key in ("problem", "experiment", "owner", "workspace", "question"):
             if not isinstance(manifest.get(key), str) or not manifest[key].strip():
@@ -150,7 +154,7 @@ class ReadyQueue:
         manifest["source_sha256"] = tree_digest(source)
         # Record endpoint and identity selection locally; credentials are never copied.
         manifest["transport"] = {
-            "OKC_H100": os.environ.get("OKC_H100", "lei1liu@195.242.10.14"),
+            "OKC_H100": host,
             "OKC_H100_IDENTITY": os.environ.get("OKC_H100_IDENTITY", ""),
         }
         with self.conn:
