@@ -2495,3 +2495,27 @@ def _fused_store_kv(k, v, k_cache, v_cache, locations):
     assert k.shape[1] == v.shape[1] == 128 and k.stride(1) == v.stride(1) == 1
     return _fused_store_kv_kernel[(triton.cdiv(k.numel(), 512),)](
         k, v, k_cache, v_cache, locations, k.shape[0], k.stride(0), v.stride(0), 512, num_warps=4)
+
+
+# H42: retain only the T753 pair independently positive at complete-load scope in H41.
+class _BoundaryBackendChoice:
+    def __init__(self, original, token_counts):
+        self.original = original
+        self.token_counts = token_counts
+
+    def __call__(self, stream, branch, *args, **kwargs):
+        if branch.shape[0] in self.token_counts:
+            return self.original.forward_triton(stream, branch, *args, **kwargs)
+        return self.original(stream, branch, *args, **kwargs)
+
+
+def _select_boundary_backends(state):
+    state["attn_boundary"] = _BoundaryBackendChoice(state["attn_boundary"], (753,))
+    state["ffn_boundary"] = _BoundaryBackendChoice(state["ffn_boundary"], (753,))
+    return state
+
+
+_h36_prepare = prepare
+
+def prepare(weights):
+    return _select_boundary_backends(_h36_prepare(weights))
