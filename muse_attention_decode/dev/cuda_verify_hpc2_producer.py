@@ -30,6 +30,7 @@ SPLITS = h18.SPLITS
 BN = h18.BN
 BLOCKS = BATCH * SPLITS
 THREADS = 256
+SMEM_BYTES = 65536
 GATHER_GATE_US = 145.0
 CONVERT_GATE_US = 190.0
 
@@ -46,9 +47,11 @@ constexpr int SPLITS = 16;
 constexpr int BN = 32;
 constexpr int THREADS = 256;
 constexpr int HEAD_ELEMS = BN * D;
+constexpr int V_HEAD_ELEMS = 64 * D;
 constexpr int RAW_ONE = 2 * HKV * HEAD_ELEMS;
 constexpr int RAW_TOTAL = 2 * RAW_ONE;
-constexpr int CVT_ONE = 2 * HKV * HEAD_ELEMS * sizeof(half);
+constexpr int CVT_ONE =
+    HKV * (HEAD_ELEMS + V_HEAD_ELEMS) * sizeof(half);
 
 __device__ __forceinline__ half fp8_to_half(unsigned char raw) {
   __nv_fp8_e4m3 x;
@@ -137,10 +140,9 @@ __device__ __forceinline__ void producer_body(
         const int in_head = x - h * HEAD_ELEMS;
         const int n = in_head >> 6;
         const int d = in_head & 63;
-        const int dst = h * HEAD_ELEMS;
-        ks[dst + k_index(n, d)] =
+        ks[h * HEAD_ELEMS + k_index(n, d)] =
             fp8_to_half(raw[h * HEAD_ELEMS + in_head]);
-        vs[dst + v_index(n, d)] = fp8_to_half(
+        vs[h * V_HEAD_ELEMS + v_index(n, d)] = fp8_to_half(
             raw[HKV * HEAD_ELEMS + h * HEAD_ELEMS + in_head]);
       }
       __threadfence_block();
@@ -167,11 +169,11 @@ __device__ __forceinline__ void producer_body(
         probe8[8 * blockIdx.x + 4 * h] =
             ks[h * HEAD_ELEMS + k_index(0, 0)];
         probe8[8 * blockIdx.x + 4 * h + 1] =
-            vs[h * HEAD_ELEMS + v_index(0, 0)];
+            vs[h * V_HEAD_ELEMS + v_index(0, 0)];
         probe8[8 * blockIdx.x + 4 * h + 2] =
             ks[h * HEAD_ELEMS + k_index(31, 63)];
         probe8[8 * blockIdx.x + 4 * h + 3] =
-            vs[h * HEAD_ELEMS + v_index(31, 63)];
+            vs[h * V_HEAD_ELEMS + v_index(31, 63)];
       }
     }
     if constexpr (VALIDATE) {
@@ -188,7 +190,7 @@ __device__ __forceinline__ void producer_body(
           whole_probe[base + in_head] =
               ks[h * HEAD_ELEMS + k_index(n, d)];
           whole_probe[base + HKV * HEAD_ELEMS + in_head] =
-              vs[h * HEAD_ELEMS + v_index(n, d)];
+              vs[h * V_HEAD_ELEMS + v_index(n, d)];
         }
       }
     }
@@ -199,7 +201,7 @@ extern "C" __global__ __launch_bounds__(THREADS) void producer_convert_hpc2(
     const unsigned char* kc, const unsigned char* vc, const int* page_table,
     const int* seq_lens, u32* raw_sink, half* probe8, half* whole_probe,
     int pt_stride) {
-  __shared__ __align__(1024) unsigned char storage[49152];
+  extern __shared__ __align__(1024) unsigned char storage[];
   producer_body<1, 0>(kc, vc, page_table, seq_lens, raw_sink, probe8,
                       whole_probe, pt_stride, storage);
 }
@@ -208,7 +210,7 @@ extern "C" __global__ __launch_bounds__(THREADS) void producer_gather_hpc2(
     const unsigned char* kc, const unsigned char* vc, const int* page_table,
     const int* seq_lens, u32* raw_sink, half* probe8, half* whole_probe,
     int pt_stride) {
-  __shared__ __align__(1024) unsigned char storage[49152];
+  extern __shared__ __align__(1024) unsigned char storage[];
   producer_body<0, 0>(kc, vc, page_table, seq_lens, raw_sink, probe8,
                       whole_probe, pt_stride, storage);
 }
@@ -217,7 +219,7 @@ extern "C" __global__ __launch_bounds__(THREADS) void producer_validate_hpc2(
     const unsigned char* kc, const unsigned char* vc, const int* page_table,
     const int* seq_lens, u32* raw_sink, half* probe8, half* whole_probe,
     int pt_stride) {
-  __shared__ __align__(1024) unsigned char storage[49152];
+  extern __shared__ __align__(1024) unsigned char storage[];
   producer_body<1, 1>(kc, vc, page_table, seq_lens, raw_sink, probe8,
                       whole_probe, pt_stride, storage);
 }
@@ -233,6 +235,8 @@ class HPC2ProducerKernels:
         self.convert = module.get_function("producer_convert_hpc2")
         self.gather = module.get_function("producer_gather_hpc2")
         self.validate = module.get_function("producer_validate_hpc2")
+        for fn in (self.convert, self.gather, self.validate):
+            fn.max_dynamic_shared_size_bytes = SMEM_BYTES
 
     @staticmethod
     def launch(fn: cp.RawKernel, data: dict[str, object], raw_sink: torch.Tensor,
@@ -248,7 +252,7 @@ class HPC2ProducerKernels:
             np.int32(data["page_table"].stride(0)),
         )
         with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
-            fn((BLOCKS,), (THREADS,), args)
+            fn((BLOCKS,), (THREADS,), args, shared_mem=SMEM_BYTES)
 
 
 def _last_tile_reference(data: dict[str, object], b: int,
