@@ -1,0 +1,10 @@
+{
+  "problem": "muse_moe_w4a16",
+  "experiment": "H28",
+  "owner": "moe owner",
+  "workspace": "moe-h28-persistent-g1-smoke",
+  "question": "Does H27's complete production G1 core return and match E04 when isolated from the cooperative handoff and G2 load?",
+  "independent": true,
+  "priority": 20,
+  "argv": ["python", "muse_moe_w4a16/dev/h28_persistent_g1_smoke.py"]
+}
