@@ -1,0 +1,25 @@
+{
+  "experiment": "muse_attention_decode/H29",
+  "id": "q-3ef19192e46f4617a255a1e7aeb33763",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_attention_decode/dev/h29_sliding_fp8_probe.py",
+      "--reps",
+      "101"
+    ],
+    "experiment": "H29",
+    "independent": true,
+    "owner": "attention owner",
+    "priority": 20,
+    "problem": "muse_attention_decode",
+    "question": "Which current verify-sliding production shapes preserve a positive allowed-FP8-query benefit with actual spec bounds and two-input paired evidence?",
+    "script_sha256": "8aebad90cec5fa0a8f6e430a1c022812cc1a46708e95acc1c587dc3bb581e4f6",
+    "source_sha256": "ef10975d70f631f3c55bfd3cd81a4e102e55e7cb1a51fab47a358901eb4f2c5f",
+    "workspace": "attn-h26plus-20261025b-h29-slide"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "d853d15a13ad63331973ff0414f94adf0487dba7",
+  "state": "completed"
+}
