@@ -154,8 +154,8 @@ HARD = {
     "prefetch": {},      # (tokens, sliding) -> pooler bytes (o is always prefetched when set)
     # token bucket -> muse_moe_w4a16 kernel plan (their H100 tuning, H04): ("a", NT, XMODE, ASSIGN,
     # CTAs/SM), ("b", NT, R, CTAs/SM) or ("c", NT, KSPLIT, CTAs/SM) per GEMM, optional "pdl"
-    "mw_plans": {1: {"m": ("m", 1, 1, 3)},  # H18: merged GEMM1+GEMM2 (spin-wait, co-resident grid)
-                 8: {"m": ("m", 1, 1, 4)},
+    "mw_plans": {1: {"m": ("mf", 1, 1, 3)},  # H18: merged GEMM1+GEMM2 (spin-wait, co-resident grid)
+                 8: {"m": ("mf", 1, 1, 4)},
                  16: {"m": ("m", 1, 1, 4)},
                  32: {"m": ("m", 2, 1, 4)},
                  128: {"m": ("m", 2, 1, 4)},
