@@ -1,0 +1,13 @@
+{
+  "problem": "muse_prefill_layer",
+  "experiment": "H38",
+  "owner": "prefill owner",
+  "workspace": "prefill-h32plus-20261025b-h38",
+  "question": "Do the fixed existing Triton boundary implementations provide credible per-key small gains over B300-tuned default JIT on actual H100 prefill inputs?",
+  "independent": true,
+  "priority": 15,
+  "argv": [
+    "python",
+    "muse_prefill_layer/dev/h38_boundary_backends.py"
+  ]
+}
