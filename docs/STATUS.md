@@ -1,6 +1,10 @@
 # Current state — 2026-10-25 PT
 
-**VM stopped by the user. Do not reconnect or start GPU work until the user restarts it.**
+**VM restarted by the user at `lei1liu@89.169.110.239` (2026-10-25 PT).**
+The new IP's ED25519 and RSA public keys match the previously trusted `195.242.10.14` keys.
+BF16 H28 revalidated exact H16/B1: 9/9 tests, 30/30 scored shapes, `1.247486×`
+(H26 `1.2467×`); all six load drifts are within the preregistered 5% guard. GPU work may resume
+through the single ready-queue worker and `run.sh --lock`.
 MoE H26–H33 are complete. H31 preserves a `1.016125×` combinable local winner; no new candidate meets the full promotion gate.
 This file is a dated snapshot. Per-problem Backlogs/results and live jobs take precedence over copied ranks.
 
