@@ -1,0 +1,10 @@
+{
+  "problem": "muse_attention_decode",
+  "experiment": "H33",
+  "owner": "attention owner",
+  "workspace": "attn-h26plus-20261025b-h33-stalls",
+  "question": "Is the actual current native-FP8 QK to softmax to FP16 PV serial chain exposed in hardware, beyond the existing memory pipeline and inter-CTA hiding?",
+  "independent": true,
+  "priority": 15,
+  "argv": ["python", "muse_attention_decode/dev/h33_production_stall_audit.py"]
+}
