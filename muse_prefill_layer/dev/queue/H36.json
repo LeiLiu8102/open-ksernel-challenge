@@ -1,0 +1,26 @@
+{
+  "problem": "muse_prefill_layer",
+  "experiment": "H36",
+  "owner": "prefill owner",
+  "workspace": "prefill-h32plus-20261025b-h36",
+  "question": "Does the self-contained dual-stream plus exact KV fusion composition pass every test/scored shape and scaled fallback on fresh inputs?",
+  "independent": true,
+  "priority": 20,
+  "argv": [
+    "python",
+    "tools/h100/bench.py",
+    "muse_prefill_layer",
+    "--file",
+    "dev/versions/h36_dual_kv.py",
+    "--case",
+    "batch=1,ctx=0,layer=sliding,q_len=300,page=64,kv_scale=1.25,dist=outliers",
+    "--tests",
+    "--scored",
+    "--reps",
+    "20",
+    "--seed",
+    "20261028",
+    "--json",
+    "h100_out/prefill_h36_complete.json"
+  ]
+}
