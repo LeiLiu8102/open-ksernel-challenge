@@ -1,0 +1,20 @@
+OKC_EVENT {"at": "2026-10-26T05:35:20.886546+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1118704864852458, "pid": 20288, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T05:35:29.523940+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1897235639710, "pid": 7099, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T05:35:29.524178+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1897235872619, "pid": 7099, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T05:35:30.971340+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1898683043548, "pid": 7106, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T05:35:31.221654+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1898933359808, "pid": 7106, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "probe", "stage": "checking"}
+replay overhead 3.47 us (one 4.67, two 5.87)
+OKC_EVENT {"at": "2026-10-26T05:35:33.857259+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1901568964854, "pid": 7106, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "probe", "stage": "benchmarking"}
+H26 b16_s20261025: fp8=168.592us fp16=187.888us ratio=1.114703 [1.112176,1.116544]
+OKC_EVENT {"at": "2026-10-26T05:35:33.957026+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1901668726259, "pid": 7106, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T05:35:38.099891+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1905811596289, "pid": 7106, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "probe", "stage": "benchmarking"}
+H26 b32_s20261025: fp8=358.288us fp16=368.048us ratio=1.027461 [1.023940,1.032746]
+OKC_EVENT {"at": "2026-10-26T05:35:38.203988+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1905915692092, "pid": 7106, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T05:35:39.227160+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1906938864787, "pid": 7106, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "probe", "stage": "benchmarking"}
+H26 b16_s20261026: fp8=169.584us fp16=189.424us ratio=1.116067 [1.112859,1.118281]
+OKC_EVENT {"at": "2026-10-26T05:35:39.330415+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1907042116130, "pid": 7106, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T05:35:41.362981+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1909074685357, "pid": 7106, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "probe", "stage": "benchmarking"}
+H26 b32_s20261026: fp8=354.512us fp16=366.320us ratio=1.031173 [1.028449,1.035448]
+OKC_EVENT {"at": "2026-10-26T05:35:41.454126+00:00", "details": {"outcome": "promising"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1909165826245, "pid": 7106, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-26T05:35:41.809572+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1909521277010, "pid": 7099, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T05:35:42.017267+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1118725995666458, "pid": 20384, "run_id": "q-d8b7c25597d24859bac5df1432703d68", "source": "transport", "stage": "copying_back"}

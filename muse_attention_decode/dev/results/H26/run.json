@@ -1,0 +1,25 @@
+{
+  "experiment": "muse_attention_decode/H26",
+  "id": "q-d8b7c25597d24859bac5df1432703d68",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_attention_decode/dev/h26_production_fp8_probe.py",
+      "--reps",
+      "41"
+    ],
+    "experiment": "H26",
+    "independent": true,
+    "owner": "attention owner",
+    "priority": 20,
+    "problem": "muse_attention_decode",
+    "question": "Does exact current H08 production codegen support native allowed FP8 QK with a reproducible complete-call benefit at its fixed verify-full plans?",
+    "script_sha256": "6c07954c870e6be2136b95bbdd2536b2de7903d19f0c472f8e1943f25934077e",
+    "source_sha256": "e134804f9bc2877333f17bff1978016573b5365299602dcd57e7b64ef34bd32f",
+    "workspace": "attn-h26plus-20261025b-fp8prod"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "0ae6cd819fc40438b542ccddc0765c693b6c1d04",
+  "state": "completed"
+}
