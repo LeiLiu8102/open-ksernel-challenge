@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_bf16_proj/H29",
+  "id": "q-cdc0936fede6403a96aececc8031baba",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_bf16_proj/dev/bulkw_h29.py"
+    ],
+    "experiment": "H29",
+    "independent": true,
+    "owner": "bf16 owner",
+    "priority": 10,
+    "problem": "muse_bf16_proj",
+    "question": "Does a fixed double-buffered bulk-W service path at exact o M8 geometry leave a meaningful transport margin over identical direct packed loads?",
+    "script_sha256": "2e46f527242fff72c5ff5e3c6434f28d0f7d72dff0a24e9d8355287c2230f8d5",
+    "source_sha256": "aa14f987fa2fa0acc2d4f065ab24e313107b93f56b9381a75da91d18d4d966d2",
+    "workspace": "bf16-h29-bulkw-20261025"
+  },
+  "note": "Offline control review: direct LDG checksum lacks the explicit async ring already present in the incumbent Triton pointer path; use a fresh matched cp.async control entry before any GPU run.",
+  "returncode": null,
+  "revision": "43404f09bea3c2a73d2e01d67b0403cbed15944c",
+  "state": "cancelled"
+}
