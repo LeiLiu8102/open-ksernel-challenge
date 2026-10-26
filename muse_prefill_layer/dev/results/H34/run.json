@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_prefill_layer/H34",
+  "id": "q-43ebf45731d6431bb03dd46bcb22e0fd",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_prefill_layer/dev/h34_full_layer.py"
+    ],
+    "experiment": "H34",
+    "independent": true,
+    "owner": "prefill owner",
+    "priority": 20,
+    "problem": "muse_prefill_layer",
+    "question": "Does the unchanged H33 full-layer preservation gate complete after the minimal local import-path repair?",
+    "script_sha256": "99e4dad6bc6a279c6dd945ffc399dc790e94ab3930ae3b84bc87d6877c7693f6",
+    "source_sha256": "847e5f3271a055bd1e80e05babb61460efba6a6767866104093fc455f5fbe3a0",
+    "workspace": "prefill-h32plus-20261025b-h34"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "a247333d36a5e82b59555aadf8971066d161a7d6",
+  "state": "completed"
+}
