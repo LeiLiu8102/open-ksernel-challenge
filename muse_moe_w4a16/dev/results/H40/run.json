@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H40",
+  "id": "q-0f597266d7dd44a49d4d6a10df4c3937",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h40_conditional_weighted_confirmation.py"
+    ],
+    "experiment": "H40",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Does unchanged H39's credible two-expert subset contribution survive a fresh seven-route full weighted H31 integration gate?",
+    "script_sha256": "82379f3ab3175b24fe954ac303d8b3e798b3c6eb98115dfd9cf584a4039582dd",
+    "source_sha256": "9064527ff90ac6a55c28aac01ecd29195d1ac22199bb7d4ffc06facbcdf7fde9",
+    "workspace": "moe-h35plus-20261025b-conditional-weighted"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "d37811758fd838932d04c67440f1d17957cbe68e",
+  "state": "completed"
+}
