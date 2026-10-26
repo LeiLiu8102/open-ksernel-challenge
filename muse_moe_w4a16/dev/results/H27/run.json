@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H27",
+  "id": "q-41a3e38dc69e4cd1ab071b2ed359436f",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h27_persistent_x_g1_core.py"
+    ],
+    "experiment": "H27",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 20,
+    "problem": "muse_moe_w4a16",
+    "question": "Does complete production G1 work overlap the viable persistent-X floor enough to remain below the complete-candidate ceiling?",
+    "script_sha256": "acd0ba6acb05111d474a7856078a23cb5ce0f2723f313720869936297e14f6c9",
+    "source_sha256": "963dce463fcafe8cd351bcfe04844ac1e0eeb115df2c064e66b4d8160f7927ee",
+    "workspace": "moe-h27-persistent-x-g1-core"
+  },
+  "note": "Confirmed remote lock free and GPU idle after terminating hung H27 PID 17498; probe stalled in checking before timing",
+  "returncode": null,
+  "revision": "a7a7c95e793a903627f79023f60d3f497bf8ebb8",
+  "state": "interrupted"
+}

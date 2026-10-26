@@ -1,0 +1,51 @@
+{
+  "checks": [],
+  "events": [
+    {
+      "at": "2026-10-26T02:50:10.862443+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 8357632436737,
+      "pid": 17498,
+      "run_id": "q-41a3e38dc69e4cd1ab071b2ed359436f",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T02:50:17.866404+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 8364636398305,
+      "pid": 17498,
+      "run_id": "q-41a3e38dc69e4cd1ab071b2ed359436f",
+      "source": "probe",
+      "stage": "compiling"
+    },
+    {
+      "at": "2026-10-26T02:50:19.320926+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 8366090920191,
+      "pid": 17498,
+      "run_id": "q-41a3e38dc69e4cd1ab071b2ed359436f",
+      "source": "probe",
+      "stage": "checking"
+    }
+  ],
+  "experiment": "H27",
+  "outcome": "incomplete",
+  "resources": {
+    "h27_timed": {
+      "block_capacity": 132,
+      "ctas_per_sm": 1,
+      "dynamic_shared_bytes": 131072,
+      "local_bytes": 0,
+      "registers": 66,
+      "static_shared_bytes": 128
+    }
+  },
+  "run_id": "q-41a3e38dc69e4cd1ab071b2ed359436f",
+  "schema": 1,
+  "script_sha256": "acd0ba6acb05111d474a7856078a23cb5ce0f2723f313720869936297e14f6c9",
+  "timings": {}
+}
