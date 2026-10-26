@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_prefill_layer/H32",
+  "id": "q-8b3d39ec9a0d4d21bb98b8e3fda1a0f0",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_prefill_layer/dev/h32_repeat_audit.py"
+    ],
+    "experiment": "H32",
+    "independent": true,
+    "owner": "prefill owner",
+    "priority": 20,
+    "problem": "muse_prefill_layer",
+    "question": "Are H31 numerical differences legitimate serial self-variation, and is its small stage gain credible under both router proxies and formal layer checks?",
+    "script_sha256": "8ba5a8af7644ae3e445305e60c9728ad33920508eef6ca371f7a0a7b596d5d21",
+    "source_sha256": "23969eeff17beacfe5d63965421ec08ab62e5dfa5ea68b3c8c67d9d4223dfd9d",
+    "workspace": "prefill-h32plus-20261025b-h32"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "31b101ba766c0536776d37b49945f481bcdf82de",
+  "state": "completed"
+}

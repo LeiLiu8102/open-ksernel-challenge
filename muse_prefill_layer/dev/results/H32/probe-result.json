@@ -1,0 +1,707 @@
+{
+  "checks": [
+    {
+      "kind": "validity",
+      "name": "incumbent_hash",
+      "observed": null,
+      "passed": true,
+      "reason": "exact E04 incumbent and unchanged H31 scheduling helper"
+    },
+    {
+      "kind": "validity",
+      "name": "fixed_cuda",
+      "observed": null,
+      "passed": true,
+      "reason": "production CUDA branch available"
+    },
+    {
+      "kind": "validity",
+      "name": "fixed_serial_finite",
+      "observed": null,
+      "passed": true,
+      "reason": "every full stage output finite"
+    },
+    {
+      "kind": "validity",
+      "name": "fixed_serial_reference",
+      "observed": [
+        0.004516315180808306,
+        0.004516315180808306,
+        0.004516315180808306
+      ],
+      "passed": true,
+      "reason": "24 sampled tokens against the same FP32 MoE reference, <=1%"
+    },
+    {
+      "kind": "validity",
+      "name": "fixed_dual_finite",
+      "observed": null,
+      "passed": true,
+      "reason": "every full stage output finite"
+    },
+    {
+      "kind": "validity",
+      "name": "fixed_dual_reference",
+      "observed": [
+        0.004516315180808306,
+        0.004516315180808306,
+        0.004516315180808306
+      ],
+      "passed": true,
+      "reason": "24 sampled tokens against the same FP32 MoE reference, <=1%"
+    },
+    {
+      "kind": "validity",
+      "name": "fixed_serial_formal_layer",
+      "observed": "update relative L2 error 5.318e-02 (worst row 1.179e-01) [bound 0.121]; attention input relative L2 error 3.443e-02 (worst row 7.496e-02) [bound 0.079]",
+      "passed": true,
+      "reason": "unchanged local formal checker including routing, row bounds and KV cache"
+    },
+    {
+      "kind": "validity",
+      "name": "fixed_dual_formal_layer",
+      "observed": "update relative L2 error 5.318e-02 (worst row 1.179e-01) [bound 0.121]; attention input relative L2 error 3.443e-02 (worst row 7.496e-02) [bound 0.079]",
+      "passed": true,
+      "reason": "unchanged local formal checker including routing, row bounds and KV cache"
+    },
+    {
+      "kind": "validity",
+      "name": "fixed_gb1_n6_r2_w8_spill",
+      "observed": 0,
+      "passed": true,
+      "reason": "unchanged production CUDA branch does not spill"
+    },
+    {
+      "kind": "validity",
+      "name": "fixed_gb2_n6_r2_w8_spill",
+      "observed": 0,
+      "passed": true,
+      "reason": "unchanged production CUDA branch does not spill"
+    },
+    {
+      "kind": "validity",
+      "name": "fixed_net_positive",
+      "observed": null,
+      "passed": true,
+      "reason": "all overhead-adjusted samples positive"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "fixed_preservation",
+      "observed": [
+        1.0469505667203722,
+        1.0522051968572
+      ],
+      "passed": true,
+      "reason": "preserve only a positive 95% paired bootstrap interval under both route proxies"
+    },
+    {
+      "kind": "validity",
+      "name": "h31_selected_cuda",
+      "observed": null,
+      "passed": true,
+      "reason": "production CUDA branch available"
+    },
+    {
+      "kind": "validity",
+      "name": "h31_selected_serial_finite",
+      "observed": null,
+      "passed": true,
+      "reason": "every full stage output finite"
+    },
+    {
+      "kind": "validity",
+      "name": "h31_selected_serial_reference",
+      "observed": [
+        0.004446289036422968,
+        0.004446279723197222,
+        0.004446287639439106
+      ],
+      "passed": true,
+      "reason": "24 sampled tokens against the same FP32 MoE reference, <=1%"
+    },
+    {
+      "kind": "validity",
+      "name": "h31_selected_dual_finite",
+      "observed": null,
+      "passed": true,
+      "reason": "every full stage output finite"
+    },
+    {
+      "kind": "validity",
+      "name": "h31_selected_dual_reference",
+      "observed": [
+        0.0044462778605520725,
+        0.0044462778605520725,
+        0.004446287639439106
+      ],
+      "passed": true,
+      "reason": "24 sampled tokens against the same FP32 MoE reference, <=1%"
+    },
+    {
+      "kind": "validity",
+      "name": "h31_selected_serial_formal_layer",
+      "observed": "update relative L2 error 5.293e-02 (worst row 1.101e-01) [bound 0.121]; attention input relative L2 error 3.452e-02 (worst row 7.510e-02) [bound 0.079]",
+      "passed": true,
+      "reason": "unchanged local formal checker including routing, row bounds and KV cache"
+    },
+    {
+      "kind": "validity",
+      "name": "h31_selected_dual_formal_layer",
+      "observed": "update relative L2 error 5.293e-02 (worst row 1.101e-01) [bound 0.121]; attention input relative L2 error 3.452e-02 (worst row 7.510e-02) [bound 0.079]",
+      "passed": true,
+      "reason": "unchanged local formal checker including routing, row bounds and KV cache"
+    },
+    {
+      "kind": "validity",
+      "name": "h31_selected_gb1_n6_r2_w8_spill",
+      "observed": 0,
+      "passed": true,
+      "reason": "unchanged production CUDA branch does not spill"
+    },
+    {
+      "kind": "validity",
+      "name": "h31_selected_gb2_n6_r2_w8_spill",
+      "observed": 0,
+      "passed": true,
+      "reason": "unchanged production CUDA branch does not spill"
+    },
+    {
+      "kind": "validity",
+      "name": "h31_selected_net_positive",
+      "observed": null,
+      "passed": true,
+      "reason": "all overhead-adjusted samples positive"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "h31_selected_preservation",
+      "observed": [
+        1.050374403704985,
+        1.0531951591361561
+      ],
+      "passed": true,
+      "reason": "preserve only a positive 95% paired bootstrap interval under both route proxies"
+    }
+  ],
+  "conclusion": "Both routing proxies preserve a small scheduling win; propose full-layer validation",
+  "confidence": {
+    "fixed": {
+      "credible_positive": true,
+      "geomean_speedup_ci95": [
+        1.0469505667203722,
+        1.0522051968572
+      ],
+      "mean_saving_ci95_us": [
+        52.474990487098694,
+        58.497004210948944
+      ]
+    },
+    "h31_selected": {
+      "credible_positive": true,
+      "geomean_speedup_ci95": [
+        1.050374403704985,
+        1.0531951591361561
+      ],
+      "mean_saving_ci95_us": [
+        75.25798678398132,
+        79.3520100414753
+      ]
+    }
+  },
+  "events": [
+    {
+      "at": "2026-10-26T05:34:50.921491+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 1858633196699,
+      "pid": 6702,
+      "run_id": "q-8b3d39ec9a0d4d21bb98b8e3fda1a0f0",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T05:34:50.922091+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 1858633788579,
+      "pid": 6702,
+      "run_id": "q-8b3d39ec9a0d4d21bb98b8e3fda1a0f0",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T05:34:53.073902+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 1860785607530,
+      "pid": 6702,
+      "run_id": "q-8b3d39ec9a0d4d21bb98b8e3fda1a0f0",
+      "source": "probe",
+      "stage": "checking"
+    },
+    {
+      "at": "2026-10-26T05:34:59.668582+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 1867380284590,
+      "pid": 6702,
+      "run_id": "q-8b3d39ec9a0d4d21bb98b8e3fda1a0f0",
+      "source": "probe",
+      "stage": "benchmarking"
+    },
+    {
+      "at": "2026-10-26T05:35:00.338903+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 1868050615018,
+      "pid": 6702,
+      "run_id": "q-8b3d39ec9a0d4d21bb98b8e3fda1a0f0",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T05:35:00.598586+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 1868310289202,
+      "pid": 6702,
+      "run_id": "q-8b3d39ec9a0d4d21bb98b8e3fda1a0f0",
+      "source": "probe",
+      "stage": "checking"
+    },
+    {
+      "at": "2026-10-26T05:35:00.865535+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 1868577237386,
+      "pid": 6702,
+      "run_id": "q-8b3d39ec9a0d4d21bb98b8e3fda1a0f0",
+      "source": "probe",
+      "stage": "benchmarking"
+    },
+    {
+      "at": "2026-10-26T05:35:01.559567+00:00",
+      "details": {
+        "outcome": "promising"
+      },
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 1869271270320,
+      "pid": 6702,
+      "run_id": "q-8b3d39ec9a0d4d21bb98b8e3fda1a0f0",
+      "source": "probe",
+      "stage": "probe_finished"
+    }
+  ],
+  "experiment": "H32",
+  "outcome": "promising",
+  "repeat_audit": {
+    "fixed": {
+      "cross_rel": 8.215781235776376e-06,
+      "dual_bitwise_repeat": false,
+      "dual_reference_rel": [
+        0.004516315180808306,
+        0.004516315180808306,
+        0.004516315180808306
+      ],
+      "dual_self_rel": 1.0194981769018341e-05,
+      "serial_bitwise_repeat": false,
+      "serial_reference_rel": [
+        0.004516315180808306,
+        0.004516315180808306,
+        0.004516315180808306
+      ],
+      "serial_self_rel": 8.153946509992238e-06
+    },
+    "h31_selected": {
+      "cross_rel": 9.65068829827942e-06,
+      "dual_bitwise_repeat": false,
+      "dual_reference_rel": [
+        0.0044462778605520725,
+        0.0044462778605520725,
+        0.004446287639439106
+      ],
+      "dual_self_rel": 9.483050234848633e-06,
+      "serial_bitwise_repeat": false,
+      "serial_reference_rel": [
+        0.004446289036422968,
+        0.004446279723197222,
+        0.004446287639439106
+      ],
+      "serial_self_rel": 1.0007895980379544e-05
+    }
+  },
+  "resources": {
+    "fixed_gb1_n6_r2_w8": {
+      "local_size_bytes": 0,
+      "max_dynamic_shared_size_bytes": 149952,
+      "num_regs": 212
+    },
+    "fixed_gb2_n6_r2_w8": {
+      "local_size_bytes": 0,
+      "max_dynamic_shared_size_bytes": 149952,
+      "num_regs": 218
+    },
+    "h31_selected_gb1_n6_r2_w8": {
+      "local_size_bytes": 0,
+      "max_dynamic_shared_size_bytes": 149952,
+      "num_regs": 212
+    },
+    "h31_selected_gb2_n6_r2_w8": {
+      "local_size_bytes": 0,
+      "max_dynamic_shared_size_bytes": 149952,
+      "num_regs": 218
+    }
+  },
+  "routing": {
+    "fixed": {
+      "case": {
+        "batch": 4,
+        "ctx": 80000,
+        "dist": "soft",
+        "layer": "sliding",
+        "load": "turn 4",
+        "local_start": 0,
+        "page": 1,
+        "q_len": 753,
+        "router_load": 5543,
+        "seed": 1003,
+        "weight": 46
+      },
+      "counts": [
+        0,
+        551,
+        122,
+        211,
+        0,
+        0,
+        3,
+        0,
+        13,
+        131,
+        836,
+        0,
+        0,
+        31,
+        0,
+        0,
+        276,
+        0,
+        0,
+        13,
+        1933,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        4,
+        0,
+        0,
+        5,
+        0
+      ],
+      "router_seed": null,
+      "traffic": {
+        "cold_48_route_chunks": 23,
+        "cold_experts": 10,
+        "cold_packed_weight_source_bytes": 651165696,
+        "cold_routes": 809,
+        "explicit_cross_stream_handoffs": 2,
+        "hot_dequant_source_bytes": 84934656,
+        "hot_dequant_store_bytes": 301989888,
+        "hot_experts": 3,
+        "hot_routes": 3320
+      }
+    },
+    "h31_selected": {
+      "case": {
+        "batch": 4,
+        "ctx": 80000,
+        "dist": "soft",
+        "layer": "sliding",
+        "load": "turn 4",
+        "local_start": 32,
+        "page": 1,
+        "q_len": 753,
+        "router_load": 5543,
+        "seed": 1003,
+        "weight": 46
+      },
+      "counts": [
+        226,
+        10,
+        0,
+        0,
+        287,
+        52,
+        0,
+        172,
+        670,
+        1,
+        36,
+        0,
+        887,
+        0,
+        852,
+        0,
+        0,
+        155,
+        116,
+        68,
+        0,
+        0,
+        130,
+        0,
+        1403,
+        0,
+        3,
+        0,
+        0,
+        0,
+        0,
+        295
+      ],
+      "router_seed": 3298039462190180287,
+      "traffic": {
+        "cold_48_route_chunks": 40,
+        "cold_experts": 13,
+        "cold_packed_weight_source_bytes": 1132462080,
+        "cold_routes": 1551,
+        "explicit_cross_stream_handoffs": 2,
+        "hot_dequant_source_bytes": 113246208,
+        "hot_dequant_store_bytes": 402653184,
+        "hot_experts": 4,
+        "hot_routes": 3812
+      }
+    }
+  },
+  "run_id": "q-8b3d39ec9a0d4d21bb98b8e3fda1a0f0",
+  "schema": 1,
+  "script_sha256": "8ba5a8af7644ae3e445305e60c9728ad33920508eef6ca371f7a0a7b596d5d21",
+  "timings": {
+    "fixed": {
+      "candidate_samples_us": [
+        1142.8000170271844,
+        1137.743993429467,
+        1142.831965116784,
+        1117.8399759810418,
+        1111.7599445860833,
+        1116.6559893172234,
+        1108.5279423277825,
+        1112.9440504591912,
+        1118.7040049117059,
+        1114.4479948561639,
+        1118.5440260451287,
+        1118.9279991667718,
+        1112.3999792616814,
+        1111.5680176299065,
+        1112.4639946501702,
+        1111.7599445860833,
+        1113.9680582564324,
+        1116.2080008070916,
+        1116.7519527953118,
+        1121.8400436919183,
+        1118.032022146508,
+        1110.2879482787102,
+        1117.0399624388665,
+        1111.823959974572,
+        1114.831967977807,
+        1113.4560543578118,
+        1117.2639566939324,
+        1115.8880430739373,
+        1118.3840471785516,
+        1126.992030767724,
+        1117.39198747091,
+        1113.135977415368
+      ],
+      "candidate_us": 1116.4319950621575,
+      "control_samples_us": [
+        1207.664056448266,
+        1207.6960045378655,
+        1210.959954885766,
+        1206.0000139754266,
+        1169.4239813368767,
+        1168.975992826745,
+        1169.0079409163445,
+        1166.6080194991082,
+        1165.584011701867,
+        1165.7120424788445,
+        1164.2079788725823,
+        1167.5359446089715,
+        1168.4320408385247,
+        1165.9360367339104,
+        1171.4079815428704,
+        1162.6079517882317,
+        1172.624035505578,
+        1164.2079788725823,
+        1169.0400082152337,
+        1169.6479755919427,
+        1170.0000006239861,
+        1162.799997953698,
+        1166.2559944670647,
+        1175.2160030882806,
+        1173.6480433028191,
+        1172.3679739516228,
+        1166.1279636900872,
+        1165.0720078032464,
+        1170.8959776442498,
+        1170.0959641020745,
+        1163.6959749739617,
+        1171.5039450209588
+      ],
+      "control_us": 1169.023974565789,
+      "delta_samples_us": [
+        -64.86403942108154,
+        -69.95201110839844,
+        -68.12798976898193,
+        -88.16003799438477,
+        -57.66403675079346,
+        -52.320003509521484,
+        -60.47999858856201,
+        -53.66396903991699,
+        -46.88000679016113,
+        -51.264047622680664,
+        -45.66395282745361,
+        -48.60794544219971,
+        -56.03206157684326,
+        -54.368019104003906,
+        -58.943986892700195,
+        -50.84800720214844,
+        -58.65597724914551,
+        -47.99997806549072,
+        -52.288055419921875,
+        -47.807931900024414,
+        -51.96797847747803,
+        -52.51204967498779,
+        -49.21603202819824,
+        -63.392043113708496,
+        -58.81607532501221,
+        -58.911919593811035,
+        -48.864006996154785,
+        -49.18396472930908,
+        -52.51193046569824,
+        -43.103933334350586,
+        -46.30398750305176,
+        -58.36796760559082
+      ],
+      "delta_us": -52.51199007034302,
+      "overhead_us": 3.280000062659383,
+      "ratio_valid": true,
+      "reps": 32,
+      "speedup": 1.0471246404840064
+    },
+    "h31_selected": {
+      "candidate_samples_us": [
+        1544.864003546536,
+        1541.8240474537015,
+        1541.3760589435697,
+        1487.7119706943631,
+        1487.1359514072537,
+        1487.1999667957425,
+        1486.23997438699,
+        1489.3119977787137,
+        1484.384004957974,
+        1486.079995520413,
+        1481.7599700763822,
+        1490.3679536655545,
+        1487.9999803379178,
+        1489.3439458683133,
+        1486.0159801319242,
+        1489.2160343006253,
+        1481.4079450443387,
+        1489.1199516132474,
+        1487.0720552280545,
+        1482.7839778736234,
+        1485.472028143704,
+        1486.1119436100125,
+        1485.5360435321927,
+        1488.3839534595609,
+        1487.32799757272,
+        1487.2639821842313,
+        1485.4399608448148,
+        1484.5760511234403,
+        1486.7840455844998,
+        1491.4880441501737,
+        1491.7120384052396,
+        1501.7599510028958
+      ],
+      "candidate_us": 1487.231974489987,
+      "control_samples_us": [
+        1621.663992293179,
+        1618.9759420230985,
+        1620.7359479740262,
+        1581.2479900196195,
+        1569.3439887836576,
+        1562.8159688785672,
+        1562.1760534122586,
+        1563.263957388699,
+        1561.8240283802152,
+        1571.775977499783,
+        1563.6799978092313,
+        1562.6240419223905,
+        1563.263957388699,
+        1561.8559764698148,
+        1559.8400281742215,
+        1562.7200054004788,
+        1565.9520076587796,
+        1567.4880193546414,
+        1563.8399766758084,
+        1567.5520347431302,
+        1568.831984885037,
+        1561.6319822147489,
+        1566.8479846790433,
+        1562.3360322788358,
+        1566.7839692905545,
+        1559.7760127857327,
+        1563.5200189426541,
+        1563.1999420002103,
+        1564.3840478733182,
+        1563.487951643765,
+        1561.56796682626,
+        1561.2159417942166
+      ],
+      "control_us": 1563.5039852932096,
+      "delta_samples_us": [
+        -76.79998874664307,
+        -77.15189456939697,
+        -79.35988903045654,
+        -93.53601932525635,
+        -82.20803737640381,
+        -75.6160020828247,
+        -75.93607902526855,
+        -73.95195960998535,
+        -77.44002342224121,
+        -85.69598197937012,
+        -81.92002773284912,
+        -72.25608825683594,
+        -75.26397705078125,
+        -72.51203060150146,
+        -73.82404804229736,
+        -73.50397109985352,
+        -84.54406261444092,
+        -78.36806774139404,
+        -76.7679214477539,
+        -84.76805686950684,
+        -83.35995674133301,
+        -75.52003860473633,
+        -81.31194114685059,
+        -73.9520788192749,
+        -79.45597171783447,
+        -72.51203060150146,
+        -78.08005809783936,
+        -78.62389087677002,
+        -77.60000228881836,
+        -71.99990749359131,
+        -69.85592842102051,
+        -59.4559907913208
+      ],
+      "delta_us": -76.97594165802002,
+      "overhead_us": 3.487999550998211,
+      "ratio_valid": true,
+      "reps": 32,
+      "speedup": 1.0512895672052065
+    }
+  }
+}
