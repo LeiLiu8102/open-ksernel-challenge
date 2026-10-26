@@ -1,0 +1,25 @@
+{
+  "experiment": "muse_attention_decode/H27",
+  "id": "q-471dc34fab574bc6a6da82cd4cdccecd",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_attention_decode/dev/h27_fp8_live_width_probe.py",
+      "--reps",
+      "61"
+    ],
+    "experiment": "H27",
+    "independent": true,
+    "owner": "attention owner",
+    "priority": 20,
+    "problem": "muse_attention_decode",
+    "question": "Does a single BN64->BN32 key-tile live-width reduction recover production residency and a reproducible incremental benefit on H26 native FP8 QK?",
+    "script_sha256": "1229352a6bc6232ac1798d23a08364d639b8d48c33392a3b7c0332486cc8de55",
+    "source_sha256": "ab2baf040ca8317ef46909a268837be6e02e4c5a46c2557ad29b921bee2c5f7f",
+    "workspace": "attn-h26plus-20261025b-h27-width"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "cb1454ebbf4582f71da0bce96b3a8ecc91db0597",
+  "state": "completed"
+}
