@@ -1,0 +1,13 @@
+{
+  "problem": "muse_prefill_layer",
+  "experiment": "H33",
+  "owner": "prefill owner",
+  "workspace": "prefill-h32plus-20261025b-h33",
+  "question": "Does the unchanged dual-stream ingredient give a credible weighted full-layer gain on independent sliding/full inputs under both router sets?",
+  "independent": true,
+  "priority": 20,
+  "argv": [
+    "python",
+    "muse_prefill_layer/dev/h33_full_layer.py"
+  ]
+}
