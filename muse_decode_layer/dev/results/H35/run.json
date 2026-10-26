@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H35",
+  "id": "q-b8ba83a80d58488f9ab3a88f7267ffe6",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h35_two_expert_layer_gate.py"
+    ],
+    "experiment": "H35",
+    "independent": true,
+    "owner": "coordinator/decode owner",
+    "priority": 15,
+    "problem": "muse_decode_layer",
+    "question": "Does only the retained MoE conditional two-expert item order improve complete H33 layer execution under both routing proxies and fresh inputs?",
+    "script_sha256": "cc63d2ba52d3e8bcd118b6f4a5cd3f9d5049f16f4830d9b253dfa41a7c89b486",
+    "source_sha256": "ac88b5f2642545d049927fc94923da48e8b704939b57e2664688539b104f0c88",
+    "workspace": "decode-h35-two-expert-20261025c"
+  },
+  "note": null,
+  "returncode": 1,
+  "revision": "b1315a5ab392a205daed86b33111a5d22deecdfc",
+  "state": "failed"
+}
