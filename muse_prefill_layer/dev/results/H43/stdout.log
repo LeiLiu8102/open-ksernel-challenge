@@ -1,0 +1,25 @@
+OKC_EVENT {"at": "2026-10-26T06:50:31.071907+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1122145255194083, "pid": 32093, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T06:50:39.521866+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6407233566728, "pid": 23216, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T06:50:39.522105+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6407233800407, "pid": 23216, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T06:50:40.715213+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6408426918638, "pid": 23223, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T06:50:48.509720+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6416221424133, "pid": 23223, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "probe", "stage": "checking"}
+/home/lei1liu/okc-ws/prefill-h32plus-20261025b-h43/muse_prefill_layer/dev/h43_handoff_floor.py:114: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  cu['k'].launch('gb' + str(mode) + '_n6_r2_w8', cu['sms'], 256,
+OKC_EVENT {"at": "2026-10-26T06:50:48.766619+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6416478323534, "pid": 23223, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.36 us (one 5.01, two 6.66)
+OKC_EVENT {"at": "2026-10-26T06:50:48.950169+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6416661872591, "pid": 23223, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.71 us (one 5.15, two 6.59)
+OKC_EVENT {"at": "2026-10-26T06:50:49.115616+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6416827319092, "pid": 23223, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.62 us (one 5.15, two 6.69)
+OKC_EVENT {"at": "2026-10-26T06:50:49.243427+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6416955127245, "pid": 23223, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.49 us (one 5.15, two 6.82)
+OKC_EVENT {"at": "2026-10-26T06:50:49.400768+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6417112467885, "pid": 23223, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "probe", "stage": "profiling"}
+USDT:2026-10-26 06:50:49 23223:23223 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-26 06:50:49 23223:23223 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-26 06:50:49 23223:23223 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-26 06:50:49 23223:23223 SyncActivityProfilerHandler.cpp:46] profiler_stop
+USDT:2026-10-26 06:50:49 23223:23223 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-26 06:50:49 23223:23223 SyncActivityProfilerHandler.cpp:46] profiler_stop
+OKC_EVENT {"at": "2026-10-26T06:50:49.460198+00:00", "details": {"outcome": "diagnostic_complete"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6417171897472, "pid": 23223, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-26T06:50:50.908576+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6418620282611, "pid": 23216, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T06:50:50.997458+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1122165180576958, "pid": 32130, "run_id": "q-8d1d58e600e0478782086d714399f382", "source": "transport", "stage": "copying_back"}
