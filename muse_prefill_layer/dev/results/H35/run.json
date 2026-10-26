@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_prefill_layer/H35",
+  "id": "q-3418e762962c4c96a1342b77feb2f83d",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_prefill_layer/dev/kv_store_h35.py"
+    ],
+    "experiment": "H35",
+    "independent": true,
+    "owner": "prefill owner",
+    "priority": 15,
+    "problem": "muse_prefill_layer",
+    "question": "Can one exact BF16-to-FP8 cache scatter eliminate conversion intermediates and preserve a credible independent small gain at all scored token counts?",
+    "script_sha256": "8f9b16135168399ffd53b8febe3161fbe2e462ff35d23df48c489ce70321803f",
+    "source_sha256": "3b7e9c84b037c7d8be78133dbcea60ca23999dbc94b2fa392a36c2b1df6e8b66",
+    "workspace": "prefill-h32plus-20261025b-h35"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "3bec4f6f40ef66e06c0a88591b3f915ef2a73b56",
+  "state": "completed"
+}

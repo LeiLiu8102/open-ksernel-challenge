@@ -1,0 +1,19 @@
+OKC_EVENT {"at": "2026-10-26T05:43:39.632442+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1119203694159625, "pid": 21873, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T05:43:48.525576+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2396237276380, "pid": 10364, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T05:43:48.525812+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2396237506856, "pid": 10364, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T05:43:49.651321+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2397363026122, "pid": 10371, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T05:43:56.605081+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2404316785477, "pid": 10371, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T05:43:57.268206+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2404979909218, "pid": 10371, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.55 us (one 4.85, two 6.14)
+OKC_EVENT {"at": "2026-10-26T05:43:57.855869+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2405567581637, "pid": 10371, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T05:43:57.911853+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2405623555896, "pid": 10371, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.57 us (one 5.25, two 6.93)
+OKC_EVENT {"at": "2026-10-26T05:43:58.493851+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2406205564208, "pid": 10371, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T05:43:58.768999+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2406480702914, "pid": 10371, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.42 us (one 4.99, two 6.56)
+OKC_EVENT {"at": "2026-10-26T05:43:59.344336+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2407056054271, "pid": 10371, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T05:43:59.537893+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2407249598652, "pid": 10371, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.55 us (one 5.25, two 6.94)
+OKC_EVENT {"at": "2026-10-26T05:44:00.108125+00:00", "details": {"outcome": "promising"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2407819832706, "pid": 10371, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-26T05:44:01.636785+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2409348491053, "pid": 10364, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T05:44:01.683796+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1119225746086000, "pid": 21917, "run_id": "q-3418e762962c4c96a1342b77feb2f83d", "source": "transport", "stage": "copying_back"}
