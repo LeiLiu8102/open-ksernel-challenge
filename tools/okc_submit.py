@@ -27,7 +27,7 @@ from zoneinfo import ZoneInfo
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OKC = os.path.expanduser("~/.okc/bin/okc")
-MAX_PER_DAY, MAX_IN_FLIGHT = 3, 1
+MAX_PER_DAY, MAX_IN_FLIGHT = 1, 1
 INTENT_VERSION = 2
 RECOVERY_CLOCK_SKEW_SECONDS = 120
 RECOVERY_ACCEPTANCE_WINDOW_SECONDS = 300
@@ -413,7 +413,7 @@ def _recover_intent(a, intent, common_dir, intent_file):
             sys.exit(
                 f"unresolved pre-send intent {intent_file}; found {len(candidates)} possible new jobs "
                 f"{candidates}. Inspect `okc jobs` and do not resubmit. If you prove no job was accepted, "
-                "remove the intent deliberately before retrying."
+                "preserve the durable intent and reconcile the outcome before any retry."
             )
         intent["job_id"] = candidates[0]
         _write_intent(intent_file, intent)
@@ -421,9 +421,9 @@ def _recover_intent(a, intent, common_dir, intent_file):
     return _finish_intent(a, intent, common_dir, intent_file)
 
 
-def _submitted_today(job, today, utc):
+def _submitted_today(job, today, timezone):
     try:
-        return datetime.datetime.fromtimestamp(float(job.get("submitted_at", 0)), utc).date() == today
+        return datetime.datetime.fromtimestamp(float(job.get("submitted_at", 0)), timezone).date() == today
     except (AttributeError, TypeError, ValueError, OSError):
         return False
 
@@ -433,6 +433,10 @@ def _submit_locked(a, common_dir):
     unresolved = _load_intent(intent_file)
     if unresolved is not None:
         return _recover_intent(a, unresolved, common_dir, intent_file)
+    for problem in sorted(PROBLEMS - {a.problem}):
+        other = _intent_path(common_dir, problem)
+        if os.path.lexists(other):
+            sys.exit(f"unresolved project submission intent {other}; finish its originating request first")
 
     pdir, code = _validate_source(a)
     ledger = os.path.join(pdir, "judge", "SUBMITTED.md")
@@ -444,13 +448,13 @@ def _submit_locked(a, common_dir):
     jobs = okc_json(["jobs"])
     jobs = jobs if isinstance(jobs, list) else []
     problem_jobs = [job for job in jobs if isinstance(job, dict) and job.get("problem") == a.problem]
-    utc = datetime.timezone.utc
-    today = datetime.datetime.now(utc).date()
-    n_today = sum(_submitted_today(job, today, utc) for job in problem_jobs)
-    in_flight = [job.get("job_id") for job in problem_jobs if job.get("status") not in TERMINAL]
-    if not a.force and (n_today >= MAX_PER_DAY or len(in_flight) >= MAX_IN_FLIGHT):
-        sys.exit(f"budget: {n_today} job(s) today (max {MAX_PER_DAY}), in flight {in_flight} "
-                 f"(max {MAX_IN_FLIGHT}); wait, or --force with a reason in the entry")
+    today = datetime.datetime.now(PT).date()
+    project_jobs = [job for job in jobs if isinstance(job, dict)]
+    n_today = sum(_submitted_today(job, today, PT) for job in project_jobs)
+    in_flight = [job.get("job_id") for job in project_jobs if job.get("status") not in TERMINAL]
+    if n_today >= MAX_PER_DAY or len(in_flight) >= MAX_IN_FLIGHT:
+        sys.exit(f"project budget: {n_today} job(s) on {today} PT (max {MAX_PER_DAY}), "
+                 f"in flight {in_flight} (max {MAX_IN_FLIGHT}); wait; --force cannot bypass this budget")
 
     snap = _publish_snapshot(pdir, a.entry, code)
     digest = hashlib.sha256(code).hexdigest()
@@ -491,13 +495,13 @@ def main():
     parser.add_argument("mode", choices=["check", "submit"])
     parser.add_argument("entry", help="EXPERIMENTS.md entry id, e.g. E10")
     parser.add_argument("--file", default="submission.py")
-    parser.add_argument("--force", action="store_true", help="ignore the per-problem budget (justify in the entry)")
+    parser.add_argument("--force", action="store_true", help="legacy flag; never bypasses the global PT budget")
     args = parser.parse_args()
     if args.problem not in PROBLEMS:
         sys.exit(f"unknown problem {args.problem!r}; choose one of: {', '.join(sorted(PROBLEMS))}")
 
     common_dir = _git_common_dir()
-    lock_path = os.path.join(common_dir, f"okc-submit-{args.problem}.lock")
+    lock_path = os.path.join(common_dir, "okc-submit-project.lock")
     with _file_lock(lock_path):
         return _submit_locked(args, common_dir)
 

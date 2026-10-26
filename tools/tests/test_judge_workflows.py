@@ -1,4 +1,5 @@
 import contextlib
+import datetime
 import hashlib
 import io
 import json
@@ -156,7 +157,7 @@ class SubmitWorkflowTests(unittest.TestCase):
                             "problem": PROBLEM,
                             "job_id": f"old-{spelling}",
                             "status": spelling,
-                            "submitted_at": time.time(),
+                            "submitted_at": time.time() - 3 * 86400,
                         }]
                     return {"job_id": f"new-{spelling}"}
 
@@ -172,6 +173,47 @@ class SubmitWorkflowTests(unittest.TestCase):
                 self.assertEqual(result, 0)
                 sends = [args for args, _ in calls if args and args[0] == "check"]
                 self.assertEqual(len(sends), 1)
+
+    def test_daily_budget_counts_other_problems_and_force_does_not_bypass(self):
+        self.write_experiments("## E01 — pending work\n\n- Result: pending.\n")
+        for force in (False, True):
+            with self.subTest(force=force):
+                args = self.args()
+                args.force = force
+                jobs = [{"problem": "muse_attention_decode", "job_id": "other-done",
+                         "status": "done", "submitted_at": time.time()}]
+                with mock.patch.object(okc_submit, "okc_json", return_value=jobs) as call:
+                    with self.assertRaisesRegex(SystemExit, "project budget"):
+                        okc_submit._submit_locked(args, self.common_dir)
+                self.assertEqual(call.call_args_list, [mock.call(["jobs"])])
+                self.assertEqual(os.listdir(os.path.join(self.pdir, "dev", "versions")), [])
+
+    def test_in_flight_budget_counts_other_problem_from_prior_day(self):
+        self.write_experiments("## E01 — pending work\n\n- Result: pending.\n")
+        jobs = [{"problem": "muse_moe_w4a16", "job_id": "other-live", "status": "running",
+                 "submitted_at": time.time() - 3 * 86400}]
+        with mock.patch.object(okc_submit, "okc_json", return_value=jobs) as call:
+            with self.assertRaisesRegex(SystemExit, "other-live"):
+                okc_submit._submit_locked(self.args(), self.common_dir)
+        self.assertEqual(call.call_args_list, [mock.call(["jobs"])])
+
+    def test_daily_budget_uses_pt_midnight_instead_of_utc_midnight(self):
+        today = datetime.date(2026, 10, 25)
+        def job(hour, minute):
+            dt = datetime.datetime(2026, 10, 26, hour, minute, tzinfo=datetime.timezone.utc)
+            return {"submitted_at": dt.timestamp()}
+        self.assertTrue(okc_submit._submitted_today(job(6, 59), today, okc_submit.PT))
+        self.assertFalse(okc_submit._submitted_today(job(7, 0), today, okc_submit.PT))
+
+    def test_other_problem_durable_intent_blocks_new_submission(self):
+        intent = okc_submit._intent_path(self.common_dir, "muse_attention_decode")
+        with open(intent, "w", encoding="utf-8") as out:
+            json.dump({"problem": "muse_attention_decode", "entry": "E01"}, out)
+        with mock.patch.object(okc_submit, "okc_json") as call:
+            with self.assertRaisesRegex(SystemExit, "unresolved project submission intent"):
+                okc_submit._submit_locked(self.args(), self.common_dir)
+        call.assert_not_called()
+        self.assertTrue(os.path.isfile(intent))
 
     def test_durable_intent_prevents_duplicate_after_acceptance_fault(self):
         self.write_experiments("## E01 — pending work\n\n- Result: pending.\n")
