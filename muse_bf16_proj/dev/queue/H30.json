@@ -1,0 +1,13 @@
+{
+  "problem": "muse_bf16_proj",
+  "experiment": "H30",
+  "owner": "bf16 owner",
+  "workspace": "bf16-h30-bulkw-20261025",
+  "question": "Does bulk W transport beat lane cp.async with identical packed bytes, shared ring, consumer, arrival count and stage overlap at exact o M8 geometry?",
+  "independent": true,
+  "priority": 10,
+  "argv": [
+    "python",
+    "muse_bf16_proj/dev/bulkw_h30.py"
+  ]
+}
