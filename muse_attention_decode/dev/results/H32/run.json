@@ -1,0 +1,25 @@
+{
+  "experiment": "muse_attention_decode/H32",
+  "id": "q-5a092b55892140ecbb5e3e30e6d42642",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_attention_decode/dev/h32_h19_timing_audit.py",
+      "--reps",
+      "101"
+    ],
+    "experiment": "H32",
+    "independent": true,
+    "owner": "attention owner",
+    "priority": 20,
+    "problem": "muse_attention_decode",
+    "question": "Does exact unchanged H19 have any useful performance once actual correctness/physical launch replace the old blanket zero-spill timing gate?",
+    "script_sha256": "c79564182be8bf62a59c7ae5ac8b178961747da8dfc85efce991644c27e0c0f7",
+    "source_sha256": "2cf953d322b5edb010fea9aadc5ee196f900838913cda6d61c382b7ec81dbe4c",
+    "workspace": "attn-h26plus-20261025b-h32-h19audit"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "b84b787f10e991c2691a4ae71c85e0e98e59d2c4",
+  "state": "completed"
+}
