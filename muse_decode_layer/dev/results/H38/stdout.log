@@ -1,0 +1,250 @@
+OKC_EVENT {"at": "2026-10-26T06:45:58.215463+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1121872401467458, "pid": 31552, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T06:46:07.003051+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6134714751787, "pid": 22309, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T06:46:07.003299+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6134714993450, "pid": 22309, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T06:46:07.044080+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6134755779992, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T06:46:14.410171+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6142121872510, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "preparing"}
+OKC| base prepare 0.2s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.07e-07 cublas 9.94e-08
+OKC| router T5: triton 1.06e-07 cublas 2.55e-07
+OKC| router T8: triton 1.06e-07 cublas 3.11e-07
+OKC| router hi/lo T9: triton 2.65e-06 cublas 2.72e-06
+OKC| router hi/lo T16: triton 2.70e-06 cublas 2.79e-06
+OKC| router hi/lo T32: triton 2.73e-06 cublas 2.81e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 1.5s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('at', None), (16, 8, False): ('at', None), (32, 8, True): ('at', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 1.9s
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.09e-07 cublas 9.94e-08
+OKC| router T5: triton 1.09e-07 cublas 2.55e-07
+OKC| router T8: triton 1.07e-07 cublas 3.11e-07
+OKC| router hi/lo T9: triton 2.64e-06 cublas 2.72e-06
+OKC| router hi/lo T16: triton 2.71e-06 cublas 2.79e-06
+OKC| router hi/lo T32: triton 2.73e-06 cublas 2.81e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.4s
+OKC_EVENT {"at": "2026-10-26T06:46:16.939097+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6144650799244, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+replay overhead 3.14 us (one 4.74, two 6.34)
+OKC_EVENT {"at": "2026-10-26T06:46:18.606829+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6146318533228, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:18.651004+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6146362705313, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:18.784050+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6146495752810, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:18.826031+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6146537730597, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:18.975028+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6146686728218, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:19.075820+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6146787519481, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:19.282532+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6146994231844, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:19.534175+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6147245875854, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:19.787698+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6147499398404, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:19.916121+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6147627819973, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:20.187285+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6147898983776, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:20.641536+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6148353235542, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:20.838430+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6148550130099, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:22.153799+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6149865501602, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:22.306939+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6150018639706, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:22.395395+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6150107095184, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:22.564326+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6150276026097, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:24.162761+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6151874466335, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:24.420651+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6152132355284, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:24.773773+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6152485475445, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:25.020268+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6152731973658, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:26.710270+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6154421974547, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:27.051164+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6154762872877, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:27.674656+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6155386360099, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:27.952185+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6155663892206, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:27.996261+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6155707962644, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:28.140884+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6155852583745, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:28.187179+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6155898879658, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:28.348149+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6156059853306, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:28.469752+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6156181453455, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:28.690889+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6156402590974, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:28.950400+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6156662100926, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:29.163977+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6156875678224, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:29.320835+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6157032536498, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:29.608468+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6157320172198, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:30.077805+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6157789508264, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:30.289655+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6158001356234, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:30.439001+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6158150701117, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:30.599972+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6158311672170, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:30.677762+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6158389462630, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:30.852193+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6158563893386, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:31.217392+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6158929094441, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:31.484398+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6159196101465, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:31.889660+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6159601361569, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:32.157575+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6159869277539, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:32.586081+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6160297784949, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:32.943347+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6160655049145, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:33.566099+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6161277803280, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:33.852600+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6161564304926, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "preparing"}
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 9.20e-08 cublas 1.02e-07
+OKC| router T5: triton 1.03e-07 cublas 2.52e-07
+OKC| router T8: triton 1.05e-07 cublas 2.90e-07
+OKC| router hi/lo T9: triton 2.72e-06 cublas 2.80e-06
+OKC| router hi/lo T16: triton 2.76e-06 cublas 2.86e-06
+OKC| router hi/lo T32: triton 2.71e-06 cublas 2.78e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('at', None), (16, 8, False): ('at', None), (32, 8, True): ('at', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 9.36e-08 cublas 1.02e-07
+OKC| router T5: triton 1.06e-07 cublas 2.52e-07
+OKC| router T8: triton 1.06e-07 cublas 2.90e-07
+OKC| router hi/lo T9: triton 2.72e-06 cublas 2.80e-06
+OKC| router hi/lo T16: triton 2.76e-06 cublas 2.86e-06
+OKC| router hi/lo T32: triton 2.71e-06 cublas 2.78e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+OKC_EVENT {"at": "2026-10-26T06:46:34.543582+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6162255285402, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+replay overhead 3.23 us (one 4.80, two 6.37)
+OKC_EVENT {"at": "2026-10-26T06:46:34.653657+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6162365356448, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:34.698253+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6162409952083, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:34.848396+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6162560095851, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:34.901875+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6162613574611, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:35.068577+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6162780276881, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:35.184297+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6162895996715, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:35.410061+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6163121760741, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:35.696425+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6163408124768, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:35.920322+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6163632020834, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:36.064110+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6163775809853, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:36.352178+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6164063878265, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:36.847831+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6164559532325, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:37.071520+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6164783220095, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:37.218482+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6164930182320, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:37.386107+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6165097808001, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:37.490629+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6165202330493, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:37.678277+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6165389976282, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:38.105820+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6165817522325, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:38.387991+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6166099696524, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:38.784598+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6166496301370, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:39.055196+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6166766897402, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:39.538568+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6167250267552, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:39.906956+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6167618660646, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:40.560982+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6168272685298, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:40.858652+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6168570354343, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:40.914879+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6168626581897, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:41.076844+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6168788544062, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:41.152704+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6168864404148, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:41.334415+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6169046114372, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:41.442454+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6169154153083, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:41.671288+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6169382987005, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:41.965090+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6169676794989, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:42.200289+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6169911993395, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:42.374081+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6170085784125, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:42.677824+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6170389525763, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:43.174599+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6170886301064, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:43.406986+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6171118686468, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:43.568330+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6171280031641, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:43.745767+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6171457468932, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:43.851274+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6171562973704, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:44.044682+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6171756381456, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:44.439399+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6172151099115, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:44.721331+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6172433030508, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:45.119659+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6172831362792, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:45.398177+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6173109879788, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:45.914894+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6173626597116, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:46.297642+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6174009345970, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:46:46.955837+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6174667541040, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T06:46:47.257509+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6174969212109, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "analyzing"}
+OKC_EVENT {"at": "2026-10-26T06:46:50.035640+00:00", "details": {"outcome": "diagnostic_complete"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6177747347669, "pid": 22316, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-26T06:46:51.459062+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 6179170768188, "pid": 22309, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T06:46:51.548800+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1121925734274750, "pid": 31659, "run_id": "q-b64737ae17e84c8895b9d9181de599bb", "source": "transport", "stage": "copying_back"}

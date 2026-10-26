@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H38",
+  "id": "q-b64737ae17e84c8895b9d9181de599bb",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h38_sliding_fp8_layer_gate.py"
+    ],
+    "experiment": "H38",
+    "independent": true,
+    "owner": "coordinator/decode owner",
+    "priority": 15,
+    "problem": "muse_decode_layer",
+    "question": "Do retained standalone verify-sliding FP8 plans beat the actual H33 layer AT/fused/FA3 paths individually and in complete two-router weighted execution?",
+    "script_sha256": "439f5cd398f70c3ffc4d53723a1202b67d7e56897380218bbdc3fa09cc6e2626",
+    "source_sha256": "1289fda2b75d7f3c1a85e80375528fb283fc08be888133eb8475153054a45b00",
+    "workspace": "decode-h38-sliding-fp8-20261025c"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "915fb555e11366cbfb85ce0c8deb7668d9fb595b",
+  "state": "completed"
+}
