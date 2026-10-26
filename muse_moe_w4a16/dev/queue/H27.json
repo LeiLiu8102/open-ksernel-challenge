@@ -1,0 +1,10 @@
+{
+  "problem": "muse_moe_w4a16",
+  "experiment": "H27",
+  "owner": "moe owner",
+  "workspace": "moe-h27-persistent-x-g1-core",
+  "question": "Does complete production G1 work overlap the viable persistent-X floor enough to remain below the complete-candidate ceiling?",
+  "independent": true,
+  "priority": 20,
+  "argv": ["python", "muse_moe_w4a16/dev/h27_persistent_x_g1_core.py"]
+}
