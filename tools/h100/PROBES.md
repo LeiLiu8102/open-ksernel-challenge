@@ -36,6 +36,24 @@ user has stopped the VM; prepare code and reasoning locally.
 4. Save small stable gains as candidates. The >=2% policy applies to complete promotion
    candidates, not every diagnostic. Evaluate combinations before the daily judge decision.
 
+Retention has no universal minimum effect size. Use paired samples with uncertainty,
+independent inputs/sessions and a stated regression-risk limit. A positive estimate
+whose interval crosses zero is provisional; do not label it a performance failure
+solely because it misses an arbitrary 0.2% or 2% threshold. Correctness and actual
+launch safety remain hard gates. For existing atomic reductions, repeated formal
+checker success may be the appropriate validity test; raw-byte equality is a diagnostic
+unless exact determinism is a real algorithmic requirement. Check the control symmetrically.
+If a historical gate was too strict, preserve its result and register the revised
+decision rule before collecting independent confirmation; never silently lower a gate
+after seeing that run's data.
+
+When a change provably leaves some dispatched paths identical, changed-path weighted
+attribution may help size a small effect without adding noise from unrelated A/A paths.
+Label that attribution explicitly, retain full observed timings when collected, and
+still validate a composed candidate with the normal complete correctness/scored run.
+It does not authorize skipping real work, changing the official harness, or claiming
+an attributed estimate as an official score.
+
 Do not create a 400-line harness when an existing input plus one stripped kernel can
 answer the current question. A cheap barrier-only probe can precede full row processing;
 preserve relevant geometry/residency and explain what it does and does not bound.

@@ -12,7 +12,7 @@ Copy the relevant fields into `EXPERIMENTS.md` before the run. Start with a smal
   - Maximum complete-kernel time that still reaches the target: `[time] us`; show the load/score arithmetic.
   - Reserved omitted work: epilogue `[time]`, reduction `[time]`, decode `[time]`, launches/integration `[time]`, other `[time]` us. State whether each number is measured, a lower bound or a conservative estimate.
   - Dependency/overlap model: `[which stages must serialize; which may overlap]`. Count each byte/work item once. Sum only proven serial components; a conservative prediction is not a mathematical lower bound. Explain whether the isolated probe preserves or destroys the intended overlap.
-  - Diagnostic threshold/prediction interval: `[value, assumptions, uncertainty]`. Any architecture-rejection bound: `[necessary condition and proof, or none]`.
+  - Diagnostic threshold/prediction interval: `[value, assumptions, uncertainty]`. Small-gain retention rule: `[paired interval, independent confirmation, regression-risk limit; no universal minimum percentage]`. Any architecture-rejection bound: `[necessary condition and proof, or none]`.
 - Setting:
   - Frozen file and SHA-256: `[path]`, `[hash]`.
   - Geometry: `[grid, CTA/warpgroups, occupancy target]`.
