@@ -1,6 +1,6 @@
 #!/bin/sh
 # Who holds the shared H100 right now: GPU lock owner, GPU processes, memory, workspaces.
-host="${OKC_H100:-lei1liu@89.169.111.129}"
+host="${OKC_H100:-lei1liu@195.242.10.14}"
 identity="${OKC_H100_IDENTITY:-}"
 script_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 2
 ssh_run() {
