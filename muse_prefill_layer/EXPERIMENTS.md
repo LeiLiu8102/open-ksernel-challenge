@@ -484,3 +484,15 @@ Tried and rejected:
 - Exact command: `OKC_H100=lei1liu@89.169.110.239 OKC_H100_IDENTITY=/Users/cokeice/.ssh/nebius_personal OKC_WS=prefill-h32plus-20261025b-h39 tools/h100/run.sh --lock python muse_prefill_layer/dev/h39_boundary_formal_audit.py`.
 - Result: exit `1`; facts `{"outcome": "invalid_probe"}`; decision **retry**. Evidence: `dev/results/H39/`.
 - Analysis: Harness implementation did not match the H39 preregistered revised validity rule: the mechanical text replacement failed to attach kind=diagnostic to the native-output probe.check call, so the old stream row limit still raised before T3012 symmetric/JIT/formal checks. The owner identified this by inspecting source line52; preserve the failed gate and do not classify it as an algorithmic failure. T753 formal layer checks do pass both JIT and Triton for both boundaries, and the independent partial timing intervals remain positive: attn [1.076217,1.091146], FFN [1.015236,1.032793]. No T3012/16384 timing exists. Fresh H40 performs only the already-specified diagnostic-kind correction, with a CPU AST assertion on the actual probe.check keyword and preserved hard full formal predicates before any queue admission. All data, backend settings, tolerances as diagnostic observations and timing rules remain unchanged. Current validated H36 runtime is untouched and no judge budget was used.
+
+
+## H40 — Mechanical repair of H39 diagnostic-kind mismatch
+
+- Date: 2026-10-25 PT
+- Hypothesis: H39's intended gate revision was not implemented because a source-generation replacement silently missed. Set the actual native comparison call to `kind="diagnostic"`; keep both complete formal checks as hard validity. This repairs code to the already preregistered H39 rule, not a new threshold after timing.
+- Frozen source: `dev/h40_boundary_formal_audit.py`, SHA-256 `9ad94ddbfedf5227ed0fb4e901866321a4bc8a412e3b847f45f333fa4d64936e`. Exact H36 runtime hash, all three inputs/seeds, actual branch materialization, six fixed JIT/Triton keys, native tolerances as observations, formal checks, resources and 64-pair/bootstrap decisions remain identical to H39. Refer H38/H39 for complete setting/limits; H39 partial evidence remains historical.
+- CPU semantic checks: parse actual source AST; require exactly one `str(output_index)` native check and literal `kind='diagnostic'`; require both `_jit_formal` and `_triton_formal` checks to have no kind override (therefore hard validity). Python compilation and `git diff --check` also pass. This verifies the important gate behavior before another GPU run.
+- Decision: actual formal failure is decisive validity evidence; native differences are symmetrically reported diagnostics. Positive fixed keys warrant later two-router full-layer composition, unresolved keys stay provisional/original. No new kernel or tuning sweep, and no official jobs.
+- Exact command: `OKC_H100=lei1liu@89.169.110.239 OKC_H100_IDENTITY=/Users/cokeice/.ssh/nebius_personal OKC_WS=prefill-h32plus-20261025b-h40 tools/h100/run.sh --lock python muse_prefill_layer/dev/h40_boundary_formal_audit.py`.
+- Result: pending.
+- Analysis: pending.
