@@ -1,0 +1,10 @@
+{
+  "problem": "muse_moe_w4a16",
+  "experiment": "H35",
+  "owner": "moe owner",
+  "workspace": "moe-h35plus-20261025b-audit",
+  "question": "Which production H31 GEMM stalls or issue costs at bs1/bs32 justify the next independent change?",
+  "independent": true,
+  "priority": 10,
+  "argv": ["python", "muse_moe_w4a16/dev/h35_h31_bottleneck_audit.py"]
+}
