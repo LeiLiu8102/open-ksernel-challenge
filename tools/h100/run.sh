@@ -53,11 +53,22 @@ if [ "$1" = "--lock" ]; then
     shift
 fi
 [ "$#" -gt 0 ] || { echo "usage: $0 [--lock] COMMAND [ARG ...]" >&2; exit 2; }
+run_id="${OKC_RUN_ID:-}"
+case "$run_id" in
+    *[!A-Za-z0-9._-]*) echo 'invalid OKC_RUN_ID' >&2; exit 2 ;;
+esac
+stage() {
+    [ -n "$run_id" ] || return 0
+    python3 "$repo/tools/h100/probe_events.py" "$1" --run-id "$run_id"
+}
 # Preserve argument boundaries across the SSH shell. This matters for Python
 # `-c`, benchmark --case values, and `bash -lc` commands containing spaces.
 command_quoted="$(python3 -c 'import shlex, sys; print(" ".join(shlex.quote(x) for x in sys.argv[1:]))' "$@")" || exit 2
 if [ "$locked" -eq 1 ]; then
     command_quoted="python tools/h100/lock_run.py $ws $command_quoted"
+fi
+if [ -n "$run_id" ]; then
+    command_quoted="env OKC_RUN_ID=$run_id $command_quoted"
 fi
 ssh_run() {
     if [ -n "$identity" ]; then
@@ -102,6 +113,7 @@ download_rsync_path="set -eu;
     exec rsync"
 # Reject a pre-existing workspace symlink and require the physical directory
 # to be this exact workspace before handing it to rsync --delete.
+stage syncing || exit 2
 ssh_run "$host" "set -eu
     home_root=\$(cd ~ && pwd -P)
     if [ -L ~/okc-ws ]; then
@@ -154,6 +166,7 @@ ssh_run "$host" "set -eu
     . ~/okc-venv/bin/activate
     exec $command_quoted"
 status=$?
+stage copying_back
 (
     if [ -L "$local_out" ]; then exit 2; fi
     cd "$local_out" || exit 2

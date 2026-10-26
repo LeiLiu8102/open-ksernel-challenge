@@ -1,0 +1,327 @@
+"""Hermetic CPU tests: no SSH, CUDA import, GPU, or judge calls."""
+
+import contextlib
+import io
+import json
+import os
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+import unittest
+from unittest import mock
+
+
+H100 = Path(__file__).resolve().parents[1] / "h100"
+sys.path.insert(0, str(H100))
+from probe import InvalidProbe, Probe, paired_samples
+from probe_events import PREFIX
+from ready_queue import ReadyQueue
+
+
+class FakeTimer:
+    reps = 4
+    overhead = 1
+
+    def __init__(self):
+        self.order = []
+        self.values = {"candidate": iter([11, 15, 8, 13]), "control": iter([13, 22, 9, 12])}
+
+    def _graph(self, fn):
+        return fn
+
+    def _replays(self, graph, reps):
+        self.order.append(graph)
+        return [next(self.values[graph])]
+
+
+class ProbeTests(unittest.TestCase):
+    def test_alternating_samples_and_paired_delta(self):
+        timer = FakeTimer()
+        result = paired_samples(timer, "candidate", "control")
+        self.assertEqual(timer.order, ["candidate", "control", "control", "candidate"] * 2)
+        self.assertEqual(result["candidate_samples_us"], [10, 14, 7, 12])
+        self.assertEqual(result["delta_samples_us"], [-2, -7, -1, 1])
+        self.assertEqual(result["delta_us"], -1.5)  # not the difference of unrelated medians (-0.5)
+        self.assertTrue(result["ratio_valid"])
+
+    def test_nonpositive_samples_do_not_create_fake_ratios(self):
+        timer = FakeTimer()
+        timer.overhead = 20
+        result = paired_samples(timer, "candidate", "control")
+        self.assertFalse(result["ratio_valid"])
+        self.assertIsNone(result["speedup"])
+
+    def test_diagnostic_resource_miss_does_not_block_timing(self):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()):
+            output = Path(temp) / "result.json"
+            with Probe("H01", __file__, output=output) as probe:
+                probe.check("residency", True, observed=132)
+                probe.check("shared_estimate", False, kind="diagnostic", observed=131200)
+                result = probe.paired("smoke", "candidate", "control", reps=4, timer=FakeTimer())
+                probe.conclude("promising", "independent paired diagnostic")
+            saved = json.loads(output.read_text())
+            self.assertEqual(saved["outcome"], "promising")
+            self.assertEqual(saved["timings"]["smoke"], result)
+            self.assertEqual(saved["checks"][1]["kind"], "diagnostic")
+
+    def test_invalid_probe_records_reason_and_stops(self):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()):
+            output = Path(temp) / "result.json"
+            with self.assertRaises(InvalidProbe):
+                with Probe("H01", __file__, output=output) as probe:
+                    probe.check("byte_exact", False, reason="incorrect addressing")
+            saved = json.loads(output.read_text())
+            self.assertEqual(saved["outcome"], "invalid_probe")
+            self.assertIn("incorrect addressing", saved["error"]["message"])
+
+    def test_nonfinite_error_measurement_can_be_recorded(self):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()):
+            output = Path(temp) / "result.json"
+            with self.assertRaises(InvalidProbe):
+                with Probe("H01", __file__, output=output) as probe:
+                    probe.check("finite", False, observed=float("nan"), reason="non-finite output")
+            self.assertEqual(json.loads(output.read_text())["checks"][0]["observed"], "nan")
+
+    def test_caught_validity_failure_still_prevents_timing(self):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()):
+            output = Path(temp) / "result.json"
+            with Probe("H01", __file__, output=output) as probe:
+                with self.assertRaises(InvalidProbe):
+                    probe.check("safe_indexing", False)
+                with self.assertRaises(InvalidProbe):
+                    probe.paired("forbidden", "candidate", "control", reps=4, timer=FakeTimer())
+            saved = json.loads(output.read_text())
+            self.assertEqual(saved["outcome"], "invalid_probe")
+            self.assertEqual(saved["timings"], {})
+
+    def test_compiler_failure_is_execution_error_not_architecture_rejection(self):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()):
+            output = Path(temp) / "result.json"
+            with self.assertRaises(RuntimeError):
+                with Probe("H01", __file__, output=output):
+                    raise RuntimeError("NVRTC explicit void missing")
+            self.assertEqual(json.loads(output.read_text())["outcome"], "execution_error")
+
+    def test_promotion_requires_explicit_passing_checks(self):
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()):
+            with Probe("H01", __file__, output=Path(temp) / "result.json") as probe:
+                with self.assertRaises(ValueError):
+                    probe.conclude("promotion_ready", "no full evaluation")
+                probe.check("full_score", False, kind="promotion", observed=1.003)
+                with self.assertRaises(ValueError):
+                    probe.conclude("promotion_ready", "failed full evaluation")
+                probe.conclude("diagnostic_complete", "small gain retained")
+
+    def test_launch_uses_current_torch_capture_stream(self):
+        kernel = mock.Mock()
+        cp = mock.Mock()
+        torch = mock.Mock()
+        torch.cuda.current_stream.return_value.cuda_stream = 1234
+        with mock.patch.dict(sys.modules, {"cupy": cp, "torch": torch}):
+            Probe.launch(kernel, (8,), (128,), (1,), shared_mem=64)
+        cp.cuda.ExternalStream.assert_called_once_with(1234)
+        kernel.assert_called_once_with((8,), (128,), (1,), shared_mem=64, stream=cp.cuda.ExternalStream.return_value)
+
+    def test_compile_forces_nvrtc_before_return(self):
+        cp = mock.Mock()
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()), mock.patch.dict(sys.modules, {"cupy": cp}):
+            with Probe("H01", __file__, output=Path(temp) / "result.json") as probe:
+                module = probe.compile("__global__ void kernel() {}", options=("-arch=sm_90a",))
+            module.compile.assert_called_once_with()
+
+    def test_resources_use_dynamic_smem_and_report_actual_capacity(self):
+        cp, torch = mock.Mock(), mock.Mock()
+        kernel = mock.Mock(ptr=123, num_regs=56, local_size_bytes=0, shared_size_bytes=128,
+                           max_dynamic_shared_size_bytes=49152)
+        cp.cuda.driver.occupancyMaxActiveBlocksPerMultiprocessor.return_value = 1
+        torch.cuda.get_device_properties.return_value.multi_processor_count = 132
+        with tempfile.TemporaryDirectory() as temp, contextlib.redirect_stdout(io.StringIO()), mock.patch.dict(sys.modules, {"cupy": cp, "torch": torch}):
+            with Probe("H01", __file__, output=Path(temp) / "result.json") as probe:
+                resource = probe.resources("kernel", kernel, threads=128, dynamic_shared=131072)
+        self.assertEqual(kernel.max_dynamic_shared_size_bytes, 131072)
+        cp.cuda.driver.occupancyMaxActiveBlocksPerMultiprocessor.assert_called_once_with(123, 128, 131072)
+        self.assertEqual(resource["block_capacity"], 132)
+        self.assertEqual(resource["static_shared_bytes"], 128)
+
+
+class TelemetryTests(unittest.TestCase):
+    def test_lock_phase_events_preserve_child_exit_and_real_lock(self):
+        code = '''import os, sys
+sys.path.insert(0, sys.argv[1])
+import gpu_lock
+gpu_lock.LOCK_PATH = sys.argv[2]
+gpu_lock.OWNER_PATH = sys.argv[3]
+import lock_run
+sys.argv = ["lock_run.py", "unit", sys.executable, "-c", "print('child-output'); raise SystemExit(7)"]
+raise SystemExit(lock_run.main())
+'''
+        with tempfile.TemporaryDirectory() as temp:
+            env = os.environ.copy()
+            env["OKC_RUN_ID"] = "unit-events"
+            result = subprocess.run([sys.executable, "-c", code, str(H100), temp + "/lock", temp + "/owner"],
+                                    env=env, capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 7, result.stderr)
+        events = [json.loads(line[len(PREFIX):]) for line in result.stdout.splitlines() if line.startswith(PREFIX)]
+        self.assertEqual([event["stage"] for event in events], ["waiting_gpu", "acquired", "released"])
+        self.assertEqual(events[-1]["details"]["returncode"], 7)
+        self.assertIn("child-output", result.stdout)
+
+    def test_transport_events_without_network(self):
+        output_root = H100.parents[1] / "h100_out"
+        output_root.mkdir(exist_ok=True)
+        with tempfile.TemporaryDirectory(prefix="pipeline-events-", dir=output_root) as temp:
+            root = Path(temp)
+            fake_bin = root / "bin"
+            fake_bin.mkdir()
+            (fake_bin / "ssh").write_text(
+                "#!/bin/sh\nif [ \"$1\" = -G ]; then\n"
+                "echo 'user unit'; echo 'hostname fake-events'; echo 'port 22'\nfi\nexit 0\n")
+            (fake_bin / "rsync").write_text("#!/bin/sh\nexit 0\n")
+            for path in fake_bin.iterdir():
+                path.chmod(0o755)
+            env = os.environ.copy()
+            env.update(OKC_WS=root.name, OKC_H100="unit@fake-events", OKC_RUN_ID="unit-transport",
+                       PATH=str(fake_bin) + os.pathsep + env.get("PATH", ""))
+            result = subprocess.run(["/bin/sh", str(H100 / "run.sh"), "--lock", "true"], env=env,
+                                    capture_output=True, text=True, timeout=5)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        stages = [json.loads(line[len(PREFIX):])["stage"] for line in result.stdout.splitlines() if line.startswith(PREFIX)]
+        self.assertEqual(stages, ["syncing", "copying_back"])
+
+
+FAKE_RUNNER = '''import json, os, subprocess, sys
+event = {"run_id": os.environ["OKC_RUN_ID"], "stage": "acquired", "source": "test"}
+print("OKC_EVENT " + json.dumps(event), flush=True)
+command = sys.argv[2:]
+command[0] = sys.executable
+raise SystemExit(subprocess.call(command))
+'''
+
+
+class QueueTests(unittest.TestCase):
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory(prefix="okc-queue-test-")
+        self.root = Path(self.temp.name)
+        self.problem = "muse_example"
+        (self.root / self.problem / "dev").mkdir(parents=True)
+        (self.root / "tools/h100").mkdir(parents=True)
+        (self.root / "tools/h100/run.sh").write_text('exec python3 tools/h100/fake_runner.py "$@"\n')
+        (self.root / "tools/h100/fake_runner.py").write_text(FAKE_RUNNER)
+        (self.root / self.problem / "EXPERIMENTS.md").write_text(
+            "## H01 — first\n- Result: pending.\n## H02 — second\n- Result: pending.\n")
+        self.script = self.root / self.problem / "dev/probe.py"
+        self.script.write_text("print('frozen-code', flush=True)\n")
+        (self.root / ".gitignore").write_text("h100_out/\n")
+        for args in (("init", "-q"), ("config", "user.email", "unit@test"),
+                     ("config", "user.name", "Unit Test")):
+            self.git(*args)
+        self.commit()
+        self.queue = ReadyQueue(self.root)
+
+    def tearDown(self):
+        self.queue.close()
+        self.temp.cleanup()
+
+    def git(self, *args):
+        return subprocess.check_output(["git", "-C", str(self.root), *args], stderr=subprocess.STDOUT)
+
+    def commit(self):
+        self.git("add", ".")
+        self.git("commit", "-qm", "fixture")
+
+    def manifest(self, entry="H01", priority=0):
+        return {"problem": self.problem, "experiment": entry, "workspace": "unit-" + entry.lower(),
+                "owner": "unit", "question": "does this change the decision?", "independent": True,
+                "priority": priority, "argv": ["python", self.problem + "/dev/probe.py"]}
+
+    def test_ready_snapshot_ignores_subsequent_worktree_edits_and_exports_evidence(self):
+        run_id = self.queue.add(self.manifest())
+        self.script.write_text("raise RuntimeError('new WIP must never run')\n")
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.queue.work(), 0)
+        job = self.queue.status()[0]
+        self.assertEqual(job["state"], "completed")
+        target = self.queue.export(run_id)
+        self.assertIn("frozen-code", (target / "stdout.log").read_text())
+        events = [json.loads(line) for line in (target / "events.jsonl").read_text().splitlines()]
+        self.assertIn("acquired", [event["stage"] for event in events])
+        self.assertEqual(json.loads((target / "run.json").read_text())["revision"], self.git("rev-parse", "HEAD").decode().strip())
+        with self.assertRaises(FileExistsError):
+            self.queue.export(run_id)
+
+    def test_priority_and_independent_failure_handoff(self):
+        first = self.queue.add(self.manifest("H01", 1))
+        second = self.queue.add(self.manifest("H02", 2))
+        seen = []
+
+        def executor(job):
+            seen.append(job["id"])
+            return 4 if job["id"] == second else 0
+
+        self.assertEqual(self.queue.work(executor=executor), 1)
+        self.assertEqual(seen, [second, first])
+        self.assertEqual([j["state"] for j in self.queue.status()], ["completed", "failed"])
+
+    def test_interruption_keeps_remote_state_unresolved_and_does_not_dispatch_next(self):
+        first = self.queue.add(self.manifest("H01"))
+        self.queue.add(self.manifest("H02"))
+        with self.assertRaises(KeyboardInterrupt):
+            self.queue.work(executor=mock.Mock(side_effect=KeyboardInterrupt))
+        self.assertEqual([j["state"] for j in self.queue.status()], ["running", "ready"])
+        with self.assertRaisesRegex(ValueError, "unresolved"):
+            self.queue.work(executor=mock.Mock())
+        self.queue.resolve(first, "operator confirmed remote lock free; no retry")
+        self.assertEqual(self.queue.work(executor=lambda job: 0), 0)
+        self.assertEqual([j["state"] for j in self.queue.status()], ["interrupted", "completed"])
+
+    def test_ssh_disconnect_blocks_following_dispatch(self):
+        self.queue.add(self.manifest("H01"))
+        self.queue.add(self.manifest("H02"))
+        with self.assertRaisesRegex(ValueError, "unconfirmed"):
+            self.queue.work(executor=lambda job: 255)
+        self.assertEqual([j["state"] for j in self.queue.status()], ["running", "ready"])
+
+    def test_frozen_dependency_tamper_is_detected(self):
+        run_id = self.queue.add(self.manifest())
+        row = self.queue.conn.execute("SELECT source FROM jobs WHERE id=?", (run_id,)).fetchone()
+        (Path(row["source"]) / "tools/h100/fake_runner.py").write_text("print('tampered')")
+        with self.assertRaisesRegex(ValueError, "frozen source"):
+            self.queue.work()
+
+    def test_dirty_code_or_finalized_entry_cannot_be_ready(self):
+        self.script.write_text("print('dirty')\n")
+        with self.assertRaisesRegex(ValueError, "commit"):
+            self.queue.add(self.manifest())
+        self.commit()
+        (self.root / self.problem / "EXPERIMENTS.md").write_text("## H01 — old\n- Result: failed.\n")
+        self.commit()
+        with self.assertRaisesRegex(ValueError, "pending"):
+            self.queue.add(self.manifest())
+
+    def test_duplicate_workspace_entry_or_dependent_command_is_rejected(self):
+        first = self.queue.add(self.manifest())
+        with self.assertRaises(ValueError):
+            self.queue.add(self.manifest())
+        bad = self.manifest("H02")
+        bad["independent"] = False
+        with self.assertRaisesRegex(ValueError, "independent"):
+            self.queue.add(bad)
+        bad = self.manifest("H02")
+        bad["argv"] = ["sh", "-c", "okc submit"]
+        with self.assertRaisesRegex(ValueError, "no shell"):
+            self.queue.add(bad)
+        self.queue.cancel(first, "user paused")
+        self.assertEqual(self.queue.status()[0]["state"], "cancelled")
+
+    def test_one_worker_and_no_implicit_retry(self):
+        self.assertFalse(self.queue.summary()["worker_active"])
+        with self.queue.worker_lock():
+            self.assertTrue(self.queue.summary()["worker_active"])
+            with self.assertRaisesRegex(ValueError, "already active"):
+                with self.queue.worker_lock():
+                    self.fail("second worker acquired lock")
+
+
+if __name__ == "__main__":
+    unittest.main()

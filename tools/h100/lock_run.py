@@ -78,10 +78,20 @@ def main() -> int:
     label, command = sys.argv[1], sys.argv[2:]
     env = os.environ.copy()
     env["OKC_GPU_LOCKED"] = "1"
+    # Opt-in phase telemetry; the real flock remains the execution boundary.
+    def stage(name, **details):
+        if os.environ.get("OKC_RUN_ID"):
+            from probe_events import emit
+            emit(name, source="gpu_lock", **details)
+
     # Never trust a marker inherited by this outer wrapper. Only the child we
     # launch after acquiring the real flock receives OKC_GPU_LOCKED=1.
+    stage("waiting_gpu")
     with gpu_lock(label, force=True) as lock_file:
-        return _run_child(command, env, lock_file.fileno())
+        stage("acquired")
+        result = _run_child(command, env, lock_file.fileno())
+    stage("released", returncode=result)
+    return result
 
 
 if __name__ == "__main__":
