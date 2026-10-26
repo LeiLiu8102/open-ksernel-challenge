@@ -1,0 +1,7 @@
+{
+  "problem": "muse_moe_w4a16", "experiment": "H41", "owner": "moe owner",
+  "workspace": "moe-h35plus-20261025b-static-validation",
+  "question": "Do self-contained static H31 and H40 retain their gains versus exact judged E04 under full five-test/six-load same-input local validation?",
+  "independent": true, "priority": 10,
+  "argv": ["python", "muse_moe_w4a16/dev/h41_static_validation.py"]
+}
