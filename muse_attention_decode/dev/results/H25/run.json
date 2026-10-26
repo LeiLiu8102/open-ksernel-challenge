@@ -1,0 +1,25 @@
+{
+  "experiment": "muse_attention_decode/H25",
+  "id": "q-df7b668c7d364aa687370e5437b45c5a",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_attention_decode/dev/cuda_verify_overlap_cadence.py",
+      "--reps",
+      "21"
+    ],
+    "experiment": "H25",
+    "independent": true,
+    "owner": "attention owner",
+    "priority": 20,
+    "problem": "muse_attention_decode",
+    "question": "Can one fixed cooperative gather/conversion schedule overlap next raw reads with QK/softmax and next conversion with PV while retaining exact core live state and two resident CTAs per SM?",
+    "script_sha256": "b93b76dd46f91c2c03253db73ffb47ef96342cdbeaad376b8cd66e18d624d655",
+    "source_sha256": "6b3d6903fafd97837909774fdabb641348c92b4a328947aef52aa17662117dc6",
+    "workspace": "attn-h25-overlap-cadence-20261025"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "9a10be2f34e26208375f8db8b3810bcf25996779",
+  "state": "completed"
+}
