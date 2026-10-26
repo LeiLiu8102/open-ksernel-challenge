@@ -1,0 +1,13 @@
+{
+  "problem": "muse_prefill_layer",
+  "experiment": "H37",
+  "owner": "prefill owner",
+  "workspace": "prefill-h32plus-20261025b-h37",
+  "question": "What are the complete weighted composition and incremental KV effects versus exact E04 and dual-only on all scored shapes under two routers?",
+  "independent": true,
+  "priority": 20,
+  "argv": [
+    "python",
+    "muse_prefill_layer/dev/h37_composition_ab.py"
+  ]
+}
