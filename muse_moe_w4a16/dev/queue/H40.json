@@ -1,0 +1,7 @@
+{
+  "problem": "muse_moe_w4a16", "experiment": "H40", "owner": "moe owner",
+  "workspace": "moe-h35plus-20261025b-conditional-weighted",
+  "question": "Does unchanged H39's credible two-expert subset contribution survive a fresh seven-route full weighted H31 integration gate?",
+  "independent": true, "priority": 10,
+  "argv": ["python", "muse_moe_w4a16/dev/h40_conditional_weighted_confirmation.py"]
+}
