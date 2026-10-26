@@ -1,0 +1,10 @@
+{
+  "problem": "muse_attention_decode",
+  "experiment": "H26",
+  "owner": "attention owner",
+  "workspace": "attn-h26plus-20261025b-fp8prod",
+  "question": "Does exact current H08 production codegen support native allowed FP8 QK with a reproducible complete-call benefit at its fixed verify-full plans?",
+  "independent": true,
+  "priority": 20,
+  "argv": ["python", "muse_attention_decode/dev/h26_production_fp8_probe.py", "--reps", "41"]
+}
