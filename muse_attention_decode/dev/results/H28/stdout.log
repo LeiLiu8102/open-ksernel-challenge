@@ -1,0 +1,46 @@
+OKC_EVENT {"at": "2026-10-26T05:42:44.567020+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1119148627412291, "pid": 21714, "run_id": "q-e86598e4bf7448db94287e9a077d96c3", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T05:42:53.293122+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2341004822248, "pid": 10021, "run_id": "q-e86598e4bf7448db94287e9a077d96c3", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T05:42:53.293362+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2341005056878, "pid": 10021, "run_id": "q-e86598e4bf7448db94287e9a077d96c3", "source": "gpu_lock", "stage": "acquired"}
+prepare 0.0s
+replay overhead 3.22 us (one 4.45, two 5.68)
+pass batch 1, ctx 10, heads tp8, layer sliding: relative L2 error 2.806e-03 (worst row 2.806e-03) [bound 0.150: 2.5 x the reference's 0.063 with FP8 E4M3 queries + 0.015]
+pass batch 3, ctx 2047, heads tp8, layer sliding: relative L2 error 4.821e-03 (worst row 5.242e-03) [bound 0.150: 2.5 x the reference's 0.073 with FP8 E4M3 queries + 0.015]
+pass batch 5, ctx 5000, heads tp8, layer sliding, q_len 8, spread mixed, page 1: relative L2 error 5.269e-03 (worst row 9.186e-03) [bound 0.150: 2.5 x the reference's 0.077 with FP8 E4M3 queries + 0.015]
+pass batch 4, ctx 3000, heads tp8, layer full: relative L2 error 6.358e-03 (worst row 7.367e-03) [bound 0.150: 2.5 x the reference's 0.079 with FP8 E4M3 queries + 0.015]
+pass batch 8, ctx 8192, heads dp, layer full, spread mixed: relative L2 error 5.510e-03 (worst row 6.034e-03) [bound 0.150: 2.5 x the reference's 0.085 with FP8 E4M3 queries + 0.015]
+pass batch 2, ctx 100000, heads tp8, layer full, q_len 8, page 1: relative L2 error 6.064e-03 (worst row 6.995e-03) [bound 0.150: 2.5 x the reference's 0.094 with FP8 E4M3 queries + 0.015]
+pass batch 4, ctx 6000, heads tp8, layer sliding, dist edges, page 1: relative L2 error 4.975e-03 (worst row 5.747e-03) [bound 0.150: 2.5 x the reference's 0.083 with FP8 E4M3 queries + 0.015]
+pass batch 4, ctx 6000, heads tp8, layer full, q_len 8, dist edges: relative L2 error 5.622e-03 (worst row 7.410e-03) [bound 0.150: 2.5 x the reference's 0.087 with FP8 E4M3 queries + 0.015]
+pass batch 1, ctx 1048576, heads tp8, layer full, q_len 8: relative L2 error 6.699e-03 (worst row 8.431e-03) [bound 0.150: 2.5 x the reference's 0.095 with FP8 E4M3 queries + 0.015]
+pass batch 3, ctx 4000, heads tp8, layer sliding, q_len 8, page 1, kv_scale 0.015625: relative L2 error 5.143e-03 (worst row 7.550e-03) [bound 0.150: 2.5 x the reference's 0.079 with FP8 E4M3 queries + 0.015]
+pass batch 2, ctx 9000, heads tp8, layer full, kv_scale 0.015625: relative L2 error 6.149e-03 (worst row 6.615e-03) [bound 0.150: 2.5 x the reference's 0.086 with FP8 E4M3 queries + 0.015]
+pass batch 4, ctx 80000, heads tp8, layer full, spread mixed, dist soft: relative L2 error 4.564e-03 (worst row 4.863e-03) [bound 0.150: 2.5 x the reference's 0.060 with FP8 E4M3 queries + 0.015]
+pass batch 4, ctx 6000, heads tp8, layer sliding, q_len 8, dist soft, page 1: relative L2 error 4.080e-03 (worst row 4.720e-03) [bound 0.150: 2.5 x the reference's 0.061 with FP8 E4M3 queries + 0.015]
+pass batch 2, ctx 20000, heads dp, layer full, q_len 8, dist soft: relative L2 error 4.851e-03 (worst row 5.076e-03) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]
+pass batch 4, ctx 80000, heads tp8, layer full, spread mixed, dist coherent, page 1: relative L2 error 2.853e-03 (worst row 3.223e-03) [bound 0.098: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]
+pass batch 2, ctx 20000, heads dp, layer full, q_len 8, dist coherent: relative L2 error 3.030e-03 (worst row 3.323e-03) [bound 0.110: 2.5 x the reference's 0.038 with FP8 E4M3 queries + 0.015]
+batch 1, ctx 80000, heads tp8, layer sliding, page 1, dist soft ours     8.34 us  sglang     8.34 us   1.000x
+batch 1, ctx 80000, heads tp8, layer full, page 1, dist coherent ours    18.83 us  sglang    18.86 us   1.000x
+batch 16, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, dist soft ours    12.05 us  sglang    12.05 us   1.000x
+batch 16, ctx 80000, heads tp8, layer full, page 1, spread agentic, dist coherent ours   124.62 us  sglang   124.50 us   1.000x
+batch 32, ctx 80000, heads tp8, layer sliding, page 1, spread agentic, dist soft ours    17.90 us  sglang    17.87 us   0.998x
+batch 32, ctx 80000, heads tp8, layer full, page 1, spread agentic, dist coherent ours   239.44 us  sglang   239.34 us   1.001x
+batch 1, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, dist soft ours    14.32 us  sglang    14.35 us   0.998x
+batch 1, ctx 80000, heads tp8, layer full, page 1, q_len 8, dist coherent ours    27.44 us  sglang    27.44 us   1.000x
+batch 16, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, spread agentic, dist soft ours    22.32 us  sglang    22.32 us   0.994x
+batch 16, ctx 80000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent ours   172.72 us  sglang   192.40 us   1.114x
+batch 32, ctx 80000, heads tp8, layer sliding, page 1, q_len 8, spread agentic, dist soft ours    32.11 us  sglang    32.05 us   0.995x
+batch 32, ctx 80000, heads tp8, layer full, page 1, q_len 8, spread agentic, dist coherent ours   336.82 us  sglang   364.21 us   1.081x
+
+load            ours (us)   sglang (us)   speedup
+decode 1             684.8         685.3     1.001x
+decode 16           2548.2        2546.1     0.999x
+decode 32           4654.6        4651.6     0.999x
+verify 1            1097.8        1099.2     1.001x
+verify 16           3790.2        4105.1     1.083x
+verify 32           6866.2        7301.5     1.063x
+geometric mean speedup over loads: 1.0239x (H100; the judge's H200 will differ)
+all checks passed
+report: /home/lei1liu/okc-ws/attn-h26plus-20261025b-h28-full/h100_out/attention_h28_full.json
+OKC_EVENT {"at": "2026-10-26T05:43:36.094889+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2383806595532, "pid": 10021, "run_id": "q-e86598e4bf7448db94287e9a077d96c3", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T05:43:36.131135+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1119200192776000, "pid": 21836, "run_id": "q-e86598e4bf7448db94287e9a077d96c3", "source": "transport", "stage": "copying_back"}

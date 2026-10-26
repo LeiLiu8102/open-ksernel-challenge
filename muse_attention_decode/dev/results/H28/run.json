@@ -1,0 +1,36 @@
+{
+  "experiment": "muse_attention_decode/H28",
+  "id": "q-e86598e4bf7448db94287e9a077d96c3",
+  "manifest": {
+    "argv": [
+      "python",
+      "tools/h100/bench.py",
+      "muse_attention_decode",
+      "--file",
+      "dev/versions/h27_fp8_bn32.py",
+      "--baseline",
+      "dev/h08.py",
+      "--tests",
+      "--scored",
+      "--reps",
+      "61",
+      "--seed",
+      "20261029",
+      "--json",
+      "h100_out/attention_h28_full.json"
+    ],
+    "experiment": "H28",
+    "independent": true,
+    "owner": "attention owner",
+    "priority": 20,
+    "problem": "muse_attention_decode",
+    "question": "Does the retained H26+H27 allowed-FP8 production candidate pass all formal tests/scored shapes and preserve its weighted gain versus exact H08?",
+    "script_sha256": "7d86ed62cc95fb7bacf1905ffe6442f27dee0ba0217b6f54bc0f75b58345e08a",
+    "source_sha256": "37125831514c8c056f6f92548aa9ed13442e17bba10cdef718aa52e570f57b38",
+    "workspace": "attn-h26plus-20261025b-h28-full"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "b680edaf20fe1203cc795a58591e1208ae4d5163",
+  "state": "completed"
+}

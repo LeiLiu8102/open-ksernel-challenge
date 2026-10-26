@@ -1,0 +1,581 @@
+{
+  "schema_version": 1,
+  "problem": "muse_attention_decode",
+  "candidate_sha256": "4a22e3a8df5d00246c88a2bcaa9dbd34f5000254db118cda91eb188f65b18fe4",
+  "seed": 20261029,
+  "reps": 61,
+  "args": {
+    "problem_dir": "muse_attention_decode",
+    "file": "dev/versions/h27_fp8_bn32.py",
+    "baseline": "dev/h08.py",
+    "case": [],
+    "scored": true,
+    "tests": true,
+    "no_time": false,
+    "reps": 61,
+    "seed": 20261029,
+    "json": "h100_out/attention_h28_full.json"
+  },
+  "tests_requested": true,
+  "scored_requested": true,
+  "routing": "public-cases",
+  "records": [
+    {
+      "kind": "test",
+      "case": {
+        "batch": 1,
+        "ctx": 10,
+        "heads": "tp8",
+        "layer": "sliding"
+      },
+      "seed": 20261029,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 2.806e-03 (worst row 2.806e-03) [bound 0.150: 2.5 x the reference's 0.063 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 3,
+        "ctx": 2047,
+        "heads": "tp8",
+        "layer": "sliding"
+      },
+      "seed": 20261030,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 4.821e-03 (worst row 5.242e-03) [bound 0.150: 2.5 x the reference's 0.073 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 5,
+        "ctx": 5000,
+        "heads": "tp8",
+        "layer": "sliding",
+        "q_len": 8,
+        "spread": "mixed",
+        "page": 1
+      },
+      "seed": 20261031,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 5.269e-03 (worst row 9.186e-03) [bound 0.150: 2.5 x the reference's 0.077 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 4,
+        "ctx": 3000,
+        "heads": "tp8",
+        "layer": "full"
+      },
+      "seed": 20261032,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 6.358e-03 (worst row 7.367e-03) [bound 0.150: 2.5 x the reference's 0.079 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 8,
+        "ctx": 8192,
+        "heads": "dp",
+        "layer": "full",
+        "spread": "mixed"
+      },
+      "seed": 20261033,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 5.510e-03 (worst row 6.034e-03) [bound 0.150: 2.5 x the reference's 0.085 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 2,
+        "ctx": 100000,
+        "heads": "tp8",
+        "layer": "full",
+        "q_len": 8,
+        "page": 1
+      },
+      "seed": 20261034,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 6.064e-03 (worst row 6.995e-03) [bound 0.150: 2.5 x the reference's 0.094 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 4,
+        "ctx": 6000,
+        "heads": "tp8",
+        "layer": "sliding",
+        "dist": "edges",
+        "page": 1
+      },
+      "seed": 20261035,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 4.975e-03 (worst row 5.747e-03) [bound 0.150: 2.5 x the reference's 0.083 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 4,
+        "ctx": 6000,
+        "heads": "tp8",
+        "layer": "full",
+        "q_len": 8,
+        "dist": "edges"
+      },
+      "seed": 20261036,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 5.622e-03 (worst row 7.410e-03) [bound 0.150: 2.5 x the reference's 0.087 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 1,
+        "ctx": 1048576,
+        "heads": "tp8",
+        "layer": "full",
+        "q_len": 8
+      },
+      "seed": 20261037,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 6.699e-03 (worst row 8.431e-03) [bound 0.150: 2.5 x the reference's 0.095 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 3,
+        "ctx": 4000,
+        "heads": "tp8",
+        "layer": "sliding",
+        "q_len": 8,
+        "page": 1,
+        "kv_scale": 0.015625
+      },
+      "seed": 20261038,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 5.143e-03 (worst row 7.550e-03) [bound 0.150: 2.5 x the reference's 0.079 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 2,
+        "ctx": 9000,
+        "heads": "tp8",
+        "layer": "full",
+        "kv_scale": 0.015625
+      },
+      "seed": 20261039,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 6.149e-03 (worst row 6.615e-03) [bound 0.150: 2.5 x the reference's 0.086 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 4,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "full",
+        "spread": "mixed",
+        "dist": "soft"
+      },
+      "seed": 20261040,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 4.564e-03 (worst row 4.863e-03) [bound 0.150: 2.5 x the reference's 0.060 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 4,
+        "ctx": 6000,
+        "heads": "tp8",
+        "layer": "sliding",
+        "q_len": 8,
+        "dist": "soft",
+        "page": 1
+      },
+      "seed": 20261041,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 4.080e-03 (worst row 4.720e-03) [bound 0.150: 2.5 x the reference's 0.061 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 2,
+        "ctx": 20000,
+        "heads": "dp",
+        "layer": "full",
+        "q_len": 8,
+        "dist": "soft"
+      },
+      "seed": 20261042,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 4.851e-03 (worst row 5.076e-03) [bound 0.150: 2.5 x the reference's 0.070 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 4,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "full",
+        "spread": "mixed",
+        "dist": "coherent",
+        "page": 1
+      },
+      "seed": 20261043,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 2.853e-03 (worst row 3.223e-03) [bound 0.098: 2.5 x the reference's 0.033 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 2,
+        "ctx": 20000,
+        "heads": "dp",
+        "layer": "full",
+        "q_len": 8,
+        "dist": "coherent"
+      },
+      "seed": 20261044,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 3.030e-03 (worst row 3.323e-03) [bound 0.110: 2.5 x the reference's 0.038 with FP8 E4M3 queries + 0.015]"
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 1,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "sliding",
+        "page": 1,
+        "dist": "soft"
+      },
+      "seed": 20261045,
+      "load": "decode 1",
+      "weight": 46,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 4.378e-03 (worst row 4.378e-03) [bound 0.150: 2.5 x the reference's 0.082 with FP8 E4M3 queries + 0.015]",
+      "ours_us": 8.336000610142946,
+      "baseline_us": 8.336000610142946,
+      "paired_speedup": 1.0
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 1,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "full",
+        "page": 1,
+        "dist": "coherent"
+      },
+      "seed": 20261046,
+      "load": "decode 1",
+      "weight": 16,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 3.728e-03 (worst row 3.728e-03) [bound 0.102: 2.5 x the reference's 0.035 with FP8 E4M3 queries + 0.015]",
+      "ours_us": 18.83200043812394,
+      "baseline_us": 18.86400068178773,
+      "paired_speedup": 1.0
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 16,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "sliding",
+        "page": 1,
+        "spread": "agentic",
+        "dist": "soft"
+      },
+      "seed": 20261047,
+      "load": "decode 16",
+      "weight": 46,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 4.832e-03 (worst row 5.969e-03) [bound 0.150: 2.5 x the reference's 0.064 with FP8 E4M3 queries + 0.015]",
+      "ours_us": 12.048000004142523,
+      "baseline_us": 12.048000004142523,
+      "paired_speedup": 1.0
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 16,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "full",
+        "page": 1,
+        "spread": "agentic",
+        "dist": "coherent"
+      },
+      "seed": 20261048,
+      "load": "decode 16",
+      "weight": 16,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 3.261e-03 (worst row 4.298e-03) [bound 0.117: 2.5 x the reference's 0.041 with FP8 E4M3 queries + 0.015]",
+      "ours_us": 124.62399760261178,
+      "baseline_us": 124.49599662795663,
+      "paired_speedup": 1.0
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 32,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "sliding",
+        "page": 1,
+        "spread": "agentic",
+        "dist": "soft"
+      },
+      "seed": 20261049,
+      "load": "decode 32",
+      "weight": 46,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 4.301e-03 (worst row 5.517e-03) [bound 0.150: 2.5 x the reference's 0.062 with FP8 E4M3 queries + 0.015]",
+      "ours_us": 17.90400082245469,
+      "baseline_us": 17.872000578790903,
+      "paired_speedup": 0.9982030411332304
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 32,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "full",
+        "page": 1,
+        "spread": "agentic",
+        "dist": "coherent"
+      },
+      "seed": 20261050,
+      "load": "decode 32",
+      "weight": 16,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 3.470e-03 (worst row 4.328e-03) [bound 0.127: 2.5 x the reference's 0.045 with FP8 E4M3 queries + 0.015]",
+      "ours_us": 239.4400076009333,
+      "baseline_us": 239.34399941936135,
+      "paired_speedup": 1.000799144837801
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 1,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "sliding",
+        "page": 1,
+        "q_len": 8,
+        "dist": "soft"
+      },
+      "seed": 20261051,
+      "load": "verify 1",
+      "weight": 46,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 4.442e-03 (worst row 5.267e-03) [bound 0.150: 2.5 x the reference's 0.067 with FP8 E4M3 queries + 0.015]",
+      "ours_us": 14.319999609142542,
+      "baseline_us": 14.35199985280633,
+      "paired_speedup": 0.9978332622869803
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 1,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "full",
+        "page": 1,
+        "q_len": 8,
+        "dist": "coherent"
+      },
+      "seed": 20261052,
+      "load": "verify 1",
+      "weight": 16,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.365e-03 (worst row 2.640e-03) [bound 0.090: 2.5 x the reference's 0.030 with FP8 E4M3 queries + 0.015]",
+      "ours_us": 27.440000791102648,
+      "baseline_us": 27.440000791102648,
+      "paired_speedup": 1.0
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 16,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "sliding",
+        "page": 1,
+        "q_len": 8,
+        "spread": "agentic",
+        "dist": "soft"
+      },
+      "seed": 20261053,
+      "load": "verify 16",
+      "weight": 46,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 4.754e-03 (worst row 6.733e-03) [bound 0.150: 2.5 x the reference's 0.068 with FP8 E4M3 queries + 0.015]",
+      "ours_us": 22.320000920444727,
+      "baseline_us": 22.320000920444727,
+      "paired_speedup": 0.994248698231301
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 16,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "full",
+        "page": 1,
+        "q_len": 8,
+        "spread": "agentic",
+        "dist": "coherent"
+      },
+      "seed": 20261054,
+      "load": "verify 16",
+      "weight": 16,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.917e-02 (worst row 5.130e-02) [bound 0.088: 2.5 x the reference's 0.029 with FP8 E4M3 queries + 0.015]",
+      "ours_us": 172.71999875083566,
+      "baseline_us": 192.40000704303384,
+      "paired_speedup": 1.1141641778726135
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 32,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "sliding",
+        "page": 1,
+        "q_len": 8,
+        "spread": "agentic",
+        "dist": "soft"
+      },
+      "seed": 20261055,
+      "load": "verify 32",
+      "weight": 46,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 4.462e-03 (worst row 6.403e-03) [bound 0.150: 2.5 x the reference's 0.063 with FP8 E4M3 queries + 0.015]",
+      "ours_us": 32.11200097575784,
+      "baseline_us": 32.04800048843026,
+      "paired_speedup": 0.9949417927090417
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 32,
+        "ctx": 80000,
+        "heads": "tp8",
+        "layer": "full",
+        "page": 1,
+        "q_len": 8,
+        "spread": "agentic",
+        "dist": "coherent"
+      },
+      "seed": 20261056,
+      "load": "verify 32",
+      "weight": 16,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.728e-02 (worst row 5.808e-02) [bound 0.083: 2.5 x the reference's 0.027 with FP8 E4M3 queries + 0.015]",
+      "ours_us": 336.8160114623606,
+      "baseline_us": 364.2080114223063,
+      "paired_speedup": 1.0809210667840574
+    }
+  ],
+  "loads": {
+    "decode 1": {
+      "ours_us": 684.7680350765586,
+      "baseline_us": 685.2800389751792,
+      "speedup": 1.0007477041456285
+    },
+    "decode 16": {
+      "ours_us": 2548.1919618323445,
+      "baseline_us": 2546.143946237862,
+      "speedup": 0.9991962867691452
+    },
+    "decode 32": {
+      "ours_us": 4654.624159447849,
+      "baseline_us": 4651.616017334163,
+      "speedup": 0.9993537303957013
+    },
+    "verify 1": {
+      "ours_us": 1097.7599946781993,
+      "baseline_us": 1099.2320058867335,
+      "speedup": 1.001340922620309
+    },
+    "verify 16": {
+      "ours_us": 3790.240022353828,
+      "baseline_us": 4105.120155028999,
+      "speedup": 1.0830765679265935
+    },
+    "verify 32": {
+      "ours_us": 6866.20822828263,
+      "baseline_us": 7301.536205224693,
+      "speedup": 1.0634015110623796
+    }
+  },
+  "complete": true,
+  "checks_passed": true,
+  "geomean_speedup": 1.0239344973182547,
+  "elapsed_seconds": 41.03639175199987
+}
