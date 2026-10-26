@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_prefill_layer/H40",
+  "id": "q-06d39f4b2dfd4eb89902950d8f974d5c",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_prefill_layer/dev/h40_boundary_formal_audit.py"
+    ],
+    "experiment": "H40",
+    "independent": true,
+    "owner": "prefill owner",
+    "priority": 15,
+    "problem": "muse_prefill_layer",
+    "question": "Does the CPU-AST-verified mechanical repair let the unchanged symmetric formal boundary gate complete?",
+    "script_sha256": "9ad94ddbfedf5227ed0fb4e901866321a4bc8a412e3b847f45f333fa4d64936e",
+    "source_sha256": "b34db7f5734a7778295c89257d095c14af8f351ec0dcd5d89b2b8caee070a0d5",
+    "workspace": "prefill-h32plus-20261025b-h40"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "8553b1b8e95e79e3dc58908d855682695fd3791e",
+  "state": "completed"
+}
