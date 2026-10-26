@@ -1,0 +1,26 @@
+OKC_EVENT {"at": "2026-10-26T06:01:14.554491+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1120258642342708, "pid": 27184, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T06:01:23.550000+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3451261700110, "pid": 15730, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T06:01:23.550229+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3451261923563, "pid": 15730, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T06:01:24.542117+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3452253821763, "pid": 15737, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T06:01:31.500302+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3459212023005, "pid": 15737, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T06:01:32.282915+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3459994618425, "pid": 15737, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "probe", "stage": "checking"}
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/torch/nn/functional.py:3012: UserWarning: Mismatch dtype between input and weight: input dtype = float, weight dtype = c10::BFloat16, Cannot dispatch to fused implementation. (Triggered internally at /__w/pytorch/pytorch/aten/src/ATen/native/layer_norm.cpp:347.)
+  return torch.rms_norm(input, normalized_shape, weight, eps)
+OKC_EVENT {"at": "2026-10-26T06:01:32.481662+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3460193364669, "pid": 15737, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.58 us (one 5.12, two 6.66)
+OKC_EVENT {"at": "2026-10-26T06:01:32.804529+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3460516230197, "pid": 15737, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:01:32.930452+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3460642152120, "pid": 15737, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "probe", "stage": "benchmarking"}
+replay overhead 3.20 us (one 4.80, two 6.40)
+OKC_EVENT {"at": "2026-10-26T06:01:33.521579+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3461233292465, "pid": 15737, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T06:01:33.578372+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3461290073282, "pid": 15737, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T06:01:33.585171+00:00", "details": {"outcome": "invalid_probe"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3461296870183, "pid": 15737, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "probe", "stage": "probe_finished"}
+Traceback (most recent call last):
+  File "/home/lei1liu/okc-ws/prefill-h32plus-20261025b-h39/muse_prefill_layer/dev/h39_boundary_formal_audit.py", line 104, in <module>
+    main()
+  File "/home/lei1liu/okc-ws/prefill-h32plus-20261025b-h39/muse_prefill_layer/dev/h39_boundary_formal_audit.py", line 52, in main
+    probe.check(name + '_' + side + '_' + str(output_index), passed, observed=message,
+  File "/home/lei1liu/okc-ws/prefill-h32plus-20261025b-h39/tools/h100/probe.py", line 115, in check
+    raise InvalidProbe(f"{name}: {reason}")
+probe.InvalidProbe: attn_boundary_3012_triton_1: same native computation, correct dtype/finite output and row bounds
+OKC_EVENT {"at": "2026-10-26T06:01:34.955426+00:00", "details": {"returncode": 1}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3462667131998, "pid": 15730, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T06:01:34.979205+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1120279067707833, "pid": 27215, "run_id": "q-e18bf87531c5481387179ed8c8c28059", "source": "transport", "stage": "copying_back"}
