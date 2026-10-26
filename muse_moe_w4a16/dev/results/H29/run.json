@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H29",
+  "id": "q-2c4093857ccb498ebaf6e3457329872a",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h29_persistent_g1_count_fix.py"
+    ],
+    "experiment": "H29",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 20,
+    "problem": "muse_moe_w4a16",
+    "question": "Does broadcasting the selected expert count make the isolated production G1 core return and match E04?",
+    "script_sha256": "e6ce534654a56683f64a05dca9df75d6134886cd80fa0f87807d428e1a56a2b1",
+    "source_sha256": "a804ca5f8ea1d7838fdd341cdb10bada56f883c8cdb19e97a1013f881ac223d3",
+    "workspace": "moe-h29-persistent-g1-count-fix"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "15c820e819e7a8f4da40e0e254ec45ee739aa261",
+  "state": "completed"
+}
