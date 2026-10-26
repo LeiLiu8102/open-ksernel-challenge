@@ -1,0 +1,26 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H32",
+  "owner": "coordinator/decode owner",
+  "workspace": "decode-h32-static-mf-20261025b",
+  "question": "Does the self-contained static composition of retained conditional finalize pass every test/scored shape and reproduce its small full-layer increment?",
+  "independent": true,
+  "priority": 15,
+  "argv": [
+    "python",
+    "tools/h100/bench.py",
+    "muse_decode_layer",
+    "--file",
+    "dev/versions/submission_h32_conditional_finalize.py",
+    "--baseline",
+    "dev/versions/submission_h25_bf16_b1.py",
+    "--tests",
+    "--scored",
+    "--reps",
+    "40",
+    "--seed",
+    "20261027",
+    "--json",
+    "h100_out/decode_h32_static.json"
+  ]
+}
