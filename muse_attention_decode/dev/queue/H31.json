@@ -1,0 +1,10 @@
+{
+  "problem": "muse_attention_decode",
+  "experiment": "H31",
+  "owner": "attention owner",
+  "workspace": "attn-h26plus-20261025b-h31-compose",
+  "question": "Does the retained full plus sliding FP8 composition pass all formal/scored cases and retain cumulative gain versus the exact official H08 incumbent?",
+  "independent": true,
+  "priority": 20,
+  "argv": ["python", "tools/h100/bench.py", "muse_attention_decode", "--file", "dev/versions/h29_fp8_verify_sliding.py", "--baseline", "dev/h08.py", "--tests", "--scored", "--reps", "101", "--seed", "20261105", "--json", "h100_out/attention_h31_composed.json"]
+}
