@@ -30,11 +30,11 @@ tools/okc_archive.py archive judge results into <problem>/judge/
 h100_out/            files copied back from the H100 (git-ignored)
 ```
 
-## Status (2026-10-25 ~17:33 PT, all promotion jobs complete)
+## Status (2026-10-25, H100 replacement calibrated; all promotion jobs complete)
 
 Speedups are geometric means over loads vs SGLang. The five 2026-10-25 promotion jobs all passed without flags and **no judge job is queued**. Every problem now has a scored row. The overall leaderboard reports four counted problems and rank **#209**, up from #689 before this promotion wave.
 
-The original H100 endpoint was replaced. The current endpoint is `lei1liu@195.242.10.14`, but SSH is infrastructure-blocked: the new VM accepts an RSA public key whose matching private key is not present in this workspace's macOS SSH agent or `~/.ssh`; the existing `nebius_personal` ED25519 key is rejected. Attention H20, MoE H23 and prefill H29 are implemented, preregistered and offline-validated but deliberately unrun. After access is repaired, run BF16 H26's exact H16/B1 replacement-node calibration first, then register fresh retry entries for the three gates.
+The current H100 endpoint is `lei1liu@195.242.10.14`; use the explicit identity `/Users/cokeice/.ssh/nebius_personal`. The fresh VM was rebuilt with `tools/h100/setup.sh` and BF16 H26 then passed 9/9 tests, 30/30 scored shapes and `1.2467x` overall, only `0.36%` below H19's prior `1.2512x`. The replacement node is calibrated and released for architecture work. Attention H20, MoE H23 and prefill H29 were infrastructure-blocked before GPU execution; preserve those entries and run fresh retries as H21, H24 and H30.
 
 | Problem | Judge best | On the board | Authoritative locked H100 candidate | Exact candidate state |
 |---|---|---|---|---|
@@ -56,7 +56,7 @@ Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists ever
 
 ## Next round plan
 
-1. **Restore and calibrate H100 before new timing.** Either authorize `/Users/cokeice/.ssh/nebius_personal.pub` on `lei1liu@195.242.10.14` or load the private key matching the VM's configured RSA public key. Then run BF16 H26 exactly. Do not time a new architecture until H26 passes its 9/9, 30/30 and `>=1.2263×` replacement-node gates.
+1. **Replacement-node calibration complete.** BF16 H26 passed 9/9, 30/30 and `1.2467x`, clearing the `>=1.2263x` gate. Treat the current H100 as the primary iteration environment and keep it fed with one decision-changing gate at a time.
 2. **Resume the one-deep H100 queue with fresh retry entries.** First attention H20's paired-head/128-byte producer as H21 (`<=145/190 µs` gather/convert gates), then prefill H29's four-warpgroup 753-token GEMM1 as H30 (`<=285 µs`, `>=1.22×` paired), then MoE H23's lossless 5-bit scale stream as H24 (three-seed full-load GM ratio `<=0.980392`). The blocked entries document infrastructure failures and must not be overwritten.
 3. **Use the judge only after a local decision.** All current promotions are complete. A new scored or check job requires the normal H100 correctness/scored gate and at least a credible 2%-of-score opportunity; no judge job should compensate for the current SSH block.
 4. **Per-problem backlogs remain authoritative.** Keep completed/refuted ideas and exact starting files there; keep this section limited to cross-problem sequencing.
@@ -99,8 +99,8 @@ Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists ever
 - On a resumed or replaced node, first re-run one exact, versioned best candidate end to end. Record its SHA-256 and require it to reproduce the prior score within a pre-registered tolerance before changing `submission.py`; this distinguishes machine drift from a code change.
 - H100 vs H200: the H200 has 1.43× the bandwidth at the same instruction rate. Rankings of memory-bound configurations carry over; instruction-heavy kernels (weight decode/unpack) may gain less on the H200. That is what judge checks calibrate.
 
-### Judge budget (per problem, per day)
-- The platform allows 10–20 checks and 10 scored runs per problem per day (reset 00:00 UTC = 17:00 PT); `okc problems --json` shows what is left. We cap ourselves at **at most 3 judge jobs per problem per day, at most one in flight**, because the queue makes more of them pointless.
+### Judge budget (project-wide daily confirmation)
+- The platform allows 10–20 checks and 10 scored runs per problem per day (reset 00:00 UTC = 17:00 PT); `okc problems --json` shows what is left. Our stricter operating rule is **at most one official judge job total across the project per PT calendar day, and at most one in flight**. Spend it only after the day's H100 work has converged on the strongest evidence-backed candidate. An exception requires an explicit user instruction; the normal workflow never uses the official queue for exploration.
 - Submit (`okc submit`) a candidate that passed `bench.py --tests --scored` on the H100 and beats the problem's current best there by ≥ 2%. A scored run both confirms and scores. Use `okc check` only for calibration questions (does an H100 gain hold on the H200?).
 - Submitted code must be hardcoded: no tuning inside `prepare()` or at import. Identical code returns the earlier result.
 - **Send every judge job through `python3 tools/okc_submit.py <problem> <check|submit> <entry>`**, never `okc` directly. Write the `## <entry> — ...` entry (hypothesis, setting) first. The tool:
