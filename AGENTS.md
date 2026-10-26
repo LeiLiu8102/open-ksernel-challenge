@@ -30,35 +30,35 @@ tools/okc_archive.py archive judge results into <problem>/judge/
 h100_out/            files copied back from the H100 (git-ignored)
 ```
 
-## Status (2026-10-25, H100 replacement calibrated; all promotion jobs complete)
+## Status (2026-10-25, replacement H100 active; architecture-gate round complete)
 
 Speedups are geometric means over loads vs SGLang. The five 2026-10-25 promotion jobs all passed without flags and **no judge job is queued**. Every problem now has a scored row. The overall leaderboard reports four counted problems and rank **#209**, up from #689 before this promotion wave.
 
-The current H100 endpoint is `lei1liu@195.242.10.14`; use the explicit identity `/Users/cokeice/.ssh/nebius_personal`. The fresh VM was rebuilt with `tools/h100/setup.sh` and BF16 H26 then passed 9/9 tests, 30/30 scored shapes and `1.2467x` overall, only `0.36%` below H19's prior `1.2512x`. The replacement node is calibrated and released for architecture work. Attention H20, MoE H23 and prefill H29 were infrastructure-blocked before GPU execution; preserve those entries and run fresh retries as H21, H24 and H30.
+The current H100 endpoint is `lei1liu@195.242.10.14`; use the explicit identity `/Users/cokeice/.ssh/nebius_personal`. The fresh VM was rebuilt with `tools/h100/setup.sh` and BF16 H26 passed 9/9 tests, 30/30 scored shapes and `1.2467x`, only `0.36%` below H19. The replacement node is calibrated. The first resumed architecture round is complete: attention H21-H24, prefill H30-H31, MoE H24-H25 and BF16 H27 all produced valid stop decisions; none yielded a score-ready candidate, so no new judge job is queued. Decode H27 quantifies a positive resident-boundary fusion budget and is the next implementation gate.
 
-| Problem | Judge best | On the board | Authoritative locked H100 candidate | Exact candidate state |
-|---|---|---|---|---|
-| muse_bf16_proj | S01 `1.2426×` (`af689c18`) | rank #352, `1.2426×` | H16/H19 `1.2512×`, 9/9 tests and 30/30 shapes | scored `dev/versions/h16_b1_flat.py`; `submission.py` still E09 |
-| muse_attention_decode | S02 `1.5362×` (`4c7efa8a`) | rank #360, `1.5362×` | H08/H12 `1.6268×`, 16/16 tests | current `submission.py` = `dev/h08.py`; H20 producer gate ready but unrun |
-| muse_moe_w4a16 | S02 `1.8059×` (`277e5082`) | rank #228, `1.8059×` | E04/H14 `1.6473×`, 5/5 tests plus 6 quick guards | current `submission.py` = `dev/versions/submission_e04.py`; H23 scale gate ready but unrun |
-| muse_decode_layer | S01 `1.6059×` (`fce21c66`) | rank #209, `1.6059×` | H23/H24 `1.5853×`, 13/13 tests | scored `dev/versions/submission_h23_attn_h08.py`; local `submission.py` remains H25 |
-| muse_prefill_layer | S01 `1.3130×` (`e0e22db3`) | rank #223, `1.3130×` | E04/H24 `1.2841×`, 5/5 tests | current `submission.py` = `dev/versions/e04_submission.py`; H29 multi-WG gate ready but unrun |
+| Problem | Judge best | On the board | Current top-10 cutoff | Authoritative locked H100 candidate | Exact candidate state |
+|---|---|---|---|---|---|
+| muse_bf16_proj | S01 `1.2426×` (`af689c18`) | rank #353, `1.2426×` | `1.5406×` | H16/H19 `1.2512×`, 9/9 tests and 30/30 shapes | scored `dev/versions/h16_b1_flat.py`; H27 runtime X-pack closed at its absolute floor |
+| muse_attention_decode | S02 `1.5362×` (`4c7efa8a`) | rank #361, `1.5362×` | `2.5379×` | H08/H12 `1.6268×`, 16/16 tests | current `submission.py` = `dev/h08.py`; H21-H24 producer/cluster families closed |
+| muse_moe_w4a16 | S02 `1.8059×` (`277e5082`) | rank #231, `1.8059×` | `2.3724×` | E04/H14 `1.6473×`, 5/5 tests plus 6 quick guards | current `submission.py` = `dev/versions/submission_e04.py`; H24 compression and H25 persistent-X gates closed |
+| muse_decode_layer | S01 `1.6059×` (`fce21c66`) | rank #209, `1.6059×` | `2.1665×` | H23/H24 `1.5853×`, 13/13 tests | scored `dev/versions/submission_h23_attn_h08.py`; H27 resident-boundary implementation next |
+| muse_prefill_layer | S01 `1.3130×` (`e0e22db3`) | rank #224, `1.3130×` | `1.8132×` | E04/H24 `1.2841×`, 5/5 tests | current `submission.py` = `dev/versions/e04_submission.py`; H30 multi-WG and H31 dual-stream routes closed |
 
 ### Per-problem backlogs
 
 Each problem's `EXPERIMENTS.md` starts with a **Backlog** section. It lists every open idea with its evidence, expected gain and starting files, plus a "tried and rejected" list. Read it before planning; keep it current (mark items done/refuted with the deciding entry, add new ideas there, not here). One-line summaries:
 
-- **bf16_proj**: H16/B1 is scored at `1.2426×`. E10's strict per-load gate kept decode on H23, but S01 confirms H16 as the best standalone BF16 candidate. H20/H21/H23/H24 close the fixed shared-X/stream-K/TMA B2 families and H25 closes fixed split-K4 WGMMA; H26 is the replacement-node calibration gate.
-- **attention_decode**: H08 is scored at `1.5362×`; verify-16/32 remain weakest at `1.117/1.106×`. H18 closed the 512-CTA half-row producer (`194.85 µs` gather floor); H20's ready paired-head route changes traffic to whole 128-byte rows and must clear `145/190 µs` before any consumer work.
-- **moe_w4a16**: E04 is scored at `1.8059×`; decode-32 remains weakest at `1.411×`. H19–H22 close the same-cadence cluster/multicast families. H23's ready lossless 5-bit E4M3 scale stream removes 4.08% of modeled weight bytes and must prove a full three-seed score effect.
-- **decode_layer**: H23 is scored at `1.6059×`. H25's BF16 sync remains a locally seed-robust `0.35–0.39%` gain but was ineligible after E10's strict transfer decision. Next material gains come from shared attention/MoE/BF16 components, not decode-only glue.
-- **prefill_layer**: E04 is scored at `1.3130×`; turn 1 remains weakest at `1.099×`. H28 closes non-MoE glue at under `0.378%` optimistic headroom. H29's ready four-warpgroup shared-X schedule is the materially different 753-token MoE gate.
+- **bf16_proj**: H16/B1 remains scored at `1.2426×`. H27 validated that runtime fragment packing improves modeled consumer traffic `1.572×`, but its `11.808 us` structural floor misses the `5.271 us` score budget by `2.24×`; the family is closed before MMA integration.
+- **attention_decode**: H08 remains scored at `1.5362×`; verify-16/32 remain weakest at `1.117/1.106×`. H22's true mapping did not deliver adjacent-lane whole-row loads, and corrected clustered H24 cost `798.24 us`; all tested producer/DSMEM families are closed. A new route must avoid per-tile cluster barriers and overlap gather inside the consumer.
+- **moe_w4a16**: E04 remains scored at `1.8059×`; decode-32 remains weakest at `1.411×`. H24's lossless 5-bit scale stream regressed the six-load GM by `4.32%`; H25's persistent-X probe passed functionality but violated its fixed shared-memory contract by 120 bytes and stopped before timing.
+- **decode_layer**: H23 remains scored at `1.6059×`. H27 calculates a `1.0394×` optimistic score ceiling for eliminating the two T<=32 residual/RMS boundaries; a +2% candidate requires paired two-boundary deltas of `<=3.21/3.45/2.59/2.69 us` at T=1/8/16/32. Implement the cooperative resident-producer Stage A next.
+- **prefill_layer**: E04 remains scored at `1.3130×`; turn 1 remains weakest at `1.099×`. H30's four-warpgroup shared-X GEMM was `0.615×` the incumbent; H31 exposed only `77.856 us` / `1.0527×` of dual-stream overlap, projecting `+0.91%` score. Both routes are closed.
 
 ## Next round plan
 
-1. **Replacement-node calibration complete.** BF16 H26 passed 9/9, 30/30 and `1.2467x`, clearing the `>=1.2263x` gate. Treat the current H100 as the primary iteration environment and keep it fed with one decision-changing gate at a time.
-2. **Resume the one-deep H100 queue with fresh retry entries.** First attention H20's paired-head/128-byte producer as H21 (`<=145/190 µs` gather/convert gates), then prefill H29's four-warpgroup 753-token GEMM1 as H30 (`<=285 µs`, `>=1.22×` paired), then MoE H23's lossless 5-bit scale stream as H24 (three-seed full-load GM ratio `<=0.980392`). The blocked entries document infrastructure failures and must not be overwritten.
-3. **Use the judge only after a local decision.** All current promotions are complete. A new scored or check job requires the normal H100 correctness/scored gate and at least a credible 2%-of-score opportunity; no judge job should compensate for the current SSH block.
+1. **Implement decode H27's resident-boundary Stage A.** Keep it to the frozen 128-CTA cooperative topology and T=1/8/16/32 delta gates. A fresh executable entry must freeze the script/hash/command before H100; the paper entry alone is not an execution preregistration.
+2. **Use the architecture viability ladder for every next family.** The first round showed why: H24 attention and H27 BF16 were stopped at structural floors, before expensive consumer/MMA integration. Keep the one-deep H100 queue full only with reviewed, preregistered probes whose residual score budget is positive.
+3. **Use the judge only after a local decision.** There is no score-ready candidate now. The project-wide rule is one official job per PT day, chosen only after H100 convergence and a credible >=2%-of-score opportunity.
 4. **Per-problem backlogs remain authoritative.** Keep completed/refuted ideas and exact starting files there; keep this section limited to cross-problem sequencing.
 
 ## How we work
