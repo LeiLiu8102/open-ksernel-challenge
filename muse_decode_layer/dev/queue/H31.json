@@ -1,0 +1,13 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H31",
+  "owner": "coordinator/decode owner",
+  "workspace": "decode-h31-smallgain-20261025b",
+  "question": "Does independent input and paired-block uncertainty support retaining the small conditional-finalize ingredient without an arbitrary minimum percentage?",
+  "independent": true,
+  "priority": 15,
+  "argv": [
+    "python",
+    "muse_decode_layer/dev/h31_finalize_confirmation.py"
+  ]
+}
