@@ -1,0 +1,13 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H39",
+  "owner": "coordinator/decode owner",
+  "workspace": "decode-h39-b16-sliding-20261025c",
+  "question": "Does the independently supported B16-only sliding FP8 path retain a credible small ingredient across fresh two-router full-layer inputs without the losing B32 route?",
+  "independent": true,
+  "priority": 15,
+  "argv": [
+    "python",
+    "muse_decode_layer/dev/h39_b16_sliding_confirmation.py"
+  ]
+}
