@@ -1,6 +1,6 @@
 # muse_bf16_proj: judge runs
 
-Archived by `tools/okc_archive.py`; one JSON per finished job in this folder. Times are PT. Queued jobs are listed without results.
+Archived by `tools/okc_archive.py`; one JSON per terminal job in this folder. Times are PT. Queued jobs are listed without results.
 
 | job | mode | submitted | status | speedup | 95% interval | loads |
 |---|---|---|---|---|---|---|
@@ -14,3 +14,4 @@ Archived by `tools/okc_archive.py`; one JSON per finished job in this folder. Ti
 | `92fbbab4db664afa` | check | 10-23 21:29 | passed | 1.1805x | [1.163, 1.198] | decode 1 1.138, decode 16 1.182, decode 32 1.173, verify 1 1.445, verify 16 1.097, verify 32 1.081 |
 | `bdebee8305da4302` | run | 10-23 22:53 | passed | 1.1967x | [1.179, 1.215] | decode 1 1.203, decode 16 1.208, decode 32 1.191, verify 1 1.482, verify 16 1.080, verify 32 1.060 |
 | `7a3e5915e20b4c9e` | run | 10-23 23:01 | passed | 1.2271x | [1.209, 1.246] | decode 1 1.302, decode 16 1.212, decode 32 1.203, verify 1 1.545, verify 16 1.089, verify 32 1.069 |
+| `de8c312831214d7c` | check | 10-25 17:00 | passed | 1.2401x | [1.221, 1.259] | decode 1 1.317, decode 16 1.211, decode 32 1.179, verify 1 1.652, verify 16 1.094, verify 32 1.070 |

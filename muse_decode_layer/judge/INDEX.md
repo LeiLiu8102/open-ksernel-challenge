@@ -1,6 +1,6 @@
 # muse_decode_layer: judge runs
 
-Archived by `tools/okc_archive.py`; one JSON per finished job in this folder. Times are PT. Queued jobs are listed without results.
+Archived by `tools/okc_archive.py`; one JSON per terminal job in this folder. Times are PT. Queued jobs are listed without results.
 
 | job | mode | submitted | status | speedup | 95% interval | loads |
 |---|---|---|---|---|---|---|

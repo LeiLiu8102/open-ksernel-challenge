@@ -332,6 +332,6 @@ Tried and rejected:
 
 - Date: 2026-10-25 PT
 - Hypothesis: exact H23 should put the best transfer-eligible decode-layer candidate on the board. It passed 13/13 tests and measured `1.5853×` versus SGLang in the authoritative lock-fixed H24 H100 run; the nearest judge-verified ancestor E07 passed H200 at `1.5013×`. BF16 E10 failed the preregistered clean-transfer conjunction, so H25 is ineligible even though its local direct advantage was positive.
-- Setting: score immutable `dev/versions/submission_h23_attn_h08.py`, SHA-256 `ee0bb762bd227ab8367276d6410becb83d99b5402cf3bbd85be727114e38e741`. Exact command: `python3 tools/okc_submit.py muse_decode_layer submit S01 --file dev/versions/submission_h23_attn_h08.py`.
+- Setting: score immutable `dev/versions/submission_h23_attn_h08.py`, SHA-256 `ee0bb762bd227ab8367276d6410becb83d99b5402cf3bbd85be727114e38e741`. Exact command: `python3 tools/okc_submit.py muse_decode_layer submit S01 --file dev/versions/submission_h23_attn_h08.py`; accepted job `fce21c6691ae4815`.
 - Result: pending.
 - Analysis: pending.

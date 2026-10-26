@@ -455,7 +455,7 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
 
 - Date: 2026-10-25 PT
 - Hypothesis: exact H16/B1 should improve the BF16 leaderboard result over E09. Its authoritative locked H100 A/B was `+2.82%` over E09, and official H200 E10 passed 9/9 with no flags at `1.2401×` versus E09's scored `1.2271×`. The decode-layer transfer conjunction is a separate conservative per-load decision and does not invalidate H16 as the best overall BF16 candidate.
-- Setting: score immutable `dev/versions/h16_b1_flat.py`, SHA-256 `ed3c7dca92c317786976866b21caad258817331dbdd425b3eff683eb455926ff`. Exact command: `python3 tools/okc_submit.py muse_bf16_proj submit S01 --file dev/versions/h16_b1_flat.py`.
+- Setting: score immutable `dev/versions/h16_b1_flat.py`, SHA-256 `ed3c7dca92c317786976866b21caad258817331dbdd425b3eff683eb455926ff`. Exact command: `python3 tools/okc_submit.py muse_bf16_proj submit S01 --file dev/versions/h16_b1_flat.py`; accepted job `af689c18b20b4008`.
 - Result: pending.
 - Analysis: pending.
 
