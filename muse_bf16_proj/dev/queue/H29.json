@@ -1,0 +1,13 @@
+{
+  "problem": "muse_bf16_proj",
+  "experiment": "H29",
+  "owner": "bf16 owner",
+  "workspace": "bf16-h29-bulkw-20261025",
+  "question": "Does a fixed double-buffered bulk-W service path at exact o M8 geometry leave a meaningful transport margin over identical direct packed loads?",
+  "independent": true,
+  "priority": 10,
+  "argv": [
+    "python",
+    "muse_bf16_proj/dev/bulkw_h29.py"
+  ]
+}
