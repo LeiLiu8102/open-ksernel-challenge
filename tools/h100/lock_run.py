@@ -81,6 +81,7 @@ def main() -> int:
     # Never trust a marker inherited by this outer wrapper. Only the child we
     # launch after acquiring the real flock receives OKC_GPU_LOCKED=1.
     with gpu_lock(label, force=True) as lock_file:
+        env["OKC_GPU_LOCK_FD"] = str(lock_file.fileno())
         return _run_child(command, env, lock_file.fileno())
 
 
