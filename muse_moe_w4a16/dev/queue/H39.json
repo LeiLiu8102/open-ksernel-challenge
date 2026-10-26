@@ -1,0 +1,7 @@
+{
+  "problem": "muse_moe_w4a16", "experiment": "H39", "owner": "moe owner",
+  "workspace": "moe-h35plus-20261025b-two-expert",
+  "question": "Can device-side two-expert-only phase interleaving retain H16's useful subset win while preserving H31 finalize and the original three-expert schedule?",
+  "independent": true, "priority": 10,
+  "argv": ["python", "muse_moe_w4a16/dev/h39_two_expert_schedule.py"]
+}
