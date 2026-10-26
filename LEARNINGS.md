@@ -5,7 +5,7 @@ Technical findings that transfer between the five problems: judge behaviour, ker
 Rules for this file:
 - The main session is the sole writer. Problem agents report transferable findings in their final report instead of editing this shared file; the main session appends and consolidates them during review.
 - One entry per finding: `## [problem] YYYY-MM-DD — title`, then the fact, the evidence (job id or H-entry, numbers) and how to apply it elsewhere.
-- Read this file before planning each new experiment.
+- Use `tools/workflow_context.py <problem> --learning <keyword>` to retrieve relevant evidence before planning; the default brief lists relevant titles. Full-history startup reads are unnecessary.
 
 ## [muse_bf16_proj] 2026-10-23 — Judge result format and timing facts
 
