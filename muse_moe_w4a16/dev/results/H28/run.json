@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H28",
+  "id": "q-14b2e84b7a2b4a22b4271d3aae5a232d",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h28_persistent_g1_smoke.py"
+    ],
+    "experiment": "H28",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 20,
+    "problem": "muse_moe_w4a16",
+    "question": "Does H27's complete production G1 core return and match E04 when isolated from the cooperative handoff and G2 load?",
+    "script_sha256": "513ec87fc8d4eb9bb260c3b6b9c277e5382a78df0d250fb970d581a1d3af9a0c",
+    "source_sha256": "2ac676aae58a32a6e82af986b61849ea26e0f38a47c83b41380c25d0dcc8bc76",
+    "workspace": "moe-h28-persistent-g1-smoke"
+  },
+  "note": "Confirmed remote lock free and GPU idle after terminating hung H28 PID 18392; core-only kernel stalled in checking before timing",
+  "returncode": null,
+  "revision": "5b2eb60024e13abbe838ab42b7aed892cf0bae37",
+  "state": "interrupted"
+}
