@@ -299,6 +299,16 @@ class QueueTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "pending"):
             self.queue.add(self.manifest())
 
+    def test_python3_manifest_runs_without_a_preregistration_repair(self):
+        manifest = self.manifest()
+        manifest["argv"][0] = "python3"
+        run_id = self.queue.add(manifest)
+        with contextlib.redirect_stdout(io.StringIO()):
+            self.assertEqual(self.queue.work(), 0)
+        row = self.queue.conn.execute("SELECT manifest, state FROM jobs WHERE id=?", (run_id,)).fetchone()
+        self.assertEqual(row["state"], "completed")
+        self.assertEqual(json.loads(row["manifest"])["argv"][0], "python3")
+
     def test_duplicate_workspace_entry_or_dependent_command_is_rejected(self):
         first = self.queue.add(self.manifest())
         with self.assertRaises(ValueError):

@@ -112,7 +112,7 @@ manifest, with placeholder ID/path replaced by real ones:
 
 `independent: true` means the owner has reviewed this exact experiment and it does not need
 another queued result to become valid. It is not permission for the worker to invent
-follow-up runs. Higher integer priority runs first, FIFO within a priority.
+follow-up runs. Both `python` and `python3` are accepted. Higher integer priority runs first, FIFO within a priority.
 
 ```sh
 export OKC_H100_IDENTITY=/Users/cokeice/.ssh/nebius_personal
@@ -200,3 +200,15 @@ or disable their file-identity checks.
 Keep the existing single GPU lock, cold-L2 timing, exact correctness, real routing,
 and official immutable-snapshot/deduplication workflow. The queue improves handoff
 and evidence capture; it does not make H100 and H200 identical or replace the judge.
+
+## Offline owner rehearsal
+
+`tools/tests/workflow_dry_run.py init /private/tmp/<fresh-directory>` creates an isolated
+Git repository with the real queue/Probe and CPU-only transport/sample mocks. Start
+its worker with `OKC_DRY_RUN_ROOT=<directory>` and `PATH=<directory>/.guard-bin:$PATH`,
+then assign one sub-agent to each synthetic problem's TASK.md. Give each owner its
+brief once; owners enqueue, interpret and finish their rounds without command/result
+relays. `workflow_dry_run.py verify <directory>` checks all five results, frozen source,
+scoped commits, serialized execution, analysis-before-follow-up, overlap with another
+owner's analysis, and absence of forbidden external calls. Stop the local worker when
+finished. The VM stays off; all rehearsal measurements are explicitly synthetic.

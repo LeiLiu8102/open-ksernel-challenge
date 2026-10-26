@@ -100,9 +100,9 @@ class ReadyQueue:
         if manifest.get("independent") is not True:
             raise ValueError("only reviewed, decision-independent experiments can be ready")
         argv = manifest.get("argv")
-        if (not isinstance(argv, list) or len(argv) < 2 or argv[0] != "python"
+        if (not isinstance(argv, list) or len(argv) < 2 or argv[0] not in {"python", "python3"}
                 or not all(isinstance(x, str) and "\0" not in x for x in argv)):
-            raise ValueError("argv must be ['python', 'relative/script.py', ...], with no shell")
+            raise ValueError("argv must start with python/python3 and a relative script, with no shell")
         script = Path(argv[1])
         if (script.is_absolute() or ".." in script.parts or script.suffix != ".py"
                 or not (argv[1].startswith(problem + "/dev/") or argv[1] == "tools/h100/bench.py")):

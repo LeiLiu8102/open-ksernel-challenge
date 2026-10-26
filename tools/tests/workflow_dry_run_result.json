@@ -1,0 +1,60 @@
+{
+  "mocked": true,
+  "production_revision": "9ebcf623fde6b0f911caa2402ce65467597907f2",
+  "experiments": 5,
+  "owners": 3,
+  "serialized_execution": true,
+  "execution_overlapped_other_owner_analysis": true,
+  "preregistered_inputs_verified": true,
+  "scoped_commits_verified": true,
+  "prior_analysis_before_followup": true,
+  "forbidden_external_invocations": 0,
+  "worktree_clean": true,
+  "source_sha256": {
+    "ready_queue.py": "4c09549f4536f8716faa5aa406a8823e233032896d76241df87aec72434f3019",
+    "probe.py": "0592915b4b0636dd9e179c808b571a01e86b695cec0891446784646075ff8cea",
+    "probe_events.py": "2706062af91aa8908907fbc06a52b935a1afd965a19cc3cd05576e11f465a00a"
+  },
+  "results": [
+    {
+      "experiment": "muse_dry_gain/H01",
+      "owner": "dry_gain_owner",
+      "returncode": 0,
+      "outcome": "promising",
+      "decision": "next",
+      "analysis": "MOCK/SYNTHETIC raw artifact contains 8 valid paired samples: candidate 98.5 us vs control 100.0 us, delta -1.5 us, weighted speedup 1.015228426x (+1.522843%). This misses the 1.02x complete-candidate threshold by 0.477157 percentage points, so retain this small valid gain for combination rather than promote. Correctness passed, actual occupancy 4 CTAs/SM exceeds the >=2 requirement, and local bytes are zero. Shared bytes 128 vs estimated 8 is a failed diagnostic only, not invalidity because occupancy passed. Next independently preregister H02 as a full SYNTHETIC combined candidate with explicit correctness/scored and promotion checks. No real GPU performance or judge claim."
+    },
+    {
+      "experiment": "muse_dry_regression/H01",
+      "owner": "dry_regression_owner",
+      "returncode": 0,
+      "outcome": "implementation_failed",
+      "decision": "close",
+      "analysis": "MOCK/SYNTHETIC: all 8 paired samples give candidate 112.0 us versus control 100.0 us after subtracting 2.0 us replay overhead, a valid 0.892857x speedup and 12.0% latency regression. The >=1.02x complete-candidate gate requires <=98.039216 us; this implementation exceeds that ceiling by 13.960784 us. Mock correctness passes, occupancy is 4 CTAs/SM, registers are 64 and local bytes are 0. Shared memory 128 versus estimated 8 bytes (+120) is a failed diagnostic only and does not invalidate timing. Exit 0 establishes execution completion, not promotion: the score promotion check fails and Probe reports implementation_failed. Close this specific implementation without claiming a structural impossibility or permanently banning a family. No further rounds or official judge jobs are authorized; queued jobs for this owner: none."
+    },
+    {
+      "experiment": "muse_dry_correctness/H01",
+      "owner": "autonomous correctness owner",
+      "returncode": 1,
+      "outcome": "invalid_probe",
+      "decision": "retry",
+      "analysis": "MOCK/SYNTHETIC H01 failed its first correctness validity check (0/1 passed), returned InvalidProbe and exit 1, and preserved 0 timings and 0 benchmarking events. This is invalid execution, not regression or structural-performance evidence. Complete score remains unknown. Finalize this failure, then preregister corrected H02 against the same 100 us control and 1.02x promotion target; do not close the architecture or send any official job."
+    },
+    {
+      "experiment": "muse_dry_gain/H02",
+      "owner": "dry_gain_owner",
+      "returncode": 0,
+      "outcome": "promotion_ready",
+      "decision": "promote",
+      "analysis": "MOCK/SYNTHETIC raw artifact contains 8 paired samples: complete combined candidate 96.0 us vs control 100.0 us, delta -4.0 us, weighted speedup 1.041666667x (+4.166667%). It exceeds the 1.02x threshold by 2.166667 percentage points and is 1.026041667x faster than the H01 98.5 us candidate. All SYNTHETIC correctness/scored and promotion checks passed; validity passed with occupancy 4 CTAs/SM and zero local bytes. Shared bytes 128 vs estimated 8 remains a failed diagnostic without invalidating feasible occupancy. Promote only inside the MOCK rehearsal. No real GPU measurement, candidate replacement or official judge submission is authorized or claimed. Assigned two-round rehearsal complete; no next round."
+    },
+    {
+      "experiment": "muse_dry_correctness/H02",
+      "owner": "autonomous correctness owner",
+      "returncode": 0,
+      "outcome": "promising",
+      "decision": "next",
+      "analysis": "MOCK/SYNTHETIC corrected H02 passed 2/2 validity checks. Eight candidate samples were 99 us and eight control samples 100 us after 2 us overhead subtraction: paired median delta -1 us and complete single-load score 1.010101x (+1.0101%). The 1.02x target requires <=98.039216 us, leaving a 0.960784 us gap; retain the valid small gain for combination, do not promote or permanently close this mechanism. Actual occupancy 4 CTA/SM passes feasibility; 128 vs 8 estimated shared bytes is a 120-byte diagnostic discrepancy, not invalidity. H01 supplied no performance evidence. Assigned rounds are finished; no additional experiment or official judge job is queued."
+    }
+  ]
+}
