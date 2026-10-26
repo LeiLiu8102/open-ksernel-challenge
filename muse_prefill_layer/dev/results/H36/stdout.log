@@ -1,0 +1,29 @@
+OKC_EVENT {"at": "2026-10-26T05:46:45.812272+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1119389878788875, "pid": 22463, "run_id": "q-8e3dc869df4641f49b88778a0819d9c4", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T05:46:54.633802+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2582345502087, "pid": 11434, "run_id": "q-8e3dc869df4641f49b88778a0819d9c4", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T05:46:54.634024+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2582345719085, "pid": 11434, "run_id": "q-8e3dc869df4641f49b88778a0819d9c4", "source": "gpu_lock", "stage": "acquired"}
+prepare 0.4s
+replay overhead 3.68 us (one 4.86, two 6.05)
+batch 1, ctx 0, layer sliding, q_len 300, page 64, kv_scale 1.25, dist outliers, local_start 96 ours   615.41 us  sglang   725.65 us   1.178x
+pass batch 1, ctx 0, layer sliding, q_len 300, page 1, local_start 0: update relative L2 error 3.664e-02 (worst row 8.129e-02) [bound 0.069]; attention input relative L2 error 2.378e-02 (worst row 5.526e-02) [bound 0.045]
+pass batch 1, ctx 3000, layer full, q_len 753, page 1, local_start 224: update relative L2 error 6.986e-02 (worst row 1.187e-01) [bound 0.150]; attention input relative L2 error 4.488e-02 (worst row 8.103e-02) [bound 0.111]
+pass batch 2, ctx 2500, layer sliding, q_len 753, page 1, local_start 224: update relative L2 error 6.806e-02 (worst row 1.474e-01) [bound 0.150]; attention input relative L2 error 4.426e-02 (worst row 1.065e-01) [bound 0.107]
+pass batch 3, ctx 5000, layer full, q_len 200, dist outliers, local_start 0: update relative L2 error 6.535e-02 (worst row 1.417e-01) [bound 0.150]; attention input relative L2 error 3.434e-02 (worst row 6.497e-02) [bound 0.085]
+pass batch 1, ctx 4096, layer sliding, q_len 4096, page 1, local_start 0: update relative L2 error 5.009e-02 (worst row 1.317e-01) [bound 0.115]; attention input relative L2 error 3.240e-02 (worst row 8.889e-02) [bound 0.074]
+batch 1, ctx 80000, layer sliding, q_len 753, page 1, dist soft, local_start 224 ours   873.92 us  sglang   957.20 us   1.095x
+batch 1, ctx 80000, layer full, q_len 753, page 1, dist soft, local_start 224 ours  1265.15 us  sglang  1421.14 us   1.123x
+batch 4, ctx 80000, layer sliding, q_len 753, page 1, dist soft, local_start 224 ours  2411.54 us  sglang  3046.86 us   1.265x
+batch 4, ctx 80000, layer full, q_len 753, page 1, dist soft, local_start 0 ours  4031.79 us  sglang  4809.20 us   1.204x
+batch 1, ctx 0, layer full, q_len 16384, page 1, dist soft, local_start 64 ours 10567.79 us  sglang 16468.10 us   1.564x
+batch 1, ctx 32768, layer sliding, q_len 16384, page 1, dist soft, local_start 0 ours 10568.62 us  sglang 17317.86 us   1.634x
+batch 1, ctx 32768, layer full, q_len 16384, page 1, dist soft, local_start 64 ours 14585.54 us  sglang 20389.79 us   1.396x
+batch 1, ctx 65536, layer full, q_len 16384, page 1, dist soft, local_start 0 ours 18143.22 us  sglang 23733.81 us   1.309x
+
+load            ours (us)   sglang (us)   speedup
+turn 1             60442.8       66769.4     1.105x
+turn 4            175439.3      217102.9     1.237x
+first turn       2151214.8     3359331.3     1.562x
+geometric mean speedup over loads: 1.2876x (H100; the judge's H200 will differ)
+all checks passed
+report: /home/lei1liu/okc-ws/prefill-h32plus-20261025b-h36/h100_out/prefill_h36_complete.json
+OKC_EVENT {"at": "2026-10-26T05:47:17.950705+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2605662410657, "pid": 11434, "run_id": "q-8e3dc869df4641f49b88778a0819d9c4", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T05:47:18.007073+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1119422074324583, "pid": 22530, "run_id": "q-8e3dc869df4641f49b88778a0819d9c4", "source": "transport", "stage": "copying_back"}
