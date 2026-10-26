@@ -1,0 +1,26 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H34",
+  "owner": "coordinator/decode owner",
+  "workspace": "decode-h34-cumulative-20261025b",
+  "question": "What is the complete cumulative gain of the retained static composition over exact scored S01/H23?",
+  "independent": true,
+  "priority": 10,
+  "argv": [
+    "python",
+    "tools/h100/bench.py",
+    "muse_decode_layer",
+    "--file",
+    "dev/versions/submission_h33_fp8_attention.py",
+    "--baseline",
+    "dev/versions/submission_h23_attn_h08.py",
+    "--tests",
+    "--scored",
+    "--reps",
+    "61",
+    "--seed",
+    "20261101",
+    "--json",
+    "h100_out/decode_h34_cumulative.json"
+  ]
+}
