@@ -1,0 +1,36 @@
+{
+  "experiment": "muse_prefill_layer/H42",
+  "id": "q-88f1e4b0a9d74329b26c13467911dcca",
+  "manifest": {
+    "argv": [
+      "python",
+      "tools/h100/bench.py",
+      "muse_prefill_layer",
+      "--file",
+      "dev/versions/h42_turn1_boundary.py",
+      "--case",
+      "batch=1,ctx=4096,layer=sliding,q_len=753,page=64,kv_scale=1.25,dist=outliers",
+      "--tests",
+      "--scored",
+      "--reps",
+      "20",
+      "--seed",
+      "20261075",
+      "--json",
+      "h100_out/prefill_h42_complete.json"
+    ],
+    "experiment": "H42",
+    "independent": true,
+    "owner": "prefill owner",
+    "priority": 20,
+    "problem": "muse_prefill_layer",
+    "question": "Does the reduced-risk T753-only boundary pair composition pass normal full tests/scored and combined scaled/page64/outlier coverage?",
+    "script_sha256": "7d86ed62cc95fb7bacf1905ffe6442f27dee0ba0217b6f54bc0f75b58345e08a",
+    "source_sha256": "0e5b3db701548dfea9cc5a283f80aad760708c626e77a41f0eb4affc58b9ba1c",
+    "workspace": "prefill-h32plus-20261025b-h42"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "195a46a6ce2aabc0af1aecaf4ec2b17ca4ceb067",
+  "state": "completed"
+}
