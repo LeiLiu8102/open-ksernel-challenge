@@ -1,0 +1,13 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H36",
+  "owner": "coordinator/decode owner",
+  "workspace": "decode-h36-two-expert-20261025c",
+  "question": "Does only the retained MoE conditional two-expert item order improve complete H33 layer execution under both routing proxies and fresh inputs?",
+  "independent": true,
+  "priority": 15,
+  "argv": [
+    "python",
+    "muse_decode_layer/dev/h36_two_expert_layer_retry.py"
+  ]
+}

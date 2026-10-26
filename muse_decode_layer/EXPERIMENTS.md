@@ -470,3 +470,12 @@ Tried and rejected:
 - Command: preregistration/source commit then `ready_queue.py add dev/queue/H35.json`; the single shared worker runs `OKC_WS=decode-h35-two-expert-20261025c tools/h100/run.sh --lock python muse_decode_layer/dev/h35_two_expert_layer_gate.py`. Owner waits, records interpretation and finishes before another decode experiment.
 - Result: exit `1`; facts `{}`; decision **retry**. Evidence: `dev/results/H35/`.
 - Analysis: H35 failed before remote execution: admission without explicit OKC_H100 froze the old default lei1liu@195.242.10.14 and no identity. Transport emitted syncing only; SSH timed out, with no waiting_gpu/acquired event or CUDA process. This is not a performance or algorithm validity result and does not indicate the running new VM stopped. Preserve frozen candidate 5aca31060d4a0ddaed27fa682f3b45ddae73fadacc9b14105b63c331de5e282c. Fresh H36 repeats identical source, inputs, configs and gates while explicitly setting the confirmed 89.169.110.239 endpoint/identity during queue add. The active shared worker remains the sole dispatcher; no manual remote run or repeated old-endpoint connection.
+
+## H36 — Exact H35 repeat after explicit queue endpoint repair
+
+- Date: 2026-10-25 PT
+- Hypothesis/input/source/gates: identical to H35, including frozen candidate SHA-256 `5aca31060d4a0ddaed27fa682f3b45ddae73fadacc9b14105b63c331de5e282c`, exact H33 control, all13 tests/all12 scored, three fresh input seeds, two routers,96 paired samples and unchanged confidence/risk rule. H35 never reached the remote machine or GPU; its transport-only failure remains recorded. No new tuning decision or scientific change.
+- Mechanical repair: `dev/h36_two_expert_layer_retry.py` changes only experiment/module labels from H35. Explicit `OKC_H100=lei1liu@89.169.110.239 OKC_H100_IDENTITY=/Users/cokeice/.ssh/nebius_personal` during `ready_queue.py add` is necessary because transport is frozen at admission rather than inherited from the worker. `dev/queue/H36.json` uses unique workspace `decode-h36-two-expert-20261025c`; the existing single worker still executes `run.sh --lock`.
+- Decision/command: retain any credible increment under H35's unchanged full weighted rule; interval crossing1 stays provisional. Commit then add/wait/analyze/finish; no manual GPU calls or official judge job.
+- Result: pending.
+- Analysis: pending.
