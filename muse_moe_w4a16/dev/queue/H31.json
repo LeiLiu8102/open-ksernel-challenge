@@ -1,0 +1,10 @@
+{
+  "problem": "muse_moe_w4a16",
+  "experiment": "H31",
+  "owner": "moe owner",
+  "workspace": "moe-h31-conditional-finalize",
+  "question": "Does enabling fused finalize only for bs1/bs8 survive a strict six-load integration gate as a small combinable winner?",
+  "independent": true,
+  "priority": 15,
+  "argv": ["python", "muse_moe_w4a16/dev/h31_conditional_fused_finalize.py"]
+}
