@@ -1,0 +1,13 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H33",
+  "owner": "coordinator/decode owner",
+  "workspace": "decode-h33-fp8-attn-20261025b",
+  "question": "Does the retained upstream FP8 attention path plus B32 live-width reduction improve the complete H32 layer across two routing proxies and independent inputs?",
+  "independent": true,
+  "priority": 15,
+  "argv": [
+    "python",
+    "muse_decode_layer/dev/h33_fp8_layer_gate.py"
+  ]
+}
