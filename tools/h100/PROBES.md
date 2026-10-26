@@ -212,3 +212,13 @@ relays. `workflow_dry_run.py verify <directory>` checks all five results, frozen
 scoped commits, serialized execution, analysis-before-follow-up, overlap with another
 owner's analysis, and absence of forbidden external calls. Stop the local worker when
 finished. The VM stays off; all rehearsal measurements are explicitly synthetic.
+
+For failure recovery, use `workflow_failure_dry_run.py init <fresh-root> --case
+recovery` and a second root with `--case commits`. The first owner manages its
+mocked worker and verifies surviving remote work before resolving SIGKILL/exit255.
+Two owners in the second fixture coordinate actual Git lock contention and a kill
+after commit, then retry their identical finish intents. Its TASK.md files define
+the roles and safe fault controls. `workflow_failure_dry_run.py verify <root1>
+<root2>` checks six single-execution jobs, scoped commits, preserved uncertainty,
+verified lock release, and no duplicate result commit. These hooks exist only in
+the disposable fixtures; production tools and the stopped VM are untouched.

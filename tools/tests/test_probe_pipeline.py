@@ -4,6 +4,8 @@ import contextlib
 import io
 import json
 import os
+import signal
+import time
 from pathlib import Path
 import subprocess
 import sys
@@ -416,6 +418,128 @@ class QueueTests(unittest.TestCase):
         self.assertTrue((result / "run.json").is_file())
         self.assertTrue((result / "events.jsonl").is_file())
         self.assertFalse(result.with_name(".exporting-" + run_id).exists())
+
+    def test_sigkill_worker_preserves_unresolved_job_and_live_child_lock(self):
+        import fcntl
+        first = self.queue.add(self.manifest("H01"))
+        second = self.queue.add(self.manifest("H02"))
+        code = r"""import fcntl, os, subprocess, sys, time
+from pathlib import Path
+sys.path.insert(0, sys.argv[1])
+from ready_queue import ReadyQueue
+root = Path(sys.argv[2])
+def executor(job):
+    child_code = '''import fcntl, sys, time
+from pathlib import Path
+root = Path(sys.argv[1])
+with (root / 'remote.lock').open('a+') as lock:
+    fcntl.flock(lock, fcntl.LOCK_EX)
+    (root / 'remote-started').touch()
+    while not (root / 'remote-release').exists():
+        time.sleep(.01)
+'''
+    child = subprocess.Popen([sys.executable, '-c', child_code, str(root)],
+                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+    (root / 'remote-pid').write_text(str(child.pid))
+    while True:
+        time.sleep(.01)
+ReadyQueue(root).work(executor=executor)
+"""
+        worker = subprocess.Popen([sys.executable, "-c", code, str(H100), str(self.root)],
+                                  stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        remote_pid = None
+        try:
+            deadline = time.monotonic() + 5
+            while not (self.root / "remote-started").exists():
+                self.assertLess(time.monotonic(), deadline)
+                time.sleep(.01)
+            remote_pid = int((self.root / "remote-pid").read_text())
+            worker.kill(); worker.wait(timeout=5)
+            self.assertEqual(worker.returncode, -signal.SIGKILL)
+            with (self.root / "remote.lock").open("a+") as lock:
+                with self.assertRaises(BlockingIOError):
+                    fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            execute = mock.Mock(return_value=0)
+            with self.assertRaisesRegex(ValueError, "unresolved"):
+                self.queue.work(executor=execute)
+            execute.assert_not_called()
+            (self.root / "remote-release").touch()
+            deadline = time.monotonic() + 5
+            while True:
+                with (self.root / "remote.lock").open("a+") as lock:
+                    try:
+                        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+                        break
+                    except BlockingIOError:
+                        self.assertLess(time.monotonic(), deadline)
+                        time.sleep(.01)
+            self.queue.resolve(first, "CPU mock child released its lock; no automatic retry")
+            self.assertEqual(self.queue.work(executor=execute), 0)
+            self.assertEqual(execute.call_args.args[0]["id"], second)
+            self.assertEqual([j["state"] for j in self.queue.status()], ["interrupted", "completed"])
+        finally:
+            if worker.poll() is None:
+                worker.kill(); worker.wait(timeout=5)
+            if remote_pid is not None:
+                with contextlib.suppress(ProcessLookupError):
+                    os.kill(remote_pid, signal.SIGTERM)
+
+    def test_sigkill_after_git_commit_retries_without_duplicate_commit(self):
+        run_id = self.queue.add(self.manifest())
+        self.queue.work(executor=lambda job: 0)
+        hook = self.root / ".git/hooks/post-commit"
+        hook.write_text("#!/bin/sh\nif [ -n \"$OKC_TEST_FINISH_PID\" ]; then kill -KILL \"$OKC_TEST_FINISH_PID\"; fi\n")
+        hook.chmod(0o755)
+        code = """import os, sys
+sys.path.insert(0, sys.argv[1])
+from ready_queue import ReadyQueue
+os.environ['OKC_TEST_FINISH_PID'] = str(os.getpid())
+ReadyQueue(sys.argv[2]).finish(sys.argv[3], analysis='Synthetic child committed before crash.', decision='next')
+"""
+        result = subprocess.run([sys.executable, "-c", code, str(H100), str(self.root), run_id],
+                                capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, -signal.SIGKILL, result.stderr)
+        self.assertFalse(self.queue.status()[0]["analysis_complete"])
+        before = self.git("rev-parse", "HEAD")
+        self.queue.finish(run_id, analysis="Synthetic child committed before crash.", decision="next")
+        self.assertEqual(self.git("rev-parse", "HEAD"), before)
+        self.assertTrue(self.queue.status()[0]["analysis_complete"])
+
+    def test_live_concurrent_git_commit_preserves_intent_and_other_paths(self):
+        run_id = self.queue.add(self.manifest())
+        self.queue.work(executor=lambda job: 0)
+        other = self.root / "muse_other/side.txt"
+        other.parent.mkdir()
+        other.write_text("another owner's work\n")
+        self.git("add", "--", "muse_other/side.txt")
+        hook = self.root / ".git/hooks/pre-commit"
+        hook.write_text("#!/bin/sh\nif [ \"$OKC_TEST_HOLD_COMMIT\" = 1 ]; then touch .git/writer-entered; while [ ! -f .git/writer-release ]; do sleep .01; done; fi\n")
+        hook.chmod(0o755)
+        env = dict(os.environ, OKC_TEST_HOLD_COMMIT="1")
+        writer = subprocess.Popen(["git", "-C", str(self.root), "commit", "-qm", "other owner", "--", "muse_other/side.txt"], env=env,
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+        try:
+            deadline = time.monotonic() + 5
+            while not (self.root / ".git/writer-entered").exists():
+                self.assertLess(time.monotonic(), deadline)
+                time.sleep(.01)
+            self.assertTrue((self.root / ".git/index.lock").exists())
+            with self.assertRaises(subprocess.CalledProcessError):
+                self.queue.finish(run_id, analysis="Synthetic valid floor; next core.", decision="next")
+            self.assertFalse(self.queue.status()[0]["analysis_complete"])
+            self.assertTrue((self.root / ".git/index.lock").exists())
+            (self.root / ".git/writer-release").touch()
+            writer.communicate(timeout=5)
+            self.assertEqual(writer.returncode, 0)
+            self.queue.finish(run_id, analysis="Synthetic valid floor; next core.", decision="next")
+            paths = self.git("diff-tree", "--no-commit-id", "--name-only", "-r", "HEAD").decode().splitlines()
+            self.assertTrue(all(p.startswith(self.problem + "/") for p in paths))
+            self.assertEqual(other.read_text(), "another owner's work\n")
+            self.assertTrue(self.queue.status()[0]["analysis_complete"])
+        finally:
+            (self.root / ".git/writer-release").touch()
+            if writer.poll() is None:
+                writer.communicate(timeout=5)
 
 
 if __name__ == "__main__":

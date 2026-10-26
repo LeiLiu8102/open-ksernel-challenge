@@ -1,0 +1,96 @@
+{
+  "mocked": true,
+  "cases": [
+    {
+      "case": "recovery",
+      "production_revision": "8c97fa5b6f95350b90fc326bff6b1b3684afec05",
+      "experiments": 4,
+      "single_execution_per_job": true,
+      "serialized_mock_remote": true,
+      "all_analyzed": true,
+      "scoped_commits": true,
+      "clean_worktree": true,
+      "worker_inactive": true,
+      "mock_gpu_lock_free": true,
+      "forbidden_external_invocations": 0,
+      "recovery_proof": {
+        "unresolved_dispatch_refused": true,
+        "remote_release_verified_before_resolve": true
+      },
+      "injected_faults": {
+        "worker_sigkill": 1,
+        "connection_loss_255": 1,
+        "live_commit_lock": 0,
+        "owner_observed_index_lock": 0,
+        "postcommit_finish_sigkill": 0
+      },
+      "results": [
+        {
+          "experiment": "muse_dry_gain/H01",
+          "state": "interrupted",
+          "decision": "retry",
+          "run_id": "q-7c4167a5137e404e9c7f77e0742ed958"
+        },
+        {
+          "experiment": "muse_dry_gain/H02",
+          "state": "completed",
+          "decision": "next",
+          "run_id": "q-6a62bc11db75422b978732c63ce323b1"
+        },
+        {
+          "experiment": "muse_dry_gain/H03",
+          "state": "interrupted",
+          "decision": "retry",
+          "run_id": "q-508e642ad73b4ce3ad173453144caf9c"
+        },
+        {
+          "experiment": "muse_dry_gain/H04",
+          "state": "completed",
+          "decision": "next",
+          "run_id": "q-926e63f6c4e0477198bd3c6fa76e231a"
+        }
+      ]
+    },
+    {
+      "case": "commits",
+      "production_revision": "8c97fa5b6f95350b90fc326bff6b1b3684afec05",
+      "experiments": 2,
+      "single_execution_per_job": true,
+      "serialized_mock_remote": true,
+      "all_analyzed": true,
+      "scoped_commits": true,
+      "clean_worktree": true,
+      "worker_inactive": true,
+      "mock_gpu_lock_free": true,
+      "forbidden_external_invocations": 0,
+      "recovery_proof": {
+        "active_index_lock_preserved": true,
+        "intent_survived_commit_failure": true,
+        "postcommit_finish_exit": -9,
+        "postcommit_retry_added_no_owned_commit": true,
+        "same_head_on_retry": true
+      },
+      "injected_faults": {
+        "worker_sigkill": 0,
+        "connection_loss_255": 0,
+        "live_commit_lock": 1,
+        "owner_observed_index_lock": 1,
+        "postcommit_finish_sigkill": 1
+      },
+      "results": [
+        {
+          "experiment": "muse_dry_gain/H01",
+          "state": "completed",
+          "decision": "next",
+          "run_id": "q-bfca91ac10934d99b4161146418c21d6"
+        },
+        {
+          "experiment": "muse_dry_regression/H01",
+          "state": "completed",
+          "decision": "next",
+          "run_id": "q-c7fa65612c8b4ebeb8d5f21dca92c3bc"
+        }
+      ]
+    }
+  ]
+}
