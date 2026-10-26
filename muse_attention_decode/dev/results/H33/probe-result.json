@@ -1,0 +1,108 @@
+{
+  "checks": [
+    {
+      "kind": "validity",
+      "name": "profiler_available",
+      "observed": "/opt/nvidia/nsight-compute/2025.3.1/ncu",
+      "passed": true,
+      "reason": "Missing profiler is infrastructure-unavailable, not a kernel failure."
+    },
+    {
+      "kind": "validity",
+      "name": "profiler_completed",
+      "observed": 1,
+      "passed": false,
+      "reason": "Profiler/tool/permission errors are invalid diagnostic evidence, not architecture rejection."
+    }
+  ],
+  "error": {
+    "message": "profiler_completed: Profiler/tool/permission errors are invalid diagnostic evidence, not architecture rejection.",
+    "type": "InvalidProbe"
+  },
+  "events": [
+    {
+      "at": "2026-10-26T06:40:20.279191+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 5787990890681,
+      "pid": 20741,
+      "run_id": "q-d3f42b0cf29e41a680261618846e871f",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T06:40:20.280449+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 5787992147008,
+      "pid": 20741,
+      "run_id": "q-d3f42b0cf29e41a680261618846e871f",
+      "source": "probe",
+      "stage": "profiling"
+    },
+    {
+      "at": "2026-10-26T06:40:20.291225+00:00",
+      "details": {
+        "outcome": "invalid_probe"
+      },
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 5788002924191,
+      "pid": 20741,
+      "run_id": "q-d3f42b0cf29e41a680261618846e871f",
+      "source": "probe",
+      "stage": "probe_finished"
+    }
+  ],
+  "experiment": "H33",
+  "outcome": "invalid_probe",
+  "profiler_command": [
+    "/opt/nvidia/nsight-compute/2025.3.1/ncu",
+    "--target-processes",
+    "application-only",
+    "--kernel-name",
+    "regex:_attn_kernel",
+    "--launch-skip",
+    "2",
+    "--launch-count",
+    "1",
+    "--replay-mode",
+    "kernel",
+    "--cache-control",
+    "all",
+    "--clock-control",
+    "none",
+    "--csv",
+    "--page",
+    "raw",
+    "--print-metric-name",
+    "name",
+    "--log-file",
+    "h100_out/runs/q-d3f42b0cf29e41a680261618846e871f/ncu.csv",
+    "--export",
+    "h100_out/runs/q-d3f42b0cf29e41a680261618846e871f/current_profile",
+    "--force-overwrite",
+    "--section",
+    "SpeedOfLight",
+    "--section",
+    "SchedulerStats",
+    "--section",
+    "WarpStateStats",
+    "--section",
+    "MemoryWorkloadAnalysis",
+    "--section",
+    "LaunchStats",
+    "--section",
+    "SourceCounters",
+    "/home/lei1liu/okc-venv/bin/python",
+    "/home/lei1liu/okc-ws/attn-h26plus-20261025b-h33-stalls/muse_attention_decode/dev/h33_production_stall_audit.py",
+    "--child",
+    "--output",
+    "h100_out/runs/q-d3f42b0cf29e41a680261618846e871f"
+  ],
+  "profiler_returncode": 1,
+  "resources": {},
+  "run_id": "q-d3f42b0cf29e41a680261618846e871f",
+  "schema": 1,
+  "script_sha256": "5dec03322560c57a7cb1cfb1b0f50cf69d018664b1700501f59eda38f5a08602",
+  "timings": {}
+}

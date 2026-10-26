@@ -1,0 +1,18 @@
+OKC_EVENT {"at": "2026-10-26T06:40:11.790414+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1121525979671458, "pid": 30703, "run_id": "q-d3f42b0cf29e41a680261618846e871f", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T06:40:20.237898+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 5787949598950, "pid": 20734, "run_id": "q-d3f42b0cf29e41a680261618846e871f", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T06:40:20.238129+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 5787949823503, "pid": 20734, "run_id": "q-d3f42b0cf29e41a680261618846e871f", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T06:40:20.279191+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 5787990890681, "pid": 20741, "run_id": "q-d3f42b0cf29e41a680261618846e871f", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T06:40:20.280449+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 5787992147008, "pid": 20741, "run_id": "q-d3f42b0cf29e41a680261618846e871f", "source": "probe", "stage": "profiling"}
+==ERROR== Option '--print-metric-name' is only supported for the details page.
+
+OKC_EVENT {"at": "2026-10-26T06:40:20.291225+00:00", "details": {"outcome": "invalid_probe"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 5788002924191, "pid": 20741, "run_id": "q-d3f42b0cf29e41a680261618846e871f", "source": "probe", "stage": "probe_finished"}
+Traceback (most recent call last):
+  File "/home/lei1liu/okc-ws/attn-h26plus-20261025b-h33-stalls/muse_attention_decode/dev/h33_production_stall_audit.py", line 137, in <module>
+    main()
+  File "/home/lei1liu/okc-ws/attn-h26plus-20261025b-h33-stalls/muse_attention_decode/dev/h33_production_stall_audit.py", line 105, in main
+OKC_EVENT {"at": "2026-10-26T06:40:20.298119+00:00", "details": {"returncode": 1}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 5788009817374, "pid": 20734, "run_id": "q-d3f42b0cf29e41a680261618846e871f", "source": "gpu_lock", "stage": "released"}
+    probe.check("profiler_completed", run.returncode == 0 and metrics.is_file(), observed=run.returncode,
+  File "/home/lei1liu/okc-ws/attn-h26plus-20261025b-h33-stalls/tools/h100/probe.py", line 115, in check
+    raise InvalidProbe(f"{name}: {reason}")
+probe.InvalidProbe: profiler_completed: Profiler/tool/permission errors are invalid diagnostic evidence, not architecture rejection.
+OKC_EVENT {"at": "2026-10-26T06:40:20.438610+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1121534627789875, "pid": 30712, "run_id": "q-d3f42b0cf29e41a680261618846e871f", "source": "transport", "stage": "copying_back"}
