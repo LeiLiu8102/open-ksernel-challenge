@@ -1,0 +1,10 @@
+{
+  "problem": "muse_moe_w4a16",
+  "experiment": "H29",
+  "owner": "moe owner",
+  "workspace": "moe-h29-persistent-g1-count-fix",
+  "question": "Does broadcasting the selected expert count make the isolated production G1 core return and match E04?",
+  "independent": true,
+  "priority": 20,
+  "argv": ["python", "muse_moe_w4a16/dev/h29_persistent_g1_count_fix.py"]
+}

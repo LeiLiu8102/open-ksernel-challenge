@@ -1,0 +1,276 @@
+{
+  "checks": [
+    {
+      "kind": "validity",
+      "name": "calibrated_h100",
+      "observed": 132,
+      "passed": true,
+      "reason": "H28 is registered for the calibrated 132-SM H100"
+    },
+    {
+      "kind": "validity",
+      "name": "e04_available",
+      "observed": {
+        "merged": true,
+        "mine": true
+      },
+      "passed": true,
+      "reason": "the exact E04 control and packed weights must be available"
+    },
+    {
+      "kind": "validity",
+      "name": "zero_spill_before_launch",
+      "observed": 0,
+      "passed": true,
+      "reason": "spills would add unregistered traffic"
+    },
+    {
+      "kind": "validity",
+      "name": "future_cooperative_capacity_before_launch",
+      "observed": {
+        "capacity": 132,
+        "grid": 120
+      },
+      "passed": true,
+      "reason": "the same core must remain eligible for a later cooperative handoff"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "shared_padding",
+      "observed": {
+        "dynamic": 131072,
+        "static": 128
+      },
+      "passed": true,
+      "reason": "actual launch capacity is checked separately"
+    },
+    {
+      "kind": "validity",
+      "name": "pack_byte_exact",
+      "observed": true,
+      "passed": true,
+      "reason": "expert-major activation pack must preserve every valid row"
+    },
+    {
+      "kind": "validity",
+      "name": "first_bulk_load",
+      "observed": 0,
+      "passed": true,
+      "reason": "the G1 activation bulk load must reproduce packed_x"
+    },
+    {
+      "kind": "validity",
+      "name": "g1_output",
+      "observed": true,
+      "passed": true,
+      "reason": "all valid BF16 intermediate rows must match E04 bit-for-bit"
+    },
+    {
+      "kind": "validity",
+      "name": "repeatability",
+      "observed": true,
+      "passed": true,
+      "reason": "the production-core checksum must repeat bit-for-bit"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "g1_stage_timing",
+      "observed": {
+        "candidate_over_e04": 4.683221161359064,
+        "candidate_us": 490.3519996441901,
+        "e04_g1_us": 104.70400238409638
+      },
+      "passed": true,
+      "reason": "smoke timing localizes cost; it is not a full-candidate gate"
+    }
+  ],
+  "composed_cuda_sha256": "8668598859ff4930d381cd528b07e024cde8acb6db40db990d1f026b60d37763",
+  "conclusion": "production G1 returned and was checked without the cooperative handoff",
+  "correction": "broadcast selected expert count before valid_rows/ntl/padding",
+  "events": [
+    {
+      "at": "2026-10-26T02:59:17.687246+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 8904457239619,
+      "pid": 19236,
+      "run_id": "q-2c4093857ccb498ebaf6e3457329872a",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T02:59:24.140083+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 8910910076912,
+      "pid": 19236,
+      "run_id": "q-2c4093857ccb498ebaf6e3457329872a",
+      "source": "probe",
+      "stage": "compiling"
+    },
+    {
+      "at": "2026-10-26T02:59:26.050666+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 8912820664284,
+      "pid": 19236,
+      "run_id": "q-2c4093857ccb498ebaf6e3457329872a",
+      "source": "probe",
+      "stage": "checking"
+    },
+    {
+      "at": "2026-10-26T02:59:26.068455+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 8912838444093,
+      "pid": 19236,
+      "run_id": "q-2c4093857ccb498ebaf6e3457329872a",
+      "source": "probe",
+      "stage": "benchmarking"
+    },
+    {
+      "at": "2026-10-26T02:59:26.186723+00:00",
+      "details": {
+        "outcome": "diagnostic_complete"
+      },
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 8912956712974,
+      "pid": 19236,
+      "run_id": "q-2c4093857ccb498ebaf6e3457329872a",
+      "source": "probe",
+      "stage": "probe_finished"
+    }
+  ],
+  "experiment": "H29",
+  "frozen_h27_script_sha256": "acd0ba6acb05111d474a7856078a23cb5ce0f2723f313720869936297e14f6c9",
+  "mapping": {
+    "bs": 32,
+    "chunks": [
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    "counts": [
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      5,
+      10,
+      0,
+      1,
+      2,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0,
+      1,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      5,
+      3,
+      1,
+      1,
+      0,
+      2,
+      0,
+      1
+    ],
+    "grid_ctas": 120,
+    "routes": 47,
+    "seed": 505,
+    "total_chunks": 15
+  },
+  "outcome": "diagnostic_complete",
+  "resources": {
+    "h28_core_timed": {
+      "block_capacity": 132,
+      "ctas_per_sm": 1,
+      "dynamic_shared_bytes": 131072,
+      "local_bytes": 0,
+      "registers": 99,
+      "static_shared_bytes": 128
+    }
+  },
+  "run_id": "q-2c4093857ccb498ebaf6e3457329872a",
+  "schema": 1,
+  "script_sha256": "e6ce534654a56683f64a05dca9df75d6134886cd80fa0f87807d428e1a56a2b1",
+  "timings": {
+    "g1_stage_vs_e04_g1": {
+      "candidate_samples_us": [
+        492.0640089549124,
+        487.96800756826997,
+        489.88799238577485,
+        491.8719925917685,
+        490.11198664084077,
+        491.2960031069815,
+        489.63199043646455,
+        490.5920126475394
+      ],
+      "candidate_us": 490.3519996441901,
+      "control_samples_us": [
+        104.80000311508775,
+        105.69600248709321,
+        103.6160015501082,
+        103.35999960079789,
+        104.60800165310502,
+        106.75200307741761,
+        105.34399980679154,
+        104.15999824181199
+      ],
+      "control_us": 104.70400238409638,
+      "delta_samples_us": [
+        387.2640058398247,
+        382.27200508117676,
+        386.27199083566666,
+        388.5119929909706,
+        385.50398498773575,
+        384.5440000295639,
+        384.287990629673,
+        386.4320144057274
+      ],
+      "delta_us": 385.8879879117012,
+      "overhead_us": 3.2640001736581326,
+      "ratio_valid": true,
+      "reps": 8,
+      "speedup": 0.21320868282893707
+    }
+  }
+}

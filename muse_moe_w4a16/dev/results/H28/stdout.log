@@ -1,0 +1,21 @@
+OKC_EVENT {"at": "2026-10-26T02:55:25.988825+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1109623520232583, "pid": 98222, "run_id": "q-14b2e84b7a2b4a22b4271d3aae5a232d", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T02:55:35.248468+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 8682018458326, "pid": 18385, "run_id": "q-14b2e84b7a2b4a22b4271d3aae5a232d", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T02:55:35.248704+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 8682018688309, "pid": 18385, "run_id": "q-14b2e84b7a2b4a22b4271d3aae5a232d", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T02:55:36.295442+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 8683065436096, "pid": 18392, "run_id": "q-14b2e84b7a2b4a22b4271d3aae5a232d", "source": "probe", "stage": "preparing"}
+OKC| torch 2.14.1+cu130 cupy 14.2.0 NVIDIA H100 80GB HBM3 sms 132
+OKC| sgl prepared 5.4s
+OKC| compiled 45 kernels in 0.0s
+OKC| packed 5.6s
+OKC| quick check bs1: ok 2.51e-03/2.51e-03
+OKC| quick check bs8: ok 2.52e-03/2.65e-03
+OKC| quick check bs16: ok 2.56e-03/2.72e-03
+OKC| quick check bs33: ok 2.54e-03/2.68e-03
+OKC| quick check bs128: ok 2.56e-03/2.74e-03
+OKC| quick check bs257: ok 2.56e-03/2.79e-03
+OKC| prepare done 6.1s mine=True
+OKC_EVENT {"at": "2026-10-26T02:55:42.787389+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 8689557381945, "pid": 18392, "run_id": "q-14b2e84b7a2b4a22b4271d3aae5a232d", "source": "probe", "stage": "compiling"}
+OKC_EVENT {"at": "2026-10-26T02:55:44.737593+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 8691507587403, "pid": 18392, "run_id": "q-14b2e84b7a2b4a22b4271d3aae5a232d", "source": "probe", "stage": "checking"}
+/home/lei1liu/okc-ws/moe-h28-persistent-g1-smoke/muse_moe_w4a16/dev/h28_persistent_g1_smoke.py:183: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  h25._launch(cp, pack_kernel, h25.base.N_LOCAL, pack_args)
+/home/lei1liu/okc-ws/moe-h28-persistent-g1-smoke/muse_moe_w4a16/dev/h28_persistent_g1_smoke.py:195: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  h25._launch(

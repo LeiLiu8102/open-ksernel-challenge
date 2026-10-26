@@ -1,0 +1,298 @@
+{
+  "checks": [
+    {
+      "kind": "validity",
+      "name": "calibrated_h100",
+      "observed": 132,
+      "passed": true,
+      "reason": "H28 is registered for the calibrated 132-SM H100"
+    },
+    {
+      "kind": "validity",
+      "name": "e04_available",
+      "observed": {
+        "merged": true,
+        "mine": true
+      },
+      "passed": true,
+      "reason": "the exact E04 control and packed weights must be available"
+    },
+    {
+      "kind": "validity",
+      "name": "zero_spill_before_launch",
+      "observed": 0,
+      "passed": true,
+      "reason": "spills would add unregistered traffic"
+    },
+    {
+      "kind": "validity",
+      "name": "future_cooperative_capacity_before_launch",
+      "observed": {
+        "capacity": 132,
+        "grid": 120
+      },
+      "passed": true,
+      "reason": "the same core must remain eligible for a later cooperative handoff"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "shared_padding",
+      "observed": {
+        "dynamic": 131072,
+        "static": 128
+      },
+      "passed": true,
+      "reason": "actual launch capacity is checked separately"
+    },
+    {
+      "kind": "validity",
+      "name": "pack_byte_exact",
+      "observed": true,
+      "passed": true,
+      "reason": "expert-major activation pack must preserve every valid row"
+    },
+    {
+      "kind": "validity",
+      "name": "first_bulk_load",
+      "observed": 0,
+      "passed": true,
+      "reason": "the G1 activation bulk load must reproduce packed_x"
+    },
+    {
+      "kind": "validity",
+      "name": "g1_output",
+      "observed": true,
+      "passed": true,
+      "reason": "all valid BF16 intermediate rows must match E04 bit-for-bit"
+    },
+    {
+      "kind": "validity",
+      "name": "repeatability",
+      "observed": true,
+      "passed": true,
+      "reason": "the production-core checksum must repeat bit-for-bit"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "g1_stage_timing",
+      "observed": {
+        "candidate_over_e04": 4.699298562616469,
+        "candidate_us": 493.0879925377667,
+        "e04_g1_us": 104.92799850180745
+      },
+      "passed": true,
+      "reason": "smoke timing localizes cost; it is not a full-candidate gate"
+    },
+    {
+      "kind": "validity",
+      "name": "e04_g1_calibration",
+      "observed": 104.92799850180745,
+      "passed": true,
+      "reason": "standalone E04 G1 must reproduce H29 within 10%"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "complete_candidate_necessary_bound",
+      "observed": {
+        "complete_ceiling_us": 152.9564392664202,
+        "excess_us": 340.1315532713465,
+        "g1_stage_us": 493.0879925377667
+      },
+      "passed": false,
+      "reason": "this valid G1-only stage must fit the complete-kernel ceiling; all omitted G2/finalize/integration work is nonnegative"
+    }
+  ],
+  "composed_cuda_sha256": "8668598859ff4930d381cd528b07e024cde8acb6db40db990d1f026b60d37763",
+  "conclusion": "corrected G1 alone exceeds the complete-candidate ceiling",
+  "events": [
+    {
+      "at": "2026-10-26T03:01:22.621926+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 9029391939269,
+      "pid": 19644,
+      "run_id": "q-1844ea59400e4beabacfb1a587f1e59c",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T03:01:29.454093+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 9036224087698,
+      "pid": 19644,
+      "run_id": "q-1844ea59400e4beabacfb1a587f1e59c",
+      "source": "probe",
+      "stage": "compiling"
+    },
+    {
+      "at": "2026-10-26T03:01:29.482686+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 9036252676820,
+      "pid": 19644,
+      "run_id": "q-1844ea59400e4beabacfb1a587f1e59c",
+      "source": "probe",
+      "stage": "checking"
+    },
+    {
+      "at": "2026-10-26T03:01:29.500391+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 9036270379863,
+      "pid": 19644,
+      "run_id": "q-1844ea59400e4beabacfb1a587f1e59c",
+      "source": "probe",
+      "stage": "benchmarking"
+    },
+    {
+      "at": "2026-10-26T03:01:29.617862+00:00",
+      "details": {
+        "outcome": "implementation_failed"
+      },
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 9036387860086,
+      "pid": 19644,
+      "run_id": "q-1844ea59400e4beabacfb1a587f1e59c",
+      "source": "probe",
+      "stage": "probe_finished"
+    }
+  ],
+  "experiment": "H30",
+  "frozen_h27_script_sha256": "acd0ba6acb05111d474a7856078a23cb5ce0f2723f313720869936297e14f6c9",
+  "gate": {
+    "complete_candidate_ceiling_us": 152.9564392664202,
+    "control_tolerance": 0.1,
+    "h29_e04_g1_control_us": 104.70400238409638
+  },
+  "mapping": {
+    "bs": 32,
+    "chunks": [
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      0,
+      1,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      0,
+      1,
+      0,
+      1,
+      0,
+      0,
+      0,
+      0,
+      1,
+      1,
+      1,
+      1,
+      0,
+      1,
+      0,
+      1
+    ],
+    "counts": [
+      2,
+      1,
+      0,
+      0,
+      0,
+      0,
+      5,
+      10,
+      0,
+      1,
+      2,
+      0,
+      0,
+      0,
+      0,
+      10,
+      0,
+      1,
+      0,
+      2,
+      0,
+      0,
+      0,
+      0,
+      5,
+      3,
+      1,
+      1,
+      0,
+      2,
+      0,
+      1
+    ],
+    "grid_ctas": 120,
+    "routes": 47,
+    "seed": 505,
+    "total_chunks": 15
+  },
+  "outcome": "implementation_failed",
+  "resources": {
+    "h28_core_timed": {
+      "block_capacity": 132,
+      "ctas_per_sm": 1,
+      "dynamic_shared_bytes": 131072,
+      "local_bytes": 0,
+      "registers": 99,
+      "static_shared_bytes": 128
+    }
+  },
+  "run_id": "q-1844ea59400e4beabacfb1a587f1e59c",
+  "schema": 1,
+  "script_sha256": "87e6fe435c2c9e53a3b6a959206acd3a266003170a2107c2fb554601d7e9fac4",
+  "timings": {
+    "g1_stage_vs_e04_g1": {
+      "candidate_samples_us": [
+        492.7999977953732,
+        494.1119854338467,
+        489.0559916384518,
+        493.3759872801602,
+        493.4079949744046,
+        491.7120044119656,
+        491.4560024626553,
+        495.61598943546414
+      ],
+      "candidate_us": 493.0879925377667,
+      "control_samples_us": [
+        104.22399686649442,
+        105.79200135543942,
+        105.66400038078427,
+        105.15199648216367,
+        104.67200027778745,
+        105.79200135543942,
+        104.67200027778745,
+        104.70400052145123
+      ],
+      "control_us": 104.92799850180745,
+      "delta_samples_us": [
+        388.5760009288788,
+        388.3199840784073,
+        383.39199125766754,
+        388.2239907979965,
+        388.7359946966171,
+        385.9200030565262,
+        386.78400218486786,
+        390.9119889140129
+      ],
+      "delta_us": 388.2719874382019,
+      "overhead_us": 2.975999843329191,
+      "ratio_valid": true,
+      "reps": 8,
+      "speedup": 0.21305548627344617
+    }
+  }
+}

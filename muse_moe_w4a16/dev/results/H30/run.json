@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H30",
+  "id": "q-1844ea59400e4beabacfb1a587f1e59c",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h30_persistent_g1_necessary_gate.py"
+    ],
+    "experiment": "H30",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 20,
+    "problem": "muse_moe_w4a16",
+    "question": "Does the corrected production G1-only stage fit the complete bs32 candidate ceiling under a calibrated repeat?",
+    "script_sha256": "87e6fe435c2c9e53a3b6a959206acd3a266003170a2107c2fb554601d7e9fac4",
+    "source_sha256": "749ec4e3f4fd32af18c14cf3bfd5e8cad4b55a83bc540dd1e29ed7ab23c0dc8c",
+    "workspace": "moe-h30-persistent-g1-gate"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "8bce11ba1e111ee666ad24a8869508810124e3fc",
+  "state": "completed"
+}

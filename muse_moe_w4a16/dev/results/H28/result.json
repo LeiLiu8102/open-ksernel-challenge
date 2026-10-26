@@ -1,0 +1,87 @@
+{
+  "checks": [
+    {
+      "kind": "validity",
+      "name": "calibrated_h100",
+      "observed": 132,
+      "passed": true,
+      "reason": "H28 is registered for the calibrated 132-SM H100"
+    },
+    {
+      "kind": "validity",
+      "name": "e04_available",
+      "observed": {"merged": true, "mine": true},
+      "passed": true,
+      "reason": "the exact E04 control and packed weights must be available"
+    },
+    {
+      "kind": "validity",
+      "name": "zero_spill_before_launch",
+      "observed": 0,
+      "passed": true,
+      "reason": "spills would add unregistered traffic"
+    },
+    {
+      "kind": "validity",
+      "name": "future_cooperative_capacity_before_launch",
+      "observed": {"capacity": 132, "grid": 120},
+      "passed": true,
+      "reason": "the same core must remain eligible for a later cooperative handoff"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "shared_padding",
+      "observed": {"dynamic": 131072, "static": 128},
+      "passed": true,
+      "reason": "actual launch capacity is checked separately"
+    }
+  ],
+  "events": [
+    {
+      "at": "2026-10-26T02:55:36.295442+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 8683065436096,
+      "pid": 18392,
+      "run_id": "q-14b2e84b7a2b4a22b4271d3aae5a232d",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T02:55:42.787389+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 8689557381945,
+      "pid": 18392,
+      "run_id": "q-14b2e84b7a2b4a22b4271d3aae5a232d",
+      "source": "probe",
+      "stage": "compiling"
+    },
+    {
+      "at": "2026-10-26T02:55:44.737593+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 8691507587403,
+      "pid": 18392,
+      "run_id": "q-14b2e84b7a2b4a22b4271d3aae5a232d",
+      "source": "probe",
+      "stage": "checking"
+    }
+  ],
+  "experiment": "H28",
+  "outcome": "incomplete",
+  "resources": {
+    "h28_core_timed": {
+      "block_capacity": 132,
+      "ctas_per_sm": 1,
+      "dynamic_shared_bytes": 131072,
+      "local_bytes": 0,
+      "registers": 124,
+      "static_shared_bytes": 128
+    }
+  },
+  "run_id": "q-14b2e84b7a2b4a22b4271d3aae5a232d",
+  "schema": 1,
+  "script_sha256": "513ec87fc8d4eb9bb260c3b6b9c277e5382a78df0d250fb970d581a1d3af9a0c",
+  "timings": {}
+}

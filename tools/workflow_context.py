@@ -159,7 +159,7 @@ def build_context(root=REPO, problem=None, *, entry=None, learning=None, limit=D
             raise ValueError(f"no relevant learning matches {learning!r}")
         parts.extend(f"Source: LEARNINGS.md:{s.line}\n\n{s.text}" for s in found)
     else:
-        parts.append("Local workflow brief. Status and Backlog are current; historical entries below are an index only.")
+        parts.append("Local workflow brief. Status is dated; Backlog is the owner's working list. Historical entries below are an index only.")
         parts.append(_status(root, problem, sources))
         for name in (problem,) if problem else PROBLEMS:
             relative = f"{name}/EXPERIMENTS.md"

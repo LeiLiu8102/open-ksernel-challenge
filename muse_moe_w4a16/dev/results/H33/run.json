@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H33",
+  "id": "q-5b8979ec1fd04c1a81bd30687e038b9d",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h33_fused_finalize_2way.py"
+    ],
+    "experiment": "H33",
+    "independent": true,
+    "owner": "main session",
+    "priority": 20,
+    "problem": "muse_moe_w4a16",
+    "question": "Does halving conditional fused-finalize tail items push H31 over the 2% score gate?",
+    "script_sha256": "f7304b5172ab9dc06158c1c86723f39fae796fb76e80f1bd6da56f2732ae8502",
+    "source_sha256": "a06b07f5c7937a22306e42ca586b2bff3da058bdb0c673ba0d3254c68e467dc7",
+    "workspace": "moe-h33-finalize-2way"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "b7d926601e763d55c05922c297a0ae19a8210fe5",
+  "state": "completed"
+}
