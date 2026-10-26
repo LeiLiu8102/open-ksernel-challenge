@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H34",
+  "id": "q-8541a89eac3c49be8d66452726c8751c",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h34_item_n_specialization.py"
+    ],
+    "experiment": "H34",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Does once-per-item active-N specialization remove enough NT=2 GEMM control overhead to justify a six-load combination with H31?",
+    "script_sha256": "ece5b7268f31aef17efd8786282d8981a177f6c3db5436f225b92f60f72c772d",
+    "source_sha256": "0e0c876b4b0a8f620be4ad3c22e24bd69688d9141c3b3e1180dfa66fdc581655",
+    "workspace": "moe-h34-offline-20261025"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "37f91444172d768078d645475daa4a2a2f9cfa03",
+  "state": "completed"
+}

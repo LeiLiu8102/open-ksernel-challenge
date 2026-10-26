@@ -1,0 +1,605 @@
+{
+  "checks": [
+    {
+      "kind": "validity",
+      "name": "h100_132sms",
+      "observed": 132,
+      "passed": true,
+      "reason": "calibrated H100 geometry"
+    },
+    {
+      "kind": "validity",
+      "name": "same_resident_grid",
+      "observed": {
+        "block_capacity": 528,
+        "ctas_per_sm": 4,
+        "dynamic_shared_bytes": 49984,
+        "local_bytes": 0,
+        "registers": 126,
+        "static_shared_bytes": 0
+      },
+      "passed": true,
+      "reason": "preserve four CTA/SM and 528-CTA dependency safety"
+    },
+    {
+      "kind": "validity",
+      "name": "no_local_spill",
+      "observed": 0,
+      "passed": true,
+      "reason": "this branch-removal probe must not introduce spill traffic"
+    },
+    {
+      "kind": "validity",
+      "name": "control_fast_path",
+      "observed": null,
+      "passed": true,
+      "reason": "both fast paths and their prepare guards must pass"
+    },
+    {
+      "kind": "validity",
+      "name": "candidate_fast_path",
+      "observed": null,
+      "passed": true,
+      "reason": "both fast paths and their prepare guards must pass"
+    },
+    {
+      "kind": "validity",
+      "name": "candidate_seed505",
+      "observed": "relative L2 error 2.543e-03 (worst row 2.661e-03)",
+      "passed": true,
+      "reason": "full problem correctness: <=1.5% relative L2, per-row gate, finite BF16"
+    },
+    {
+      "kind": "validity",
+      "name": "candidate_repeat_seed505",
+      "observed": "relative L2 error 2.543e-03 (worst row 2.661e-03)",
+      "passed": true,
+      "reason": "repeat must independently pass the problem checker"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "candidate_bitwise_repeat_seed505",
+      "observed": null,
+      "passed": false,
+      "reason": "report atomic-sum-order BF16 repeatability without mistaking it for index failure"
+    },
+    {
+      "kind": "validity",
+      "name": "control_seed505",
+      "observed": "relative L2 error 2.543e-03 (worst row 2.661e-03)",
+      "passed": true,
+      "reason": "full problem correctness: <=1.5% relative L2, per-row gate, finite BF16"
+    },
+    {
+      "kind": "validity",
+      "name": "control_repeat_seed505",
+      "observed": "relative L2 error 2.543e-03 (worst row 2.661e-03)",
+      "passed": true,
+      "reason": "repeat must independently pass the problem checker"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "control_bitwise_repeat_seed505",
+      "observed": null,
+      "passed": false,
+      "reason": "report atomic-sum-order BF16 repeatability without mistaking it for index failure"
+    },
+    {
+      "kind": "validity",
+      "name": "candidate_seed303",
+      "observed": "relative L2 error 2.533e-03 (worst row 2.651e-03)",
+      "passed": true,
+      "reason": "full problem correctness: <=1.5% relative L2, per-row gate, finite BF16"
+    },
+    {
+      "kind": "validity",
+      "name": "candidate_repeat_seed303",
+      "observed": "relative L2 error 2.533e-03 (worst row 2.651e-03)",
+      "passed": true,
+      "reason": "repeat must independently pass the problem checker"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "candidate_bitwise_repeat_seed303",
+      "observed": null,
+      "passed": false,
+      "reason": "report atomic-sum-order BF16 repeatability without mistaking it for index failure"
+    },
+    {
+      "kind": "validity",
+      "name": "control_seed303",
+      "observed": "relative L2 error 2.533e-03 (worst row 2.651e-03)",
+      "passed": true,
+      "reason": "full problem correctness: <=1.5% relative L2, per-row gate, finite BF16"
+    },
+    {
+      "kind": "validity",
+      "name": "control_repeat_seed303",
+      "observed": "relative L2 error 2.533e-03 (worst row 2.651e-03)",
+      "passed": true,
+      "reason": "repeat must independently pass the problem checker"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "control_bitwise_repeat_seed303",
+      "observed": null,
+      "passed": false,
+      "reason": "report atomic-sum-order BF16 repeatability without mistaking it for index failure"
+    },
+    {
+      "kind": "validity",
+      "name": "candidate_seed777",
+      "observed": "relative L2 error 2.570e-03 (worst row 2.731e-03)",
+      "passed": true,
+      "reason": "full problem correctness: <=1.5% relative L2, per-row gate, finite BF16"
+    },
+    {
+      "kind": "validity",
+      "name": "candidate_repeat_seed777",
+      "observed": "relative L2 error 2.570e-03 (worst row 2.731e-03)",
+      "passed": true,
+      "reason": "repeat must independently pass the problem checker"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "candidate_bitwise_repeat_seed777",
+      "observed": null,
+      "passed": false,
+      "reason": "report atomic-sum-order BF16 repeatability without mistaking it for index failure"
+    },
+    {
+      "kind": "validity",
+      "name": "control_seed777",
+      "observed": "relative L2 error 2.570e-03 (worst row 2.731e-03)",
+      "passed": true,
+      "reason": "full problem correctness: <=1.5% relative L2, per-row gate, finite BF16"
+    },
+    {
+      "kind": "validity",
+      "name": "control_repeat_seed777",
+      "observed": "relative L2 error 2.570e-03 (worst row 2.731e-03)",
+      "passed": true,
+      "reason": "repeat must independently pass the problem checker"
+    },
+    {
+      "kind": "diagnostic",
+      "name": "control_bitwise_repeat_seed777",
+      "observed": null,
+      "passed": false,
+      "reason": "report atomic-sum-order BF16 repeatability without mistaking it for index failure"
+    }
+  ],
+  "conclusion": "do not expand this measured specialization without new evidence",
+  "events": [
+    {
+      "at": "2026-10-26T05:09:15.250940+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 322962644780,
+      "pid": 2766,
+      "run_id": "q-8541a89eac3c49be8d66452726c8751c",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T05:09:48.917501+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 356629204466,
+      "pid": 2766,
+      "run_id": "q-8541a89eac3c49be8d66452726c8751c",
+      "source": "probe",
+      "stage": "checking"
+    },
+    {
+      "at": "2026-10-26T05:09:49.012127+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 356723828162,
+      "pid": 2766,
+      "run_id": "q-8541a89eac3c49be8d66452726c8751c",
+      "source": "probe",
+      "stage": "benchmarking"
+    },
+    {
+      "at": "2026-10-26T05:09:49.038423+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 356750124368,
+      "pid": 2766,
+      "run_id": "q-8541a89eac3c49be8d66452726c8751c",
+      "source": "probe",
+      "stage": "checking"
+    },
+    {
+      "at": "2026-10-26T05:09:49.139261+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 356850960406,
+      "pid": 2766,
+      "run_id": "q-8541a89eac3c49be8d66452726c8751c",
+      "source": "probe",
+      "stage": "benchmarking"
+    },
+    {
+      "at": "2026-10-26T05:09:49.166400+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 356878099969,
+      "pid": 2766,
+      "run_id": "q-8541a89eac3c49be8d66452726c8751c",
+      "source": "probe",
+      "stage": "checking"
+    },
+    {
+      "at": "2026-10-26T05:09:49.274012+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 356985713040,
+      "pid": 2766,
+      "run_id": "q-8541a89eac3c49be8d66452726c8751c",
+      "source": "probe",
+      "stage": "benchmarking"
+    },
+    {
+      "at": "2026-10-26T05:09:49.301321+00:00",
+      "details": {
+        "outcome": "diagnostic_complete"
+      },
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 357013020933,
+      "pid": 2766,
+      "run_id": "q-8541a89eac3c49be8d66452726c8751c",
+      "source": "probe",
+      "stage": "probe_finished"
+    }
+  ],
+  "experiment": "H34",
+  "outcome": "diagnostic_complete",
+  "production_counts": {
+    "303": {
+      "active_ntiles8": 17,
+      "chunks16": 16,
+      "cta_items": 3072,
+      "expert_counts": [
+        2,
+        3,
+        0,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        2,
+        1,
+        0,
+        0,
+        0,
+        1,
+        1,
+        0,
+        0,
+        4,
+        1,
+        0,
+        5,
+        4,
+        2,
+        0,
+        0,
+        2,
+        0,
+        12,
+        1,
+        0,
+        0
+      ],
+      "routes": 43,
+      "single_nt_items_per_tile_group": 15,
+      "warp_hmma_instructions": 3342336,
+      "weight_bytes": 452984832
+    },
+    "505": {
+      "active_ntiles8": 17,
+      "chunks16": 15,
+      "cta_items": 2880,
+      "expert_counts": [
+        2,
+        1,
+        0,
+        0,
+        0,
+        0,
+        5,
+        10,
+        0,
+        1,
+        2,
+        0,
+        0,
+        0,
+        0,
+        10,
+        0,
+        1,
+        0,
+        2,
+        0,
+        0,
+        0,
+        0,
+        5,
+        3,
+        1,
+        1,
+        0,
+        2,
+        0,
+        1
+      ],
+      "routes": 47,
+      "single_nt_items_per_tile_group": 13,
+      "warp_hmma_instructions": 3342336,
+      "weight_bytes": 424673280
+    },
+    "777": {
+      "active_ntiles8": 17,
+      "chunks16": 17,
+      "cta_items": 3264,
+      "expert_counts": [
+        3,
+        0,
+        0,
+        0,
+        2,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        1,
+        0,
+        0,
+        3,
+        1,
+        0,
+        1,
+        8,
+        0,
+        0,
+        3,
+        0,
+        0,
+        1,
+        0,
+        7,
+        1,
+        1,
+        4,
+        1
+      ],
+      "routes": 40,
+      "single_nt_items_per_tile_group": 17,
+      "warp_hmma_instructions": 3342336,
+      "weight_bytes": 481296384
+    }
+  },
+  "resources": {
+    "gm_n2_r1": {
+      "block_capacity": 528,
+      "ctas_per_sm": 4,
+      "dynamic_shared_bytes": 49984,
+      "local_bytes": 0,
+      "registers": 126,
+      "static_shared_bytes": 0
+    }
+  },
+  "run_id": "q-8541a89eac3c49be8d66452726c8751c",
+  "schema": 1,
+  "script_sha256": "ece5b7268f31aef17efd8786282d8981a177f6c3db5436f225b92f60f72c772d",
+  "summary": {
+    "bs32_candidate_over_h31": 1.0048025178464355,
+    "diagnostic_ratio_target": 0.9924163933342943,
+    "omitted_work": "none for bs32 full path; bs1/8/16/128/256 weighted validation is deferred",
+    "per_seed_ratios": [
+      1.0073437290708245,
+      1.0012713634365926,
+      1.005802385520107
+    ],
+    "projected_combined_score_if_three_loads_equal": 1.013693774284064
+  },
+  "timings": {
+    "bs32_seed303": {
+      "candidate_samples_us": [
+        165.23200389929116,
+        162.35199687071145,
+        161.71200689859688,
+        163.44000515528023,
+        160.94400105066597,
+        161.1360025126487,
+        161.6799992043525,
+        160.49599763937294,
+        161.10399481840432,
+        162.86400076933205,
+        161.03999433107674,
+        161.58400592394173,
+        163.12000271864235,
+        163.66399941034615,
+        160.43199715204537,
+        163.72799989767373
+      ],
+      "candidate_us": 161.6960030514747,
+      "control_samples_us": [
+        162.25600359030068,
+        160.9119933564216,
+        161.74399969168007,
+        160.52800533361733,
+        163.31200418062508,
+        161.20000299997628,
+        162.25600359030068,
+        161.35999676771462,
+        162.67199930734932,
+        162.1920031029731,
+        163.18400320596993,
+        161.1360025126487,
+        161.9360011536628,
+        163.21599599905312,
+        162.57600602693856,
+        160.75199958868325
+      ],
+      "control_us": 162.06400212831795,
+      "delta_samples_us": [
+        2.9760003089904785,
+        1.440003514289856,
+        -0.03199279308319092,
+        2.911999821662903,
+        -2.3680031299591064,
+        -0.06400048732757568,
+        -0.5760043859481812,
+        -0.8639991283416748,
+        -1.5680044889450073,
+        0.6719976663589478,
+        -2.1440088748931885,
+        0.4480034112930298,
+        1.1840015649795532,
+        0.4480034112930298,
+        -2.1440088748931885,
+        2.9760003089904785
+      ],
+      "delta_us": 0.20800530910491943,
+      "overhead_us": 3.6000001709908247,
+      "ratio_valid": true,
+      "reps": 16,
+      "speedup": 0.9987302508760172
+    },
+    "bs32_seed505": {
+      "candidate_samples_us": [
+        158.03200122900307,
+        153.32800266332924,
+        154.09599361009896,
+        154.06400081701577,
+        154.57600471563637,
+        154.38400325365365,
+        153.2000016886741,
+        154.35199555940926,
+        155.5359971243888,
+        154.86399945802987,
+        152.30399486608803,
+        152.78400597162545,
+        153.7120055872947,
+        154.12800130434334,
+        152.59200450964272,
+        155.8559995610267
+      ],
+      "candidate_us": 154.11199745722115,
+      "control_samples_us": [
+        154.2560022789985,
+        151.28000197000802,
+        152.75199827738106,
+        154.83200666494668,
+        152.17599389143288,
+        153.39200315065682,
+        155.8240067679435,
+        153.13600120134652,
+        149.83999845571816,
+        155.79199907369912,
+        152.20800158567727,
+        151.75999817438424,
+        152.8799992520362,
+        150.19199368543923,
+        152.52800402231514,
+        151.0559928137809
+      ],
+      "control_us": 152.6400011498481,
+      "delta_samples_us": [
+        3.7759989500045776,
+        2.048000693321228,
+        1.3439953327178955,
+        -0.7680058479309082,
+        2.400010824203491,
+        0.9920001029968262,
+        -2.624005079269409,
+        1.2159943580627441,
+        5.695998668670654,
+        -0.9279996156692505,
+        0.0959932804107666,
+        1.024007797241211,
+        0.8320063352584839,
+        3.9360076189041138,
+        0.06400048732757568,
+        4.800006747245789
+      ],
+      "delta_us": 1.1200010776519775,
+      "overhead_us": 3.6000001709908247,
+      "ratio_valid": true,
+      "reps": 16,
+      "speedup": 0.9927098081231931
+    },
+    "bs32_seed777": {
+      "candidate_samples_us": [
+        174.76800200529397,
+        169.55199954099953,
+        173.26399800367653,
+        173.04000374861062,
+        167.60000702925026,
+        166.67199251241982,
+        170.63999292440712,
+        173.04000374861062,
+        169.80800149030983,
+        169.16799661703408,
+        172.2719979006797,
+        170.38400587625802,
+        169.42399856634438,
+        168.71999320574105,
+        173.16800472326577,
+        170.73600110597908
+      ],
+      "candidate_us": 170.51199940033257,
+      "control_samples_us": [
+        172.68799361772835,
+        167.4720060545951,
+        171.27999779768288,
+        169.58400723524392,
+        170.89599487371743,
+        168.91199466772377,
+        171.88799497671425,
+        169.55199954099953,
+        168.97599515505135,
+        170.83199438638985,
+        168.816001387313,
+        170.32000538893044,
+        168.91199466772377,
+        167.60000702925026,
+        168.71999320574105,
+        170.89599487371743
+      ],
+      "control_us": 169.56800338812172,
+      "delta_samples_us": [
+        2.080008387565613,
+        2.079993486404419,
+        1.9840002059936523,
+        3.455996513366699,
+        -3.295987844467163,
+        -2.240002155303955,
+        -1.248002052307129,
+        3.488004207611084,
+        0.8320063352584839,
+        -1.663997769355774,
+        3.455996513366699,
+        0.06400048732757568,
+        0.5120038986206055,
+        1.1199861764907837,
+        4.448011517524719,
+        -0.15999376773834229
+      ],
+      "delta_us": 0.9759962558746338,
+      "overhead_us": 3.6000001709908247,
+      "ratio_valid": true,
+      "reps": 16,
+      "speedup": 0.9942310879317446
+    }
+  }
+}
