@@ -1,0 +1,25 @@
+{
+  "experiment": "muse_attention_decode/H30",
+  "id": "q-e7d5c3370bef4a88964033a11c95f3ea",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_attention_decode/dev/h30_b1_fp8_confidence.py",
+      "--reps",
+      "200"
+    ],
+    "experiment": "H30",
+    "independent": true,
+    "owner": "attention owner",
+    "priority": 20,
+    "problem": "muse_attention_decode",
+    "question": "Does the provisional B1 sliding FP8 flag have a positive seed/block-aware effect worth composing, without requiring every seed interval to exclude zero?",
+    "script_sha256": "32e9e587c406d943b69d783855b6a7cdc1e754db2e2c33b2bf90a198c0c54ebd",
+    "source_sha256": "da08088538574528b04c3288deef0688850cf74c6da05b13a9c993ac89c22dd8",
+    "workspace": "attn-h26plus-20261025b-h30-b1"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "a9c3771c0b40ed24f90a2c43623651597765abe5",
+  "state": "completed"
+}
