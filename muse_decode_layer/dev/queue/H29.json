@@ -1,0 +1,13 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H29",
+  "owner": "coordinator/decode owner",
+  "workspace": "decode-h29-mf-20261025",
+  "question": "Does MoE H31 conditional finalize preserve >=0.2% full-layer score gain under both routing proxies?",
+  "independent": true,
+  "priority": 20,
+  "argv": [
+    "python",
+    "muse_decode_layer/dev/h29_conditional_finalize.py"
+  ]
+}
