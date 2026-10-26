@@ -1,0 +1,7 @@
+{
+  "problem": "muse_moe_w4a16", "experiment": "H37", "owner": "moe owner",
+  "workspace": "moe-h35plus-20261025b-matched-profile",
+  "question": "Which production stall/traffic changes explain H36's losing seed777 despite restored three-CTA residency?",
+  "independent": true, "priority": 10,
+  "argv": ["python", "muse_moe_w4a16/dev/h37_matched_profile.py"]
+}
