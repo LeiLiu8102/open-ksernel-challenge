@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H43",
+  "id": "q-e75633e21f6145cd921fb00a5fc7c123",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h43_raw_counter_capture.py"
+    ],
+    "experiment": "H43",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Can the repaired wide-CSV normalization recover every explicit merged counter missing after H42, without repeating valid G1 profiling?",
+    "script_sha256": "ddbf2882ca46fae3359de81112975b45f3674c1e824b7665d8ba7ac3b96d4f5b",
+    "source_sha256": "1300d3c94a3e5bf994ea3082316c2697265a01e0a6b0d67d2355c55c57332b51",
+    "workspace": "moe-h35plus-20261025b-raw-counter-repair"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "02dada8b55ab571de3e97d6b5bfa835773510991",
+  "state": "completed"
+}

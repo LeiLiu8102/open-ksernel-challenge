@@ -1,0 +1,232 @@
+{
+  "checks": [
+    {
+      "kind": "validity",
+      "name": "explicit_merged_capture",
+      "observed": {
+        "returncode": 0,
+        "rows": 15
+      },
+      "passed": true,
+      "reason": "all requested explicit counters must survive normalization"
+    }
+  ],
+  "conclusion": "combine recovered H42 G1 and merged counters; do not treat NCU times as paired score",
+  "events": [
+    {
+      "at": "2026-10-26T06:40:32.830906+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 5800542605061,
+      "pid": 21002,
+      "run_id": "q-e75633e21f6145cd921fb00a5fc7c123",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T06:40:32.831238+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 5800542931743,
+      "pid": 21002,
+      "run_id": "q-e75633e21f6145cd921fb00a5fc7c123",
+      "source": "probe",
+      "stage": "profiling_merged"
+    },
+    {
+      "at": "2026-10-26T06:40:44.894818+00:00",
+      "details": {
+        "outcome": "diagnostic_complete"
+      },
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 5812606521367,
+      "pid": 21002,
+      "run_id": "q-e75633e21f6145cd921fb00a5fc7c123",
+      "source": "probe",
+      "stage": "probe_finished"
+    }
+  ],
+  "experiment": "H43",
+  "merged": {
+    "command": [
+      "/usr/local/cuda/bin/ncu",
+      "--profile-from-start",
+      "off",
+      "--target-processes",
+      "all",
+      "--kernel-name",
+      "regex:gm_n2_r1",
+      "--launch-count",
+      "1",
+      "--cache-control",
+      "all",
+      "--metrics",
+      "gpu__time_duration.sum,dram__bytes_read.sum,dram__bytes_write.sum,lts__t_sectors_op_read.sum,lts__t_sector_hit_rate.pct,l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum,smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct,smsp__warp_issue_stalled_short_scoreboard_per_warp_active.pct,smsp__warp_issue_stalled_barrier_per_warp_active.pct,smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct,smsp__warp_issue_stalled_mio_throttle_per_warp_active.pct,smsp__warp_issue_stalled_wait_per_warp_active.pct,smsp__inst_executed.sum,smsp__sass_thread_inst_executed_op_integer_pred_on.sum,smsp__inst_executed_pipe_tensor.sum",
+      "--csv",
+      "--page",
+      "raw",
+      "--log-file",
+      "h100_out/h43_profile/merged.csv",
+      "/home/lei1liu/okc-venv/bin/python",
+      "/home/lei1liu/okc-ws/moe-h35plus-20261025b-raw-counter-repair/muse_moe_w4a16/dev/h43_raw_counter_capture.py",
+      "--child"
+    ],
+    "diagnostic_log": "",
+    "metrics": [
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "gpu__time_duration.sum",
+        "Metric Unit": "ns",
+        "Metric Value": "371744"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "dram__bytes_read.sum",
+        "Metric Unit": "byte",
+        "Metric Value": "803749888"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "dram__bytes_write.sum",
+        "Metric Unit": "byte",
+        "Metric Value": "8169984"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "lts__t_sectors_op_read.sum",
+        "Metric Unit": "sector",
+        "Metric Value": "58077505"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "lts__t_sector_hit_rate.pct",
+        "Metric Unit": "%",
+        "Metric Value": "49.09"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum",
+        "Metric Unit": "sector",
+        "Metric Value": "50301684"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct",
+        "Metric Unit": "%",
+        "Metric Value": "7.96"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "smsp__warp_issue_stalled_short_scoreboard_per_warp_active.pct",
+        "Metric Unit": "%",
+        "Metric Value": "3.21"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "smsp__warp_issue_stalled_barrier_per_warp_active.pct",
+        "Metric Unit": "%",
+        "Metric Value": "7.46"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct",
+        "Metric Unit": "%",
+        "Metric Value": "13.91"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "smsp__warp_issue_stalled_mio_throttle_per_warp_active.pct",
+        "Metric Unit": "%",
+        "Metric Value": "2.69"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "smsp__warp_issue_stalled_wait_per_warp_active.pct",
+        "Metric Unit": "%",
+        "Metric Value": "20.94"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "smsp__inst_executed.sum",
+        "Metric Unit": "inst",
+        "Metric Value": "159546901"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "smsp__sass_thread_inst_executed_op_integer_pred_on.sum",
+        "Metric Unit": "inst",
+        "Metric Value": "2974938082"
+      },
+      {
+        "Kernel Name": "gm_n2_r1",
+        "Metric Name": "smsp__inst_executed_pipe_tensor.sum",
+        "Metric Unit": "inst",
+        "Metric Value": "13369344"
+      }
+    ],
+    "returncode": 0,
+    "work": [
+      {
+        "correctness": "relative L2 error 2.548e-03 (worst row 2.774e-03)",
+        "counts": {
+          "active_ntiles8": 51,
+          "chunks16": 34,
+          "cta_items": 6528,
+          "expert_counts": [
+            10,
+            5,
+            2,
+            10,
+            3,
+            15,
+            22,
+            5,
+            8,
+            0,
+            21,
+            17,
+            0,
+            0,
+            0,
+            11,
+            54,
+            7,
+            0,
+            7,
+            6,
+            8,
+            0,
+            2,
+            13,
+            20,
+            12,
+            16,
+            49,
+            0,
+            0,
+            6
+          ],
+          "g1_warp_hmma_instructions": 6684672,
+          "logical_g1_activation_bytes": 427819008,
+          "logical_w13_bytes": 641728512,
+          "routes": 329,
+          "single_nt_items_per_tile_group": 17,
+          "unique_w13_bytes": 452984832,
+          "warp_hmma_instructions": 10027008,
+          "weight_bytes": 962592768
+        },
+        "dynamic_shared": 49984,
+        "kernel": "gm_n2_r1",
+        "kind": "merged",
+        "local_bytes": 0,
+        "registers": 124
+      }
+    ]
+  },
+  "outcome": "diagnostic_complete",
+  "resources": {},
+  "run_id": "q-e75633e21f6145cd921fb00a5fc7c123",
+  "schema": 1,
+  "script_sha256": "ddbf2882ca46fae3359de81112975b45f3674c1e824b7665d8ba7ac3b96d4f5b",
+  "timings": {}
+}
