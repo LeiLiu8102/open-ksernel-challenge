@@ -1,0 +1,530 @@
+{
+  "schema_version": 1,
+  "problem": "muse_decode_layer",
+  "candidate_sha256": "0d09529af3125adacc4754b62863a7448c37f367c56b2459748d0841fc00a52a",
+  "seed": 20261101,
+  "reps": 61,
+  "args": {
+    "problem_dir": "muse_decode_layer",
+    "file": "dev/versions/submission_h33_fp8_attention.py",
+    "baseline": "dev/versions/submission_h23_attn_h08.py",
+    "case": [],
+    "scored": true,
+    "tests": true,
+    "no_time": false,
+    "reps": 61,
+    "seed": 20261101,
+    "json": "h100_out/decode_h34_cumulative.json"
+  },
+  "tests_requested": true,
+  "scored_requested": true,
+  "routing": "partial-public-proxy",
+  "records": [
+    {
+      "kind": "test",
+      "case": {
+        "batch": 1,
+        "ctx": 10,
+        "layer": "sliding",
+        "local_start": 0
+      },
+      "seed": 20261101,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 8.408e-03 (worst row 8.408e-03) [bound 0.094]; attention input relative L2 error 5.018e-03 (worst row 5.018e-03) [bound 0.050]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 1,
+        "ctx": 3000,
+        "layer": "full",
+        "local_start": 96
+      },
+      "seed": 20261102,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 6.520e-02 (worst row 6.520e-02) [bound 0.150]; attention input relative L2 error 4.016e-02 (worst row 4.016e-02) [bound 0.107]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 8,
+        "ctx": 2047,
+        "layer": "sliding",
+        "local_start": 224
+      },
+      "seed": 20261103,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 7.755e-03 (worst row 9.109e-03) [bound 0.150]; attention input relative L2 error 5.637e-03 (worst row 7.082e-03) [bound 0.115]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 9,
+        "ctx": 5000,
+        "layer": "sliding",
+        "spread": "mixed",
+        "page": 1,
+        "local_start": 0
+      },
+      "seed": 20261104,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 8.005e-03 (worst row 9.725e-03) [bound 0.150]; attention input relative L2 error 5.503e-03 (worst row 6.955e-03) [bound 0.093]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 3,
+        "ctx": 6000,
+        "layer": "full",
+        "q_len": 8,
+        "dist": "outliers",
+        "local_start": 224
+      },
+      "seed": 20261105,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 7.002e-02 (worst row 1.125e-01) [bound 0.150]; attention input relative L2 error 3.772e-02 (worst row 6.651e-02) [bound 0.089]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 5,
+        "ctx": 5000,
+        "layer": "sliding",
+        "q_len": 8,
+        "spread": "mixed",
+        "page": 1,
+        "local_start": 0
+      },
+      "seed": 20261106,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 8.190e-03 (worst row 1.883e-02) [bound 0.150]; attention input relative L2 error 6.199e-03 (worst row 1.093e-02) [bound 0.113]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 33,
+        "ctx": 20000,
+        "layer": "full",
+        "spread": "mixed",
+        "page": 1,
+        "local_start": 0
+      },
+      "seed": 20261107,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 8.176e-03 (worst row 1.078e-02) [bound 0.150]; attention input relative L2 error 5.860e-03 (worst row 8.662e-03) [bound 0.109]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 2,
+        "ctx": 300000,
+        "layer": "sliding",
+        "q_len": 8,
+        "local_start": 0
+      },
+      "seed": 20261108,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 8.192e-03 (worst row 9.743e-03) [bound 0.150]; attention input relative L2 error 6.188e-03 (worst row 7.708e-03) [bound 0.118]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 1,
+        "ctx": 1048576,
+        "layer": "full",
+        "q_len": 8,
+        "local_start": 96
+      },
+      "seed": 20261109,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 8.912e-03 (worst row 1.015e-02) [bound 0.150]; attention input relative L2 error 6.328e-03 (worst row 7.630e-03) [bound 0.130]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 4,
+        "ctx": 7000,
+        "layer": "sliding",
+        "q_len": 8,
+        "page": 1,
+        "kv_scale": 0.015625,
+        "local_start": 0
+      },
+      "seed": 20261110,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 8.116e-03 (worst row 9.597e-03) [bound 0.150]; attention input relative L2 error 6.171e-03 (worst row 7.129e-03) [bound 0.122]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 1,
+        "ctx": 80000,
+        "layer": "full",
+        "dist": "soft",
+        "page": 1,
+        "local_start": 64
+      },
+      "seed": 20261111,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 5.361e-02 (worst row 5.361e-02) [bound 0.136]; attention input relative L2 error 3.617e-02 (worst row 3.617e-02) [bound 0.092]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 4,
+        "ctx": 6000,
+        "layer": "sliding",
+        "q_len": 8,
+        "dist": "soft",
+        "local_start": 224
+      },
+      "seed": 20261112,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 1.073e-02 (worst row 2.322e-02) [bound 0.134]; attention input relative L2 error 7.596e-03 (worst row 1.671e-02) [bound 0.088]"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "batch": 16,
+        "ctx": 20000,
+        "layer": "full",
+        "spread": "mixed",
+        "dist": "soft",
+        "page": 1,
+        "local_start": 0
+      },
+      "seed": 20261113,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "update relative L2 error 7.621e-03 (worst row 9.064e-03) [bound 0.144]; attention input relative L2 error 5.631e-03 (worst row 7.545e-03) [bound 0.091]"
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 1,
+        "ctx": 80000,
+        "layer": "sliding",
+        "page": 1,
+        "dist": "soft",
+        "local_start": 192
+      },
+      "seed": 20261114,
+      "load": "decode 1",
+      "weight": 46,
+      "passed": true,
+      "timing_requested": true,
+      "message": "update relative L2 error 6.013e-03 (worst row 6.013e-03) [bound 0.127]; attention input relative L2 error 4.026e-03 (worst row 4.026e-03) [bound 0.074]",
+      "ours_us": 106.62400303408504,
+      "baseline_us": 108.67200372740626,
+      "paired_speedup": 1.0188961545116197
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 1,
+        "ctx": 80000,
+        "layer": "full",
+        "page": 1,
+        "dist": "soft",
+        "local_start": 32
+      },
+      "seed": 20261115,
+      "load": "decode 1",
+      "weight": 16,
+      "passed": true,
+      "timing_requested": true,
+      "message": "update relative L2 error 5.663e-02 (worst row 5.663e-02) [bound 0.135]; attention input relative L2 error 3.865e-02 (worst row 3.865e-02) [bound 0.093]",
+      "ours_us": 124.89599315449595,
+      "baseline_us": 126.56000582501292,
+      "paired_speedup": 1.0140773454182692
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 16,
+        "ctx": 80000,
+        "layer": "sliding",
+        "page": 1,
+        "spread": "agentic",
+        "dist": "soft",
+        "local_start": 32
+      },
+      "seed": 20261116,
+      "load": "decode 16",
+      "weight": 46,
+      "passed": true,
+      "timing_requested": true,
+      "message": "update relative L2 error 9.003e-03 (worst row 1.593e-02) [bound 0.125]; attention input relative L2 error 6.429e-03 (worst row 1.063e-02) [bound 0.081]",
+      "ours_us": 188.7040021829307,
+      "baseline_us": 188.960004132241,
+      "paired_speedup": 1.0015311050459978
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 16,
+        "ctx": 80000,
+        "layer": "full",
+        "page": 1,
+        "spread": "agentic",
+        "dist": "soft",
+        "local_start": 0
+      },
+      "seed": 20261117,
+      "load": "decode 16",
+      "weight": 16,
+      "passed": true,
+      "timing_requested": true,
+      "message": "update relative L2 error 8.311e-03 (worst row 1.067e-02) [bound 0.150]; attention input relative L2 error 6.320e-03 (worst row 7.493e-03) [bound 0.110]",
+      "ours_us": 292.2239932231605,
+      "baseline_us": 291.6480037383735,
+      "paired_speedup": 0.9970556189854577
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 32,
+        "ctx": 80000,
+        "layer": "sliding",
+        "page": 1,
+        "spread": "agentic",
+        "dist": "soft",
+        "local_start": 32
+      },
+      "seed": 20261118,
+      "load": "decode 32",
+      "weight": 46,
+      "passed": true,
+      "timing_requested": true,
+      "message": "update relative L2 error 5.422e-02 (worst row 7.999e-02) [bound 0.134]; attention input relative L2 error 3.451e-02 (worst row 6.139e-02) [bound 0.085]",
+      "ours_us": 188.35200695320964,
+      "baseline_us": 188.35200695320964,
+      "paired_speedup": 0.9993217988191844
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 32,
+        "ctx": 80000,
+        "layer": "full",
+        "page": 1,
+        "spread": "agentic",
+        "dist": "soft",
+        "local_start": 224
+      },
+      "seed": 20261119,
+      "load": "decode 32",
+      "weight": 16,
+      "passed": true,
+      "timing_requested": true,
+      "message": "update relative L2 error 8.578e-03 (worst row 1.519e-02) [bound 0.150]; attention input relative L2 error 6.500e-03 (worst row 1.189e-02) [bound 0.101]",
+      "ours_us": 461.6319867782295,
+      "baseline_us": 461.8879887275398,
+      "paired_speedup": 1.0000695867842377
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 1,
+        "ctx": 80000,
+        "layer": "sliding",
+        "page": 1,
+        "q_len": 8,
+        "dist": "soft",
+        "local_start": 64
+      },
+      "seed": 20261120,
+      "load": "verify 1",
+      "weight": 46,
+      "passed": true,
+      "timing_requested": true,
+      "message": "update relative L2 error 8.143e-03 (worst row 1.032e-02) [bound 0.150]; attention input relative L2 error 5.707e-03 (worst row 7.231e-03) [bound 0.104]",
+      "ours_us": 162.1760013513267,
+      "baseline_us": 166.7200061492622,
+      "paired_speedup": 1.0273406549519726
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 1,
+        "ctx": 80000,
+        "layer": "full",
+        "page": 1,
+        "q_len": 8,
+        "dist": "soft",
+        "local_start": 224
+      },
+      "seed": 20261121,
+      "load": "verify 1",
+      "weight": 16,
+      "passed": true,
+      "timing_requested": true,
+      "message": "update relative L2 error 8.572e-03 (worst row 1.118e-02) [bound 0.147]; attention input relative L2 error 5.871e-03 (worst row 7.240e-03) [bound 0.094]",
+      "ours_us": 176.47999851033092,
+      "baseline_us": 182.14400438591838,
+      "paired_speedup": 1.0315617503877934
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 16,
+        "ctx": 80000,
+        "layer": "sliding",
+        "page": 1,
+        "q_len": 8,
+        "spread": "agentic",
+        "dist": "soft",
+        "local_start": 224
+      },
+      "seed": 20261122,
+      "load": "verify 16",
+      "weight": 46,
+      "passed": true,
+      "timing_requested": true,
+      "message": "update relative L2 error 1.048e-02 (worst row 3.111e-02) [bound 0.145]; attention input relative L2 error 7.502e-03 (worst row 1.969e-02) [bound 0.096]",
+      "ours_us": 366.3040134124458,
+      "baseline_us": 364.1279968433082,
+      "paired_speedup": 0.9957953430495025
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 16,
+        "ctx": 80000,
+        "layer": "full",
+        "page": 1,
+        "q_len": 8,
+        "spread": "agentic",
+        "dist": "soft",
+        "local_start": 0
+      },
+      "seed": 20261123,
+      "load": "verify 16",
+      "weight": 16,
+      "passed": true,
+      "timing_requested": true,
+      "message": "update relative L2 error 6.449e-02 (worst row 8.829e-02) [bound 0.150]; attention input relative L2 error 4.273e-02 (worst row 5.983e-02) [bound 0.105]",
+      "ours_us": 509.3120071105659,
+      "baseline_us": 527.8399917297065,
+      "paired_speedup": 1.0360179830159577
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 32,
+        "ctx": 80000,
+        "layer": "sliding",
+        "page": 1,
+        "q_len": 8,
+        "spread": "agentic",
+        "dist": "soft",
+        "local_start": 0
+      },
+      "seed": 20261124,
+      "load": "verify 32",
+      "weight": 46,
+      "passed": true,
+      "timing_requested": true,
+      "message": "update relative L2 error 6.442e-02 (worst row 1.153e-01) [bound 0.150]; attention input relative L2 error 4.227e-02 (worst row 6.881e-02) [bound 0.104]",
+      "ours_us": 461.40799252316356,
+      "baseline_us": 461.69600216671824,
+      "paired_speedup": 1.001521944088272
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "batch": 32,
+        "ctx": 80000,
+        "layer": "full",
+        "page": 1,
+        "q_len": 8,
+        "spread": "agentic",
+        "dist": "soft",
+        "local_start": 0
+      },
+      "seed": 20261125,
+      "load": "verify 32",
+      "weight": 16,
+      "passed": true,
+      "timing_requested": true,
+      "message": "update relative L2 error 6.420e-02 (worst row 9.678e-02) [bound 0.150]; attention input relative L2 error 4.194e-02 (worst row 6.955e-02) [bound 0.103]",
+      "ours_us": 767.2000261954963,
+      "baseline_us": 805.8240148238838,
+      "paired_speedup": 1.0497147960609226
+    }
+  ],
+  "loads": {
+    "decode 1": {
+      "ours_us": 6903.040030039847,
+      "baseline_us": 7023.872264660895,
+      "speedup": 1.0175042059868151
+    },
+    "decode 16": {
+      "ours_us": 13355.96799198538,
+      "baseline_us": 13358.528249897063,
+      "speedup": 1.0001916939238862
+    },
+    "decode 32": {
+      "ours_us": 16050.304108299315,
+      "baseline_us": 16054.40013948828,
+      "speedup": 1.0002551996000404
+    },
+    "verify 1": {
+      "ours_us": 10283.776038326323,
+      "baseline_us": 10583.424353040755,
+      "speedup": 1.0291379658208892
+    },
+    "verify 16": {
+      "ours_us": 24998.97673074156,
+      "baseline_us": 25195.327722467482,
+      "speedup": 1.0078543611540893
+    },
+    "verify 32": {
+      "ours_us": 33499.968075193465,
+      "baseline_us": 34131.20033685118,
+      "speedup": 1.0188427720361064
+    }
+  },
+  "complete": true,
+  "checks_passed": true,
+  "geomean_speedup": 1.012243050363206,
+  "elapsed_seconds": 13.213081486000192
+}
