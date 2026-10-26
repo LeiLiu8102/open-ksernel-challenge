@@ -1,0 +1,7 @@
+{
+  "problem": "muse_moe_w4a16", "experiment": "H42", "owner": "moe owner",
+  "workspace": "moe-h35plus-20261025b-explicit-counters",
+  "question": "What physical DRAM/L2 bytes and named stalls does the adopted production G1/merged kernel actually execute before any shared-W ownership design?",
+  "independent": true, "priority": 10,
+  "argv": ["python", "muse_moe_w4a16/dev/h42_explicit_production_counters.py"]
+}
