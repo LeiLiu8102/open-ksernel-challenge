@@ -1,0 +1,18 @@
+OKC_EVENT {"at": "2026-10-26T05:38:09.989965+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1118873967798833, "pid": 20838, "run_id": "q-e1f44fd0490d463eb825089a7f687b98", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T05:38:18.856554+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2066568254409, "pid": 8100, "run_id": "q-e1f44fd0490d463eb825089a7f687b98", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T05:38:18.856783+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2066568478017, "pid": 8100, "run_id": "q-e1f44fd0490d463eb825089a7f687b98", "source": "gpu_lock", "stage": "acquired"}
+Traceback (most recent call last):
+  File "/home/lei1liu/okc-ws/prefill-h32plus-20261025b-h33/muse_prefill_layer/dev/h33_full_layer.py", line 90, in <module>
+    main()
+  File "/home/lei1liu/okc-ws/prefill-h32plus-20261025b-h33/muse_prefill_layer/dev/h33_full_layer.py", line 39, in main
+    ref = load(problem / 'reference.py', 'prefill_h33_reference')
+          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/lei1liu/okc-ws/prefill-h32plus-20261025b-h33/muse_prefill_layer/dev/h32_repeat_audit.py", line 20, in load
+    spec.loader.exec_module(module)
+  File "<frozen importlib._bootstrap_external>", line 995, in exec_module
+  File "<frozen importlib._bootstrap>", line 488, in _call_with_frames_removed
+  File "/home/lei1liu/okc-ws/prefill-h32plus-20261025b-h33/muse_prefill_layer/reference.py", line 25, in <module>
+    from checks import compare, query_precision_bound, relative_l2
+ModuleNotFoundError: No module named 'checks'
+OKC_EVENT {"at": "2026-10-26T05:38:20.110129+00:00", "details": {"returncode": 1}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2067821834842, "pid": 8100, "run_id": "q-e1f44fd0490d463eb825089a7f687b98", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T05:38:20.163120+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1118884218414791, "pid": 20879, "run_id": "q-e1f44fd0490d463eb825089a7f687b98", "source": "transport", "stage": "copying_back"}
