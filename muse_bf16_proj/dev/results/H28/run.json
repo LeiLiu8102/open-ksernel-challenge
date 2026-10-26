@@ -1,0 +1,34 @@
+{
+  "experiment": "muse_bf16_proj/H28",
+  "id": "q-c7d23a32f1444c58bdb0dae8b062c756",
+  "manifest": {
+    "argv": [
+      "python",
+      "tools/h100/bench.py",
+      "muse_bf16_proj",
+      "--file",
+      "dev/versions/h16_b1_flat.py",
+      "--tests",
+      "--scored",
+      "--reps",
+      "20",
+      "--seed",
+      "20261024",
+      "--json",
+      "h100_out/bf16_h28_calibration.json"
+    ],
+    "experiment": "H28",
+    "independent": true,
+    "owner": "bf16 owner",
+    "priority": 100,
+    "problem": "muse_bf16_proj",
+    "question": "Does exact H16/B1 reproduce H26 after the VM restart and preserve the calibrated timing environment?",
+    "script_sha256": "7d86ed62cc95fb7bacf1905ffe6442f27dee0ba0217b6f54bc0f75b58345e08a",
+    "source_sha256": "f3a6a8afb84edcaa1cedb081728104a6736edbc787ee08c3c88b09995c8ec8dc",
+    "workspace": "bf16-h28-restart-20261025"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "7ebe5e49f39ce7b2c0ed6bba0d4f53f5ebeebd4a",
+  "state": "completed"
+}
