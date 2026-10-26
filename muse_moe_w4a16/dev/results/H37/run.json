@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H37",
+  "id": "q-30424e31d3da408fb3dd1b7670fa6985",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h37_matched_profile.py"
+    ],
+    "experiment": "H37",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Which production stall/traffic changes explain H36's losing seed777 despite restored three-CTA residency?",
+    "script_sha256": "21d1325942424ced5c0d636e0a751138571cafaee883e44bf787c45383aa9396",
+    "source_sha256": "fc48c456cbe7f86bed887a8bcf792118d1198d3311b8b300ad57a418090bf339",
+    "workspace": "moe-h35plus-20261025b-matched-profile"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "8b802f9d69f19440bc0ae8982cead3d663298448",
+  "state": "completed"
+}

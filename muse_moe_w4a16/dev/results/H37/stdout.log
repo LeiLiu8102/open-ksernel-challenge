@@ -1,0 +1,37 @@
+OKC_EVENT {"at": "2026-10-26T05:41:00.730993+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1119044788766833, "pid": 21525, "run_id": "q-30424e31d3da408fb3dd1b7670fa6985", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T05:41:09.006094+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2236717793373, "pid": 9455, "run_id": "q-30424e31d3da408fb3dd1b7670fa6985", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T05:41:09.006337+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2236718031776, "pid": 9455, "run_id": "q-30424e31d3da408fb3dd1b7670fa6985", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T05:41:09.046181+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2236757880087, "pid": 9462, "run_id": "q-30424e31d3da408fb3dd1b7670fa6985", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T05:41:09.046676+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2236758371225, "pid": 9462, "run_id": "q-30424e31d3da408fb3dd1b7670fa6985", "source": "probe", "stage": "profiling_control"}
+OKC| torch 2.14.1+cu130 cupy 14.2.0 NVIDIA H100 80GB HBM3 sms 132
+OKC| sgl prepared 5.6s
+OKC| compiled 56 kernels in 0.0s
+OKC| packed 6.3s
+OKC| quick check bs1: ok 2.51e-03/2.51e-03
+OKC| quick check bs8: ok 2.52e-03/2.64e-03
+OKC| quick check bs16: ok 2.56e-03/2.72e-03
+OKC| quick check bs33: ok 2.54e-03/2.68e-03
+OKC| quick check bs128: ok 2.56e-03/2.74e-03
+OKC| quick check bs257: ok 2.56e-03/2.79e-03
+OKC| prepare done 7.4s mine=True
+H37_WORK {"label": "control", "plan": ["m", 2, 1, 4], "counts": {"expert_counts": [10, 5, 2, 10, 3, 15, 22, 5, 8, 0, 21, 17, 0, 0, 0, 11, 54, 7, 0, 7, 6, 8, 0, 2, 13, 20, 12, 16, 49, 0, 0, 6], "routes": 329, "chunks16": 34, "active_ntiles8": 51, "single_nt_items_per_tile_group": 17, "weight_bytes": 962592768, "cta_items": 6528, "warp_hmma_instructions": 10027008}, "correctness": "relative L2 error 2.548e-03 (worst row 2.774e-03)"}
+replay overhead 2.53 us (one 4.45, two 6.37)
+
+OKC_EVENT {"at": "2026-10-26T05:41:23.519804+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2251231506823, "pid": 9462, "run_id": "q-30424e31d3da408fb3dd1b7670fa6985", "source": "probe", "stage": "profiling_candidate"}
+OKC| torch 2.14.1+cu130 cupy 14.2.0 NVIDIA H100 80GB HBM3 sms 132
+OKC| sgl prepared 5.5s
+OKC| compiled 56 kernels in 0.0s
+OKC| packed 6.2s
+OKC| quick check bs1: ok 2.51e-03/2.51e-03
+OKC| quick check bs8: ok 2.52e-03/2.65e-03
+OKC| quick check bs16: ok 2.56e-03/2.72e-03
+OKC| quick check bs33: ok 2.54e-03/2.68e-03
+OKC| quick check bs128: ok 2.56e-03/2.74e-03
+OKC| quick check bs257: ok 2.56e-03/2.79e-03
+OKC| prepare done 7.3s mine=True
+H37_WORK {"label": "candidate", "plan": ["m", 4, 1, 3], "counts": {"expert_counts": [10, 5, 2, 10, 3, 15, 22, 5, 8, 0, 21, 17, 0, 0, 0, 11, 54, 7, 0, 7, 6, 8, 0, 2, 13, 20, 12, 16, 49, 0, 0, 6], "routes": 329, "chunks16": 34, "active_ntiles8": 51, "single_nt_items_per_tile_group": 17, "weight_bytes": 962592768, "cta_items": 6528, "warp_hmma_instructions": 10027008}, "correctness": "relative L2 error 2.548e-03 (worst row 2.774e-03)"}
+replay overhead 2.24 us (one 4.35, two 6.46)
+
+OKC_EVENT {"at": "2026-10-26T05:41:36.316427+00:00", "details": {"outcome": "diagnostic_complete"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2264028133183, "pid": 9462, "run_id": "q-30424e31d3da408fb3dd1b7670fa6985", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-26T05:41:36.325323+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2264037023618, "pid": 9455, "run_id": "q-30424e31d3da408fb3dd1b7670fa6985", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T05:41:36.366859+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1119080425534500, "pid": 21550, "run_id": "q-30424e31d3da408fb3dd1b7670fa6985", "source": "transport", "stage": "copying_back"}
