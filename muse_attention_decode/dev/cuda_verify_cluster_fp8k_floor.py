@@ -209,7 +209,7 @@ __device__ __forceinline__ void stage_a_body(
   }
 }
 
-extern "C" __global__ __launch_bounds__(THREADS) __cluster_dims__(2, 1, 1)
+extern "C" __global__ void __launch_bounds__(THREADS) __cluster_dims__(2, 1, 1)
 stage_a_cluster_fp8k(
     const unsigned char* kc, const unsigned char* vc, const int* page_table,
     const int* seq_lens, u32* sink, unsigned char* k_probe, half* v_probe,
@@ -219,7 +219,7 @@ stage_a_cluster_fp8k(
                   pt_stride, storage);
 }
 
-extern "C" __global__ __launch_bounds__(THREADS) __cluster_dims__(2, 1, 1)
+extern "C" __global__ void __launch_bounds__(THREADS) __cluster_dims__(2, 1, 1)
 stage_a_cluster_fp8k_validate(
     const unsigned char* kc, const unsigned char* vc, const int* page_table,
     const int* seq_lens, u32* sink, unsigned char* k_probe, half* v_probe,
