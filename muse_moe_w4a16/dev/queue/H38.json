@@ -1,0 +1,7 @@
+{
+  "problem": "muse_moe_w4a16", "experiment": "H38", "owner": "moe owner",
+  "workspace": "moe-h35plus-20261025b-weighted-confirm",
+  "question": "Does the unchanged H36 two-stage NT4 contribution remain a credible small weighted increment over H31 on seven fresh routing seeds?",
+  "independent": true, "priority": 10,
+  "argv": ["python", "muse_moe_w4a16/dev/h38_weighted_confirmation.py"]
+}
