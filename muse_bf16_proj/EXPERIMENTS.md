@@ -4,7 +4,7 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 ## Backlog (next steps; keep current)
 
-State after E10: board best remains E09 at `1.2271×`; exact H16/B1 is the judge-best check at `1.2401×` (9/9, no flags) and remains score-ready. E10 missed only the preregistered decode-32 transfer floor by `0.0014%`, so decode-layer must use H23 rather than H25 even though the BF16 candidate itself improved overall. `submission.py` remains E09 pending the scored H16 promotion. H18/H20/H23/H24 close the fixed shared-X and two-CTA row-cluster TMA families for B2; H25 closes the fixed two-warpgroup/triple-buffer split-K4 WGMMA path for B3 before reduction or compression. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+State after S01: exact H16/B1 is the judge and board best at `1.2426×` (9/9, no flags), up from E09's `1.2271×`. E10 missed only the preregistered decode-32 transfer floor by `0.0014%`, so decode-layer used H23 rather than H25 even though the BF16 candidate itself improved overall. `submission.py` remains E09, while the immutable scored state is `dev/versions/h16_b1_flat.py`. H18/H20/H23/H24 close the fixed shared-X and two-CTA row-cluster TMA families for B2; H25 closes the fixed two-warpgroup/triple-buffer split-K4 WGMMA path for B3 before reduction or compression. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
 
 Validated, waiting for the next judge window:
 - **B1 (H14–H16, locked revalidation H19): k-permuted/RW CUDA winners for `M <= 16`.** H14 selected 11/12 shape keys (`pooler M=1` retained E09), H15 validated the composed candidate, and H16 mechanically flattened it. Under one repaired outer-lock session, exact self-contained `dev/versions/h16_b1_flat.py` passed 9/9 tests and 30/30 scored shapes at `1.2512×`, versus exact E09 at `1.2169×` (`+2.82%`). This clears both promotion gates; keep it score-ready while `submission.py` stays on judge-proven E09 pending an H200 check.
@@ -456,8 +456,8 @@ From here, experiments also run on a rented H100 SXM (132 SMs, 3.35 TB/s, 50 MB 
 - Date: 2026-10-25 PT
 - Hypothesis: exact H16/B1 should improve the BF16 leaderboard result over E09. Its authoritative locked H100 A/B was `+2.82%` over E09, and official H200 E10 passed 9/9 with no flags at `1.2401×` versus E09's scored `1.2271×`. The decode-layer transfer conjunction is a separate conservative per-load decision and does not invalidate H16 as the best overall BF16 candidate.
 - Setting: score immutable `dev/versions/h16_b1_flat.py`, SHA-256 `ed3c7dca92c317786976866b21caad258817331dbdd425b3eff683eb455926ff`. Exact command: `python3 tools/okc_submit.py muse_bf16_proj submit S01 --file dev/versions/h16_b1_flat.py`; accepted job `af689c18b20b4008`.
-- Result: pending.
-- Analysis: pending.
+- Result: official scored H200 job `af689c18b20b4008` passed all 9/9 tests with no flags and empty flagged/rejected lists. Overall speedup was `1.2425561822×` (95% CI `1.2239178394–1.2611945249×`), score `3887.7920 µs`. Weighted load speedups were: decode 1 `1.3153879433×`, decode 16 `1.2163146742×`, decode 32 `1.1833114771×`, verify 1 `1.6848892284×`, verify 16 `1.0928208929×`, verify 32 `1.0557886372×`.
+- Analysis: promotion confirmed. Versus E09, overall speedup rose from `1.2271×` to `1.2426×` and score time fell from `3936.77` to `3887.79 µs` (`-1.24%`). The scored result closely reproduced E10 (`1.2401×`) and all loads passed; the earlier decode-layer fallback remains correct because its transfer decision was fixed from E10's preregistered conjunction and is not retroactively re-evaluated from S01.
 
 ## H25 — B3 split-K4 two-warpgroup WGMMA partial-core gate
 
