@@ -1,0 +1,13 @@
+{
+  "problem": "muse_prefill_layer",
+  "experiment": "H39",
+  "owner": "prefill owner",
+  "workspace": "prefill-h32plus-20261025b-h39",
+  "question": "Do both fixed boundary backends pass the actual formal layer checker despite native row-rounding differences, and which keys preserve credible small gains?",
+  "independent": true,
+  "priority": 15,
+  "argv": [
+    "python",
+    "muse_prefill_layer/dev/h39_boundary_formal_audit.py"
+  ]
+}
