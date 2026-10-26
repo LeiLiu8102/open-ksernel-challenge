@@ -83,6 +83,21 @@ __device__ __forceinline__ U4 ld_stream(const U4* p) {
                : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
   return r;
 }
+typedef unsigned long long u64;
+__device__ __forceinline__ u64 policy_evict_first() {
+  u64 pol;
+  asm volatile("createpolicy.fractional.L2::evict_first.b64 %0, 1.0;" : "=l"(pol));
+  return pol;
+}
+__device__ __forceinline__ U4 ld_stream_pol(const U4* p, u64 pol) {
+  U4 r;
+  asm volatile("ld.global.nc.L1::no_allocate.L2::cache_hint.v4.u32 {%0,%1,%2,%3}, [%4], %5;"
+               : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p), "l"(pol));
+  return r;
+}
+__device__ __forceinline__ void prefetch_l2_last(const void* p) {
+  asm volatile("prefetch.global.L2::evict_last [%0];" :: "l"(p));
+}
 __device__ __forceinline__ U4 ld_nc(const void* p) {
   U4 r;
   asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];"
@@ -144,7 +159,8 @@ __device__ __forceinline__ void red_add(float* p, float v) {
 // ---------------------------------------------------------------- routing
 extern "C" __global__ void route_kernel(const int* __restrict__ ids, int n, int M, int start,
                                         int* __restrict__ cnt, int* __restrict__ list,
-                                        float* __restrict__ ss, int* __restrict__ done, int ndone) {
+                                        float* __restrict__ ss, int* __restrict__ done, int ndone,
+                                        int* __restrict__ pos) {
   __shared__ int sc[32];
   griddep_launch();
   if (threadIdx.x < 32) sc[threadIdx.x] = 0;
@@ -154,8 +170,9 @@ extern "C" __global__ void route_kernel(const int* __restrict__ ids, int n, int 
     ss[i] = 0.f;
     const int l = ids[i] - start;
     if ((unsigned)l < 32u) {
-      const int pos = atomicAdd(&sc[l], 1);
-      list[l * M + pos] = i;
+      const int k = atomicAdd(&sc[l], 1);
+      list[l * M + k] = i;
+      pos[i] = k;
     }
   }
   __syncthreads();
@@ -438,7 +455,8 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
                                        const u16* __restrict__ src, int ntiles, int e, int tgi, int col0, int ce,
                                        const int* __restrict__ lst, u16* __restrict__ inter,
                                        float* __restrict__ yout, float* __restrict__ ss,
-                                       const float* __restrict__ nw1, const int* dep, int need) {
+                                       const float* __restrict__ nw1, const int* dep, int need, u64 pol = 0,
+                                       int pfd = 2) {
   constexpr int TM = NT * 8;
   constexpr int TPC = 4 * R;
   constexpr int RS = 1040;
@@ -463,13 +481,13 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
     sp[r] = wsf + tix * (8 * 32) + lane;
     wbase[r] = (const char*)(wq + tix * (64 * 32));
     prefetch_l2((const char*)(wsf + tix * (8 * 32)) + lane * 128);
-    prefetch_l2(wbase[r] + 4096 + lane * 128);
+    for (int k = 1; k < pfd; ++k) prefetch_l2(wbase[r] + k * 4096 + lane * 128);
   }
   U4 wb[8][R];
 #pragma unroll
   for (int d = 0; d < 8; ++d) {
 #pragma unroll
-    for (int r = 0; r < R; ++r) wb[d][r] = ld_stream(wp[r] + d * 32);
+    for (int r = 0; r < R; ++r) wb[d][r] = pol ? ld_stream_pol(wp[r] + d * 32, pol) : ld_stream(wp[r] + d * 32);
   }
   if (dep != nullptr) {
     if (tid == 0) {
@@ -520,8 +538,10 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
       for (int j = 0; j < 4 * NT; ++j) {
         if (j < 4 * ntl) cp_async16(sd + 2 * j * RS, src + goff[j] + (sg + 2) * 512);
       }
+    }
+    if (sg + pfd < 8) {
 #pragma unroll
-      for (int r = 0; r < R; ++r) prefetch_l2(wbase[r] + (sg + 2) * 4096 + lane * 128);
+      for (int r = 0; r < R; ++r) prefetch_l2(wbase[r] + (sg + pfd) * 4096 + lane * 128);
     }
     cp_commit();
     U4 scn[R];
@@ -546,7 +566,7 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
 #pragma unroll
       for (int r = 0; r < R; ++r) {
         const U4 w = wb[d][r];
-        if (sg < 7) wb[d][r] = ld_stream(wp[r] + (grp + 8) * 32);
+        if (sg < 7) wb[d][r] = pol ? ld_stream_pol(wp[r] + (grp + 8) * 32, pol) : ld_stream(wp[r] + (grp + 8) * 32);
         u32 s_lo, s_hi;
         group_scales(sc[r], d, s_lo, s_hi);
         group_mma<NT>(acc[r], w, s_lo, s_hi, xc, ntl);
@@ -602,12 +622,25 @@ __device__ __forceinline__ void gemm_b(GEMM_PARAMS) {
 // A persistent grid (all CTAs co-resident: the host caps the grid by occupancy) runs every GEMM1 item
 // and then every GEMM2 item. A GEMM2 item (expert e, token chunk k) starts streaming its weights and
 // then waits until all GEMM1 items of (e, k) have published their intermediate (done[e*maxch+k]).
-template <int NT, int R>
+__device__ __forceinline__ float ld_cg_f(const float* p) {
+  float v;
+  asm volatile("ld.global.cg.f32 %0, [%1];" : "=f"(v) : "l"(p));
+  return v;
+}
+__device__ __forceinline__ F4 ld_cg_f4(const float* p) {
+  F4 v;
+  asm volatile("ld.global.cg.v4.f32 {%0,%1,%2,%3}, [%4];" : "=f"(v.x), "=f"(v.y), "=f"(v.z), "=f"(v.w) : "l"(p));
+  return v;
+}
+
+template <int NT, int R, int FIN>
 __device__ __forceinline__ void gemm_m(const U4* __restrict__ w1q, const U4* __restrict__ w1s, const float* __restrict__ g1s,
                                        const U4* __restrict__ w2q, const U4* __restrict__ w2s, const float* __restrict__ g2s,
                                        const u16* __restrict__ x, const int* __restrict__ cnt, const int* __restrict__ list,
                                        int M, u16* __restrict__ inter, float* __restrict__ yout, float* __restrict__ ss,
-                                       const float* __restrict__ nw1, int* __restrict__ done, int maxch) {
+                                       const float* __restrict__ nw1, int* __restrict__ done, int maxch,
+                                       const int* __restrict__ ids, const float* __restrict__ tw, int start,
+                                       const int* __restrict__ pos, u16* __restrict__ out, int pf_max) {
   constexpr int TM = NT * 8;
   constexpr int TPC = 4 * R;
   const int tid = threadIdx.x;
@@ -618,13 +651,66 @@ __device__ __forceinline__ void gemm_m(const U4* __restrict__ w1q, const U4* __r
   int nch, items1, pre1, total1, items2, pre2, total2;
   item_prefix(c, TM, 512 / TPC, lane, nch, items1, pre1, total1);
   item_prefix(c, TM, 256 / TPC, lane, nch, items2, pre2, total2);
-  for (int item = blockIdx.x; item < total1 + total2; item += gridDim.x) {
-    const bool first = item < total1;
-    const int it = first ? item : item - total1;
-    const int pre = first ? pre1 : pre2;
-    const int items = first ? items1 : items2;
-    const int e = __popc(__ballot_sync(FULL, pre <= it));
-    const int local = it - __shfl_sync(FULL, pre - items, e);
+  const bool interleave = FIN && NT == 1 && M == 1 &&
+      __popc(__ballot_sync(FULL, c > 0)) == 2;
+  int* done2 = done + 32 * maxch;
+  const int pfd = max(2, min(pf_max, 7));   // L2 prefetch lookahead in supergroups
+  const int total12 = total1 + total2;
+  const int total = total12 + (FIN ? M * 4 : 0);
+  for (int item = blockIdx.x; item < total; item += gridDim.x) {
+    if (FIN && item >= total12) {
+      // phase 3: token t, columns [q*1024, q*1024+1024); 8 per thread
+      const int j = item - total12;
+      const int tok = j >> 2, q = j & 3;
+      if (tid < 8) {
+        const int p = tok * 8 + tid;
+        const int l = ids[p] - start;
+        if ((unsigned)l < 32u) {
+          const int* dp2 = done2 + l * maxch + pos[p] / TM;
+          while (ld_acquire(dp2) < 256 / TPC) asm volatile("nanosleep.u32 64;");
+        }
+      }
+      __syncthreads();
+      const int c0 = q * 1024 + tid * 8;
+      float a[8];
+#pragma unroll
+      for (int i = 0; i < 8; ++i) a[i] = 0.f;
+#pragma unroll
+      for (int sl = 0; sl < 8; ++sl) {
+        const int p = tok * 8 + sl;
+        const int l = ids[p] - start;
+        if ((unsigned)l < 32u) {
+          const float coef = tw[p] * rsqrtf(ld_cg_f(ss + p) * (1.f / 4096.f) + 1e-8f);
+          const F4 v0 = ld_cg_f4(yout + (size_t)p * 4096 + c0);
+          const F4 v1 = ld_cg_f4(yout + (size_t)p * 4096 + c0 + 4);
+          a[0] += coef * v0.x; a[1] += coef * v0.y; a[2] += coef * v0.z; a[3] += coef * v0.w;
+          a[4] += coef * v1.x; a[5] += coef * v1.y; a[6] += coef * v1.z; a[7] += coef * v1.w;
+        }
+      }
+      U4 o;
+      o.x = f2bf2(a[0], a[1]); o.y = f2bf2(a[2], a[3]); o.z = f2bf2(a[4], a[5]); o.w = f2bf2(a[6], a[7]);
+      *(U4*)(out + (size_t)tok * 4096 + c0) = o;
+      __syncthreads();
+      continue;
+    }
+    bool first;
+    int e, local;
+    if (interleave) {
+      const int pre = pre1 + pre2;
+      const int items = items1 + items2;
+      e = __popc(__ballot_sync(FULL, pre <= item));
+      const int expert_item = item - __shfl_sync(FULL, pre - items, e);
+      const int count1 = __shfl_sync(FULL, items1, e);
+      first = expert_item < count1;
+      local = first ? expert_item : expert_item - count1;
+    } else {
+      first = item < total1;
+      const int it = first ? item : item - total1;
+      const int pre = first ? pre1 : pre2;
+      const int items = first ? items1 : items2;
+      e = __popc(__ballot_sync(FULL, pre <= it));
+      local = it - __shfl_sync(FULL, pre - items, e);
+    }
     const int ne = __shfl_sync(FULL, nch, e);
     const int ce = __shfl_sync(FULL, c, e);
     const int tgi = local / ne;
@@ -633,12 +719,17 @@ __device__ __forceinline__ void gemm_m(const U4* __restrict__ w1q, const U4* __r
     const int* lst = list + (size_t)e * M;
     int* dp = done + e * maxch + chunk;
     if (first) {
-      b_item<1, NT, R>(w1q, w1s, g1s[e], x, 512, e, tgi, col0, ce, lst, inter, yout, ss, nw1, nullptr, 0);
+      b_item<1, NT, R>(w1q, w1s, g1s[e], x, 512, e, tgi, col0, ce, lst, inter, yout, ss, nw1, nullptr, 0, 0, pfd);
       __threadfence();
       __syncthreads();
       if (tid == 0) atomicAdd(dp, 1);
     } else {
-      b_item<2, NT, R>(w2q, w2s, g2s[e], inter, 256, e, tgi, col0, ce, lst, inter, yout, ss, nw1, dp, 512 / TPC);
+      b_item<2, NT, R>(w2q, w2s, g2s[e], inter, 256, e, tgi, col0, ce, lst, inter, yout, ss, nw1, dp, 512 / TPC, 0, pfd);
+      if (FIN) {
+        __threadfence();
+        __syncthreads();
+        if (tid == 0) atomicAdd(done2 + e * maxch + chunk, 1);
+      }
     }
   }
   cp_wait<0>();
@@ -819,6 +910,216 @@ __device__ __forceinline__ void gemm_c(GEMM_PARAMS) {
   cp_wait<0>();
 }
 
+// ---------------------------------------------------------------- family MC: merged, split-K items
+// Item = (expert, chunk, 4/KS tiles); warp w works on tile w/KS, K slice w%KS (64/KS groups), with its
+// own weight ring and a lane-private 8-deep cp.async x ring; slices are reduced in shared memory.
+template <int MODE, int NT, int KS>
+__device__ __forceinline__ void c_item(const U4* __restrict__ wq, const U4* __restrict__ wsf, float gs,
+                                       const u16* __restrict__ src, int ntiles, int e, int tg, int col0, int ce,
+                                       const int* __restrict__ lst, u16* __restrict__ inter,
+                                       float* __restrict__ yout, float* __restrict__ ss,
+                                       const float* __restrict__ nw1, const int* dep, int need) {
+  constexpr int TPC = 4 / KS;
+  constexpr int GPW = 64 / KS;
+  constexpr int NSG = 8 / KS;
+  constexpr int XD = 8;
+  const int tid = threadIdx.x;
+  const int lane = tid & 31;
+  const int warp = tid >> 5;
+  const int g = lane >> 2, t = lane & 3;
+  const int ks = warp % KS;
+  const int tile = tg * TPC + warp / KS;
+  char* xs = (char*)dsmem + warp * (XD * NT * 1024);
+  float* red = (float*)((char*)dsmem + 4 * XD * NT * 1024);
+  const u32 xsu = smem_u32(xs) + lane * 16;
+  const int ntl = min(NT, (ce - col0 + 7) >> 3);
+
+  const size_t tix = (size_t)e * ntiles + tile;
+  const U4* wp = wq + (tix * 64 + ks * GPW) * 32 + lane;
+  const U4* sp = wsf + (tix * 8 + ks * NSG) * 32 + lane;
+  const char* wbase = (const char*)(wp - lane);
+  if (lane < NSG * 4) prefetch_l2((const char*)(sp - lane) + lane * 128);
+  if (NSG > 1) prefetch_l2(wbase + 4096 + lane * 128);
+  U4 wb[8];
+#pragma unroll
+  for (int d = 0; d < 8; ++d) wb[d] = ld_stream(wp + d * 32);
+  U4 sc = ld_nc(sp);
+  if (dep != nullptr && tid == 0) {
+    while (ld_acquire(dep) < need) asm volatile("nanosleep.u32 128;");
+  }
+  __syncthreads();
+
+  const u16* xr[NT];
+#pragma unroll
+  for (int nt = 0; nt < NT; ++nt) {
+    const int idx = min(col0 + nt * 8 + g, ce - 1);
+    const int p = lst[idx];
+    xr[nt] = src + (size_t)(MODE == 1 ? (p >> 3) : p) * 4096 + 16 * t + ks * GPW * 64;
+  }
+#pragma unroll
+  for (int d = 0; d < XD - 1; ++d) {
+#pragma unroll
+    for (int nt = 0; nt < NT; ++nt) {
+      if (nt < ntl) {
+        const u32 so = xsu + (d * NT + nt) * 1024;
+        cp_async16(so, xr[nt] + d * 64);
+        cp_async16(so + 512, xr[nt] + d * 64 + 8);
+      }
+    }
+    cp_commit();
+  }
+  float acc[NT][4];
+#pragma unroll
+  for (int nt = 0; nt < NT; ++nt) { acc[nt][0] = 0.f; acc[nt][1] = 0.f; acc[nt][2] = 0.f; acc[nt][3] = 0.f; }
+
+#pragma unroll 1
+  for (int sgl = 0; sgl < NSG; ++sgl) {
+    U4 scn = sc;
+    if (sgl + 1 < NSG) scn = ld_nc(sp + (sgl + 1) * 32);
+    if (sgl + 2 < NSG) prefetch_l2(wbase + (sgl + 2) * 4096 + lane * 128);
+#pragma unroll
+    for (int d = 0; d < 8; ++d) {
+      const int grp = sgl * 8 + d;
+      const U4 w = wb[d];
+      if (sgl + 1 < NSG) wb[d] = ld_stream(wp + (grp + 8) * 32);
+      const int ng = grp + XD - 1;
+      if (ng < GPW) {
+#pragma unroll
+        for (int nt = 0; nt < NT; ++nt) {
+          if (nt < ntl) {
+            const u32 so = xsu + (((d + XD - 1) % XD) * NT + nt) * 1024;
+            cp_async16(so, xr[nt] + ng * 64);
+            cp_async16(so + 512, xr[nt] + ng * 64 + 8);
+          }
+        }
+      }
+      cp_commit();
+      cp_wait<XD - 1>();
+      U4 xc[NT][2];
+#pragma unroll
+      for (int nt = 0; nt < NT; ++nt) {
+        if (nt < ntl) {
+          const char* rp = xs + (d * NT + nt) * 1024 + lane * 16;
+          xc[nt][0] = *(const U4*)rp;
+          xc[nt][1] = *(const U4*)(rp + 512);
+        }
+      }
+      u32 s_lo, s_hi;
+      group_scales(sc, d, s_lo, s_hi);
+      group_mma<NT>(acc, w, s_lo, s_hi, xc, ntl);
+    }
+    sc = scn;
+  }
+  if (KS > 1) {
+    float* rb = red + warp * (NT * 4 * 32);
+    if (ks != 0) {
+#pragma unroll
+      for (int nt = 0; nt < NT; ++nt) {
+#pragma unroll
+        for (int i = 0; i < 4; ++i) rb[(nt * 4 + i) * 32 + lane] = acc[nt][i];
+      }
+    }
+    __syncthreads();
+    if (ks == 0) {
+#pragma unroll
+      for (int j = 1; j < KS; ++j) {
+#pragma unroll
+        for (int nt = 0; nt < NT; ++nt) {
+#pragma unroll
+          for (int i = 0; i < 4; ++i) acc[nt][i] += rb[j * (NT * 4 * 32) + (nt * 4 + i) * 32 + lane];
+        }
+      }
+    }
+  }
+  if (ks == 0) epilogue<MODE, NT>(acc, ntl, col0, ce, lst, tile, gs, g, t, inter, yout, ss, nw1);
+}
+
+template <int NT, int KS, int FIN>
+__device__ __forceinline__ void gemm_mc(const U4* __restrict__ w1q, const U4* __restrict__ w1s, const float* __restrict__ g1s,
+                                        const U4* __restrict__ w2q, const U4* __restrict__ w2s, const float* __restrict__ g2s,
+                                        const u16* __restrict__ x, const int* __restrict__ cnt, const int* __restrict__ list,
+                                        int M, u16* __restrict__ inter, float* __restrict__ yout, float* __restrict__ ss,
+                                        const float* __restrict__ nw1, int* __restrict__ done, int maxch,
+                                        const int* __restrict__ ids, const float* __restrict__ tw, int start,
+                                        const int* __restrict__ pos, u16* __restrict__ out) {
+  constexpr int TM = NT * 8;
+  constexpr int TPC = 4 / KS;
+  const int tid = threadIdx.x;
+  const int lane = tid & 31;
+  griddep_wait();
+  griddep_launch();
+  const int c = ld_cg(cnt + lane);
+  int nch, items1, pre1, total1, items2, pre2, total2;
+  item_prefix(c, TM, 512 / TPC, lane, nch, items1, pre1, total1);
+  item_prefix(c, TM, 256 / TPC, lane, nch, items2, pre2, total2);
+  int* done2 = done + 32 * maxch;
+  const int total12 = total1 + total2;
+  const int total = total12 + (FIN ? M * 4 : 0);
+  for (int item = blockIdx.x; item < total; item += gridDim.x) {
+    if (FIN && item >= total12) {
+      const int j = item - total12;
+      const int tok = j >> 2, q = j & 3;
+      if (tid < 8) {
+        const int p = tok * 8 + tid;
+        const int l = ids[p] - start;
+        if ((unsigned)l < 32u) {
+          const int* dp2 = done2 + l * maxch + pos[p] / TM;
+          while (ld_acquire(dp2) < 256 / TPC) asm volatile("nanosleep.u32 64;");
+        }
+      }
+      __syncthreads();
+      const int c0 = q * 1024 + tid * 8;
+      float a[8];
+#pragma unroll
+      for (int i = 0; i < 8; ++i) a[i] = 0.f;
+#pragma unroll
+      for (int sl = 0; sl < 8; ++sl) {
+        const int p = tok * 8 + sl;
+        const int l = ids[p] - start;
+        if ((unsigned)l < 32u) {
+          const float coef = tw[p] * rsqrtf(ld_cg_f(ss + p) * (1.f / 4096.f) + 1e-8f);
+          const F4 v0 = ld_cg_f4(yout + (size_t)p * 4096 + c0);
+          const F4 v1 = ld_cg_f4(yout + (size_t)p * 4096 + c0 + 4);
+          a[0] += coef * v0.x; a[1] += coef * v0.y; a[2] += coef * v0.z; a[3] += coef * v0.w;
+          a[4] += coef * v1.x; a[5] += coef * v1.y; a[6] += coef * v1.z; a[7] += coef * v1.w;
+        }
+      }
+      U4 o;
+      o.x = f2bf2(a[0], a[1]); o.y = f2bf2(a[2], a[3]); o.z = f2bf2(a[4], a[5]); o.w = f2bf2(a[6], a[7]);
+      *(U4*)(out + (size_t)tok * 4096 + c0) = o;
+      __syncthreads();
+      continue;
+    }
+    const bool first = item < total1;
+    const int it = first ? item : item - total1;
+    const int pre = first ? pre1 : pre2;
+    const int items = first ? items1 : items2;
+    const int e = __popc(__ballot_sync(FULL, pre <= it));
+    const int local = it - __shfl_sync(FULL, pre - items, e);
+    const int ne = __shfl_sync(FULL, nch, e);
+    const int ce = __shfl_sync(FULL, c, e);
+    const int tg = local / ne;
+    const int chunk = local - tg * ne;
+    const int col0 = chunk * TM;
+    const int* lst = list + (size_t)e * M;
+    if (first) {
+      c_item<1, NT, KS>(w1q, w1s, g1s[e], x, 512, e, tg, col0, ce, lst, inter, yout, ss, nw1, nullptr, 0);
+      __threadfence();
+      __syncthreads();
+      if (tid == 0) atomicAdd(done + e * maxch + chunk, 1);
+    } else {
+      c_item<2, NT, KS>(w2q, w2s, g2s[e], inter, 256, e, tg, col0, ce, lst, inter, yout, ss, nw1,
+                        done + e * maxch + chunk, 512 / TPC);
+      if (FIN) {
+        __threadfence();
+        __syncthreads();
+        if (tid == 0) atomicAdd(done2 + e * maxch + chunk, 1);
+      }
+    }
+  }
+  cp_wait<0>();
+}
+
 #define DEF_A(MODE, NT, XM, AS) \
   extern "C" __global__ void __launch_bounds__(128) ga##MODE##_n##NT##_x##XM##_a##AS(GEMM_PARAMS) { \
     gemm_a<MODE, NT, XM, AS>(GEMM_PASS); }
@@ -841,15 +1142,29 @@ DEF_B_ALL(2)
   DEF_C(MODE, 1, 1) DEF_C(MODE, 1, 2) DEF_C(MODE, 1, 4) DEF_C(MODE, 2, 1) DEF_C(MODE, 2, 2) DEF_C(MODE, 2, 4)
 DEF_C_ALL(1)
 DEF_C_ALL(2)
-#define DEF_M(NT, R) \
-  extern "C" __global__ void __launch_bounds__(128) gm_n##NT##_r##R( \
+#define DEF_M(NAME, NT, R, FIN) \
+  extern "C" __global__ void __launch_bounds__(128) NAME##_n##NT##_r##R( \
       const U4* __restrict__ w1q, const U4* __restrict__ w1s, const float* __restrict__ g1s, \
       const U4* __restrict__ w2q, const U4* __restrict__ w2s, const float* __restrict__ g2s, \
       const u16* __restrict__ x, const int* __restrict__ cnt, const int* __restrict__ list, int M, \
       u16* __restrict__ inter, float* __restrict__ yout, float* __restrict__ ss, const float* __restrict__ nw1, \
-      int* __restrict__ done, int maxch) { \
-    gemm_m<NT, R>(w1q, w1s, g1s, w2q, w2s, g2s, x, cnt, list, M, inter, yout, ss, nw1, done, maxch); }
-DEF_M(1, 1) DEF_M(2, 1) DEF_M(2, 2) DEF_M(4, 1) DEF_M(4, 2)
+      int* __restrict__ done, int maxch, const int* __restrict__ ids, const float* __restrict__ tw, int start, \
+      const int* __restrict__ pos, u16* __restrict__ out, int pf_max) { \
+    gemm_m<NT, R, FIN>(w1q, w1s, g1s, w2q, w2s, g2s, x, cnt, list, M, inter, yout, ss, nw1, done, maxch, ids, tw, \
+                       start, pos, out, pf_max); }
+DEF_M(gm, 1, 1, 0) DEF_M(gm, 2, 1, 0) DEF_M(gm, 2, 2, 0) DEF_M(gm, 4, 1, 0) DEF_M(gm, 4, 2, 0)
+DEF_M(gmf, 1, 1, 1) DEF_M(gmf, 2, 1, 1) DEF_M(gmf, 2, 2, 1) DEF_M(gmf, 4, 1, 1) DEF_M(gmf, 4, 2, 1)
+#define DEF_MC(NT, KS) \
+  extern "C" __global__ void __launch_bounds__(128) gmcf_n##NT##_k##KS( \
+      const U4* __restrict__ w1q, const U4* __restrict__ w1s, const float* __restrict__ g1s, \
+      const U4* __restrict__ w2q, const U4* __restrict__ w2s, const float* __restrict__ g2s, \
+      const u16* __restrict__ x, const int* __restrict__ cnt, const int* __restrict__ list, int M, \
+      u16* __restrict__ inter, float* __restrict__ yout, float* __restrict__ ss, const float* __restrict__ nw1, \
+      int* __restrict__ done, int maxch, const int* __restrict__ ids, const float* __restrict__ tw, int start, \
+      const int* __restrict__ pos, u16* __restrict__ out) { \
+    gemm_mc<NT, KS, 1>(w1q, w1s, g1s, w2q, w2s, g2s, x, cnt, list, M, inter, yout, ss, nw1, done, maxch, ids, tw, \
+                       start, pos, out); }
+DEF_MC(1, 1) DEF_MC(1, 2) DEF_MC(1, 4) DEF_MC(2, 1) DEF_MC(2, 2) DEF_MC(2, 4)
 
 // ---------------------------------------------------------------- normalise + weighted sum
 extern "C" __global__ void __launch_bounds__(256) finalize_kernel(
@@ -895,7 +1210,8 @@ KERNEL_NAMES = (["route_kernel", "finalize_kernel"]
                 + [f"ga{m}_n{nt}_x{xm}_a{asg}" for m in (1, 2) for nt, xm, asg in A_SPECS]
                 + [f"gb{m}_n{nt}_r{r}" for m in (1, 2) for nt, r in B_SPECS]
                 + [f"gc{m}_n{nt}_k{ks}" for m in (1, 2) for nt, ks in C_SPECS]
-                + [f"gm_n{nt}_r{r}" for nt, r in B_SPECS])
+                + [f"gm_n{nt}_r{r}" for nt, r in B_SPECS] + [f"gmf_n{nt}_r{r}" for nt, r in B_SPECS]
+                + [f"gmcf_n{nt}_k{ks}" for nt, ks in C_SPECS])
 
 # --------------------------------------------------------------------------- weight packing
 # --- pack begin
@@ -999,8 +1315,8 @@ def _pack_bank(w, sf, gs, rowmap, ntiles, start):
 
 BUCKETS = (1, 8, 16, 32, 128, 256)
 DEFAULT_PLANS = {   # H100: H05 per-GEMM sweeps (g1/g2 fallback) and H07 merged sweep ("m")
-    1: {"m": ("m", 1, 1, 3), "g1": ("b", 1, 1, 2), "g2": ("c", 1, 2, 3)},
-    8: {"m": ("m", 1, 1, 4), "g1": ("b", 1, 1, 4), "g2": ("b", 1, 1, 4)},
+    1: {"m": ("mf", 1, 1, 3, 2), "g1": ("b", 1, 1, 2), "g2": ("c", 1, 2, 3)},
+    8: {"m": ("mf", 1, 1, 4, 2), "g1": ("b", 1, 1, 4), "g2": ("b", 1, 1, 4)},
     16: {"m": ("m", 1, 1, 4), "g1": ("b", 1, 1, 4), "g2": ("b", 1, 1, 4)},
     32: {"m": ("m", 2, 1, 4), "g1": ("b", 2, 1, 4), "g2": ("b", 2, 1, 4)},
     128: {"m": ("m", 2, 1, 4), "g1": ("b", 2, 1, 4), "g2": ("b", 2, 1, 4)},
@@ -1052,10 +1368,13 @@ class _Kernels:
                 n = _smem_bytes(("c", nt, ks, 1))
                 if n > 48 * 1024:
                     self._set_smem(self.fn[_kname(mode, ("c", nt, ks))], n)
+                    if mode == 1:
+                        self._set_smem(self.fn[f"gmcf_n{nt}_k{ks}"], n)
         for nt, r in B_SPECS:
             n = _smem_bytes(("b", nt, r, 1))
             if n > 48 * 1024:
                 self._set_smem(self.fn[f"gm_n{nt}_r{r}"], n)
+                self._set_smem(self.fn[f"gmf_n{nt}_r{r}"], n)
         self.compile_s = time.time() - t0
         self.pdl = None
         try:
@@ -1136,6 +1455,7 @@ def _alloc(m, dev, ndone=0):
         "ndone": ndone,
         "done": torch.empty(max(ndone, 1), dtype=torch.int32, device=dev),
         "cnt": torch.empty(N_LOCAL, dtype=torch.int32, device=dev),
+        "pos": torch.empty(m * TOP_K, dtype=torch.int32, device=dev),
         "lst": torch.empty(N_LOCAL * m, dtype=torch.int32, device=dev),
         "ss": torch.empty(m * TOP_K, dtype=torch.float32, device=dev),
         "inter": torch.empty((m * TOP_K, I), dtype=torch.bfloat16, device=dev),
@@ -1153,7 +1473,7 @@ def _launch_route(state, inp, b):
     x, ids, tw, start = inp
     m = x.shape[0]
     state["k"].launch("route_kernel", 1, 1024, (_p(ids), _i(m * TOP_K), _i(m), _i(start), _p(b["cnt"]), _p(b["lst"]),
-                                                _p(b["ss"]), _p(b["done"]), _i(b["ndone"])))
+                                                _p(b["ss"]), _p(b["done"]), _i(b["ndone"]), _p(b["pos"])))
 
 
 def _launch_gemm(state, mode, spec, inp, b):
@@ -1175,23 +1495,33 @@ def _launch_fin(state, inp, b):
                                                            _p(b["out"])), pdl=state["pdl"])
 
 
-def _merged_grid(state, nt, r, bps):
+def _merged_name(kind, nt, r):
+    if kind == "mc":
+        return f"gmcf_n{nt}_k{r}", _smem_bytes(("c", nt, r, 1))
+    return f"{'gmf' if kind == 'mf' else 'gm'}_n{nt}_r{r}", _smem_bytes(("b", nt, r, 1))
+
+
+def _merged_grid(state, nt, r, bps, name="gm", kind=None):
     """CTAs for the merged kernel: all must be co-resident (GEMM2 items spin on GEMM1 items)."""
-    occ = state["k"].occupancy(f"gm_n{nt}_r{r}", _smem_bytes(("b", nt, r, 1)))
+    kname, smem = _merged_name(kind, nt, r) if kind else (f"{name}_n{nt}_r{r}", _smem_bytes(("b", nt, r, 1)))
+    occ = state["k"].occupancy(kname, smem)
     if occ <= 0:
         raise RuntimeError("occupancy unknown: merged kernel unsafe")
     return state["sms"] * min(bps, occ)
 
 
 def _launch_merged(state, spec, inp, b):
-    _, nt, r, bps = spec
-    x = inp[0]
+    kind, nt, r, bps = spec[:4]
+    pf = spec[4] if len(spec) > 4 else 0
+    kname, smem = _merged_name(kind, nt, r)
+    x, ids, tw, start = inp
     m = x.shape[0]
-    maxch = b["ndone"] // N_LOCAL
-    state["k"].launch(f"gm_n{nt}_r{r}", _merged_grid(state, nt, r, bps), 128,
+    maxch = b["ndone"] // (2 * N_LOCAL)
+    state["k"].launch(kname, _merged_grid(state, nt, r, bps, kind=kind), 128,
                       (_p(state["w13q"]), _p(state["w13s"]), _p(state["g13"]), _p(state["w2q"]), _p(state["w2s"]),
                        _p(state["g2"]), _p(x), _p(b["cnt"]), _p(b["lst"]), _i(m), _p(b["inter"]), _p(b["y"]),
-                       _p(b["ss"]), _p(state["nw1"]), _p(b["done"]), _i(maxch)), _smem_bytes(("b", nt, r, 1)))
+                       _p(b["ss"]), _p(state["nw1"]), _p(b["done"]), _i(maxch), _p(ids), _p(tw), _i(start),
+                       _p(b["pos"]), _p(b["out"])) + ((_i(pf),) if kind != "mc" else ()), smem)
 
 
 def _run_mine(data, state, plan=None):
@@ -1201,9 +1531,11 @@ def _run_mine(data, state, plan=None):
         plan = state["plans"][_bucket(m)]
     if "m" in plan and state.get("merged", True):
         tm = 8 * plan["m"][1]
-        b = _alloc(m, inp[0].device, N_LOCAL * ((m + tm - 1) // tm))
+        b = _alloc(m, inp[0].device, 2 * N_LOCAL * ((m + tm - 1) // tm))
         _launch_route(state, inp, b)
         _launch_merged(state, plan["m"], inp, b)
+        if plan["m"][0] in ("mf", "mc"):
+            return b["out"]
     else:
         b = _alloc(m, inp[0].device)
         _launch_route(state, inp, b)
@@ -1605,7 +1937,7 @@ def prepare(weights: Weights) -> dict:
             try:
                 for plan in state["plans"].values():
                     if "m" in plan:
-                        _merged_grid(state, *plan["m"][1:])
+                        _merged_grid(state, *plan["m"][1:4], kind=plan["m"][0])
                 state["merged"] = True
             except Exception as exc:  # noqa: BLE001
                 state["merged"] = False
