@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H30",
+  "id": "q-e6471aeac6994974825e131b60c7afa8",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h30_conditional_finalize.py"
+    ],
+    "experiment": "H30",
+    "independent": true,
+    "owner": "coordinator/decode owner",
+    "priority": 20,
+    "problem": "muse_decode_layer",
+    "question": "Does MoE H31 conditional finalize preserve >=0.2% full-layer score gain under both routing proxies?",
+    "script_sha256": "fbb0b4efd2ec85d94e2cbcf3531a6e9e2a9298f27bbf3a6249e799db1a2ce4b1",
+    "source_sha256": "0d2192ab1eb7232774cef4b6c5eaabf945d1688a6add1c3ec3b112227b8642b5",
+    "workspace": "decode-h30-mf-20261025"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "4788a91b1e386919b615945e28ccc717fe8a5fb1",
+  "state": "completed"
+}
