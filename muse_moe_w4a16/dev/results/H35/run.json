@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H35",
+  "id": "q-4087ce47f6bd4aba876502f8179ebef7",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h35_h31_bottleneck_audit.py"
+    ],
+    "experiment": "H35",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Which production H31 GEMM stalls or issue costs at bs1/bs32 justify the next independent change?",
+    "script_sha256": "ee0db9a4633b333fd15a6c2270fbe763bb356b5baa9c7192bb7ca1d9d685a67c",
+    "source_sha256": "6709b240aade637708ef0277010ca5351f1bcc51467243ac97124939c9539b5f",
+    "workspace": "moe-h35plus-20261025b-audit"
+  },
+  "note": null,
+  "returncode": 1,
+  "revision": "b7adfd5065fd27e3cc0486aba71fd7cd54fbca14",
+  "state": "failed"
+}

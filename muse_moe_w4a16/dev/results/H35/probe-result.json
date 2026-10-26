@@ -1,0 +1,46 @@
+{
+  "checks": [
+    {
+      "kind": "validity",
+      "name": "ncu_available",
+      "observed": null,
+      "passed": false,
+      "reason": "a profiler is required for this diagnostic"
+    }
+  ],
+  "error": {
+    "message": "ncu_available: a profiler is required for this diagnostic",
+    "type": "InvalidProbe"
+  },
+  "events": [
+    {
+      "at": "2026-10-26T05:34:15.134899+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 1822846597209,
+      "pid": 6397,
+      "run_id": "q-4087ce47f6bd4aba876502f8179ebef7",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T05:34:15.135350+00:00",
+      "details": {
+        "outcome": "invalid_probe"
+      },
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 1822847045992,
+      "pid": 6397,
+      "run_id": "q-4087ce47f6bd4aba876502f8179ebef7",
+      "source": "probe",
+      "stage": "probe_finished"
+    }
+  ],
+  "experiment": "H35",
+  "outcome": "invalid_probe",
+  "resources": {},
+  "run_id": "q-4087ce47f6bd4aba876502f8179ebef7",
+  "schema": 1,
+  "script_sha256": "ee0db9a4633b333fd15a6c2270fbe763bb356b5baa9c7192bb7ca1d9d685a67c",
+  "timings": {}
+}

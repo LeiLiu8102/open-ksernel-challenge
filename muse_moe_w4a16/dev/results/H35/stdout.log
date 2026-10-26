@@ -1,0 +1,16 @@
+OKC_EVENT {"at": "2026-10-26T05:34:05.931918+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1118629910446583, "pid": 19869, "run_id": "q-4087ce47f6bd4aba876502f8179ebef7", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T05:34:15.098114+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1822809814310, "pid": 6390, "run_id": "q-4087ce47f6bd4aba876502f8179ebef7", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T05:34:15.098345+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1822810040050, "pid": 6390, "run_id": "q-4087ce47f6bd4aba876502f8179ebef7", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T05:34:15.134899+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1822846597209, "pid": 6397, "run_id": "q-4087ce47f6bd4aba876502f8179ebef7", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T05:34:15.135350+00:00", "details": {"outcome": "invalid_probe"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1822847045992, "pid": 6397, "run_id": "q-4087ce47f6bd4aba876502f8179ebef7", "source": "probe", "stage": "probe_finished"}
+Traceback (most recent call last):
+  File "/home/lei1liu/okc-ws/moe-h35plus-20261025b-audit/muse_moe_w4a16/dev/h35_h31_bottleneck_audit.py", line 99, in <module>
+    child(args.child) if args.child else main()
+                                         ^^^^^^
+  File "/home/lei1liu/okc-ws/moe-h35plus-20261025b-audit/muse_moe_w4a16/dev/h35_h31_bottleneck_audit.py", line 66, in main
+    probe.check("ncu_available", ncu is not None, reason="a profiler is required for this diagnostic")
+  File "/home/lei1liu/okc-ws/moe-h35plus-20261025b-audit/tools/h100/probe.py", line 115, in check
+OKC_EVENT {"at": "2026-10-26T05:34:15.141619+00:00", "details": {"returncode": 1}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1822853318499, "pid": 6390, "run_id": "q-4087ce47f6bd4aba876502f8179ebef7", "source": "gpu_lock", "stage": "released"}
+    raise InvalidProbe(f"{name}: {reason}")
+probe.InvalidProbe: ncu_available: a profiler is required for this diagnostic
+OKC_EVENT {"at": "2026-10-26T05:34:15.352232+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1118639330850875, "pid": 19885, "run_id": "q-4087ce47f6bd4aba876502f8179ebef7", "source": "transport", "stage": "copying_back"}
