@@ -1,0 +1,10 @@
+{
+  "problem": "muse_moe_w4a16",
+  "experiment": "H33",
+  "owner": "main session",
+  "workspace": "moe-h33-finalize-2way",
+  "question": "Does halving conditional fused-finalize tail items push H31 over the 2% score gate?",
+  "independent": true,
+  "priority": 20,
+  "argv": ["python", "muse_moe_w4a16/dev/h33_fused_finalize_2way.py"]
+}
