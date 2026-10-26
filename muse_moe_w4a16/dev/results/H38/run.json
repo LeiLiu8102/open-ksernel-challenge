@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H38",
+  "id": "q-725d945d5c9044149d160e4667710834",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h38_weighted_confirmation.py"
+    ],
+    "experiment": "H38",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Does the unchanged H36 two-stage NT4 contribution remain a credible small weighted increment over H31 on seven fresh routing seeds?",
+    "script_sha256": "3d8019aeb97dad767d4ca22de18ef4ad72e05ca31417e1e883f30b67510ee26b",
+    "source_sha256": "98df0d512828b6edf0b5bccd3112e9eb0dcd36d6b655f1e285c03ce0ab09439f",
+    "workspace": "moe-h35plus-20261025b-weighted-confirm"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "65f21c74a8df4ec477ccf734c142674ca6d23820",
+  "state": "completed"
+}
