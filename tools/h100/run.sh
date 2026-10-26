@@ -14,7 +14,7 @@
 # for every command that can touch CUDA; inner locks are defense in depth only.
 # The node is preemptible: write result files under h100_out/ (repo-relative); they are copied back
 # to h100_out/$OKC_WS/ here after every command (git-ignored). Record results in EXPERIMENTS.md.
-host="${OKC_H100:-lei1liu@89.169.109.237}"
+host="${OKC_H100:-lei1liu@89.169.111.129}"
 identity="${OKC_H100_IDENTITY:-}"
 if [ "${OKC_WS+x}" != x ]; then
     echo "OKC_WS is required; use a globally unique workspace name" >&2
