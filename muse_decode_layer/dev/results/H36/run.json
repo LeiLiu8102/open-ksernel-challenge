@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H36",
+  "id": "q-54732f463bc64ed59bd9f0582f655da1",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h36_two_expert_layer_retry.py"
+    ],
+    "experiment": "H36",
+    "independent": true,
+    "owner": "coordinator/decode owner",
+    "priority": 15,
+    "problem": "muse_decode_layer",
+    "question": "Does only the retained MoE conditional two-expert item order improve complete H33 layer execution under both routing proxies and fresh inputs?",
+    "script_sha256": "62950aa15db68a4b85dae2bae54a16fb8278a8f104055d38b2eb7ab1b73d6983",
+    "source_sha256": "d99f8a849fb46b8b98d2c4518abbc3d95611d17417f166ab1f28789f5b76d772",
+    "workspace": "decode-h36-two-expert-20261025c"
+  },
+  "note": "Confirmed via fresh SSH that no H36 user process remains and gpu_lock.py --status reports free; remote result.json records FileNotFoundError at06:11:56. Local stale SSH29192 terminated, wrapper copied back, remote execution state now resolved.",
+  "returncode": null,
+  "revision": "52d797c1ab7b1b38f9b0bbddd5150ac583b74950",
+  "state": "interrupted"
+}

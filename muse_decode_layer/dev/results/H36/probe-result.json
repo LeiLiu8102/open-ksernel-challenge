@@ -1,0 +1,38 @@
+{
+  "checks": [],
+  "error": {
+    "message": "[Errno 2] No such file or directory: '/home/lei1liu/okc-ws/decode-h36-two-expert-20261025c/muse_decode_layer/dev/versions/submission_h35_fp8_attention.py'",
+    "type": "FileNotFoundError"
+  },
+  "events": [
+    {
+      "at": "2026-10-26T06:11:49.301521+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 4077013219475,
+      "pid": 17732,
+      "run_id": "q-54732f463bc64ed59bd9f0582f655da1",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-26T06:11:56.385308+00:00",
+      "details": {
+        "outcome": "execution_error"
+      },
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 4084097017345,
+      "pid": 17732,
+      "run_id": "q-54732f463bc64ed59bd9f0582f655da1",
+      "source": "probe",
+      "stage": "probe_finished"
+    }
+  ],
+  "experiment": "H36",
+  "outcome": "execution_error",
+  "resources": {},
+  "run_id": "q-54732f463bc64ed59bd9f0582f655da1",
+  "schema": 1,
+  "script_sha256": "62950aa15db68a4b85dae2bae54a16fb8278a8f104055d38b2eb7ab1b73d6983",
+  "timings": {}
+}
