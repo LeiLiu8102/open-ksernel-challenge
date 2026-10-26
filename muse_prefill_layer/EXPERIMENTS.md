@@ -4,10 +4,10 @@ Each experiment changes one implementation choice. The official H200 `okc check`
 
 ## Backlog (next steps; keep current)
 
-State after H28 on 2026-10-24: E02–E04 all passed with no flags; judge best is E04 at **`1.2948×`** (95% CI `1.2754–1.3142×`). The authoritative lock-fixed full H100 promotion run passed 5/5 at `1.2841×`, and current `submission.py` remains byte-identical to the E04 snapshot. The fixed WGMMA integration failed H22; corrected fixed-spread H28 found no eligible standalone non-MoE glue/norm target with more than `0.378%` optimistic geomean headroom; H25's valid 16K result plus corrected fixed-router H26 and recovered-load proxy H27 retain the existing `512/256` hybrid thresholds. Not on the scored board yet. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
+State after S01/H29 on 2026-10-25: exact E04 is the judge and board best at **`1.3130×`** (S01, 5/5, no flags); its authoritative lock-fixed H100 result was `1.2841×`. Current `submission.py` remains byte-identical to the E04 snapshot. The fixed WGMMA integration failed H22; corrected fixed-spread H28 found no eligible standalone non-MoE glue/norm target with more than `0.378%` optimistic geomean headroom; H25's valid 16K result plus corrected fixed-router H26 and recovered-load proxy H27 retain the existing `512/256` hybrid thresholds. H29 prepares a materially different four-warpgroup shared-X WGMMA gate, but the H100 host-key change blocked execution before sync. Priorities: P1 = do next, P2 = next major lever, P3 = opportunistic. When an item is done or refuted, mark it with the experiment that settled it.
 
 Open:
-- **P1 (P1): put E04 on the board.** Score the exact current/E04 snapshot: its check is `1.2948×`, its lower CI bound is `1.2754×`, and it is both the H100 and H200 best candidate.
+- **P1 (done, S01): put E04 on the board.** S01 passed at `1.3130×`, the first scored prefill result.
 
 Tried and rejected:
 - Hybrid-threshold retuning: H25's 3012-token result was invalid because it forced `spread=agentic`; its valid 16K result found that lowering threshold `256` to `128` improved only `0.9%`, below the pre-registered `3%` gate. Corrected TASK-default fixed H26 measured `512/256/128` at `1271/1316/1355 µs`, and H27's recovered-load-only router proxy measured `1643.9/1722.5/1854.0 µs`; both retain `512` at 3012 tokens, so keep E04's `512/256` thresholds.
@@ -318,8 +318,8 @@ Tried and rejected:
 - Date: 2026-10-24 PT
 - Hypothesis: exact E04 should put the best verified prefill candidate on the board. It passed the H200 check at `1.2948×` and the authoritative lock-fixed H24 H100 run at `1.2841×`, both with 5/5 tests; `BENCH = False` and all MoE routes and thresholds are hardcoded, so the scored run performs no tuning.
 - Setting: score immutable `dev/versions/e04_submission.py`, SHA-256 `c4990b99d59aa1c1180a3b1aac3cd60c212df82d12d986d9f4c7a132d75bcb35`, which is byte-identical to current `submission.py`. Exact command: `python3 tools/okc_submit.py muse_prefill_layer submit S01 --file dev/versions/e04_submission.py`; accepted job `e0e22db35b0d48d7`.
-- Result: pending.
-- Analysis: pending.
+- Result: official scored H200 job `e0e22db35b0d48d7` passed all 5/5 tests with no flags and empty flagged/rejected lists. Overall speedup was `1.3130160973×` (95% CI `1.2933208558–1.3444958244×`), score `295048.8580 µs`. Weighted load speedups were: turn 1 `1.0987436935×`, turn 4 `1.2976290399×`, first turn `1.5876808259×`.
+- Analysis: promotion confirmed and the problem is now on the board. The scored run slightly exceeded the E04 check (`1.3130×` versus `1.2948×`) and the locked H100 projection (`1.2841×`). Turn 1 remains the dominant weakness at only `1.099×`, while first turn reaches `1.588×`; this matches H28's conclusion that non-MoE glue is too small and supports H29's focus on the 753-token MoE GEMM1 schedule after H100 identity/calibration is restored.
 
 ## H29 — Four-warpgroup shared-X WGMMA GEMM1 gate (H100)
 
