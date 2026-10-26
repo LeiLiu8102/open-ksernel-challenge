@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H40",
+  "id": "q-edb560ef545241de957857c5a8a32625",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h40_fp8_route_diagnostic.py"
+    ],
+    "experiment": "H40",
+    "independent": true,
+    "owner": "coordinator/decode owner",
+    "priority": 15,
+    "problem": "muse_decode_layer",
+    "question": "Is the provisional B16 FP8 layer dispersion associated with legal near-tie routing changes, or does the attention stage itself fail to transfer?",
+    "script_sha256": "055431ac7ca71e991af695294f3f938befea868d4a537ac6b729d4fe24322fcc",
+    "source_sha256": "6f500c54023c8330a99118cf738fcb66067939a3d27a6198b18da2b92d775b74",
+    "workspace": "decode-h40-route-diagnostic-20261025c"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "aa9070c72d7243053cea8ea2e00f44a1eb6785af",
+  "state": "completed"
+}
