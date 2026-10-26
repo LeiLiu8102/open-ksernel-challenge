@@ -1,0 +1,13 @@
+{
+  "problem": "muse_prefill_layer",
+  "experiment": "H43",
+  "owner": "prefill owner",
+  "workspace": "prefill-h32plus-20261025b-h43",
+  "question": "What are actual cold-route BF16 layout conversion services and contended G1/G2 branch spans before constructing any independent-stage backend?",
+  "independent": true,
+  "priority": 15,
+  "argv": [
+    "python",
+    "muse_prefill_layer/dev/h43_handoff_floor.py"
+  ]
+}
