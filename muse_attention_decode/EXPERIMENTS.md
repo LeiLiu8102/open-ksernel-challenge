@@ -218,6 +218,6 @@ Tried and rejected:
 
 - Date: 2026-10-24 PT
 - Hypothesis: exact H08 should move the best local attention candidate onto the board. The authoritative lock-fixed H12 run passed 16/16 tests at `1.6268×` on the H100, while the same kernel structure already passed the H200 as E03 at `1.4644×`; H08 changes only six hardcoded plans and performs no tuning or import-time benchmarking.
-- Setting: score tracked `dev/h08.py`, SHA-256 `f4cff109d8c039b5c2157fce533e6db4e990fa194a6d94f5c7ceb35a81beba25`, which is byte-identical to current `submission.py`. Exact command: `python3 tools/okc_submit.py muse_attention_decode submit S02 --file dev/h08.py`.
+- Setting: score tracked `dev/h08.py`, SHA-256 `f4cff109d8c039b5c2157fce533e6db4e990fa194a6d94f5c7ceb35a81beba25`, which is byte-identical to current `submission.py`. Exact command: `python3 tools/okc_submit.py muse_attention_decode submit S02 --file dev/h08.py`; accepted job `4c7efa8a981044f8`.
 - Result: pending.
 - Analysis: pending.

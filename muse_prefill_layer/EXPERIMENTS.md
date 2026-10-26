@@ -317,6 +317,6 @@ Tried and rejected:
 
 - Date: 2026-10-24 PT
 - Hypothesis: exact E04 should put the best verified prefill candidate on the board. It passed the H200 check at `1.2948×` and the authoritative lock-fixed H24 H100 run at `1.2841×`, both with 5/5 tests; `BENCH = False` and all MoE routes and thresholds are hardcoded, so the scored run performs no tuning.
-- Setting: score immutable `dev/versions/e04_submission.py`, SHA-256 `c4990b99d59aa1c1180a3b1aac3cd60c212df82d12d986d9f4c7a132d75bcb35`, which is byte-identical to current `submission.py`. Exact command: `python3 tools/okc_submit.py muse_prefill_layer submit S01 --file dev/versions/e04_submission.py`.
+- Setting: score immutable `dev/versions/e04_submission.py`, SHA-256 `c4990b99d59aa1c1180a3b1aac3cd60c212df82d12d986d9f4c7a132d75bcb35`, which is byte-identical to current `submission.py`. Exact command: `python3 tools/okc_submit.py muse_prefill_layer submit S01 --file dev/versions/e04_submission.py`; accepted job `e0e22db35b0d48d7`.
 - Result: pending.
 - Analysis: pending.

@@ -248,6 +248,6 @@ Tried and rejected:
 
 - Date: 2026-10-24 PT
 - Hypothesis: exact E04 should replace S01 on the board. The authoritative lock-fixed H14 run passed 5/5 tests plus all six prepare guards at `1.6473×` on the H100, and the E02/E03 architecture transferred cleanly to the H200, culminating in E03's `1.5907×` check; E04 uses fixed hardcoded merged plans with `TUNE = False`.
-- Setting: score immutable `dev/versions/submission_e04.py`, SHA-256 `4ddcf9db6d7682a4d8e02ff5da4415987ac66601f8f012f327117018ca6f83e0`, which is byte-identical to current `submission.py`. Exact command: `python3 tools/okc_submit.py muse_moe_w4a16 submit S02 --file dev/versions/submission_e04.py`.
+- Setting: score immutable `dev/versions/submission_e04.py`, SHA-256 `4ddcf9db6d7682a4d8e02ff5da4415987ac66601f8f012f327117018ca6f83e0`, which is byte-identical to current `submission.py`. Exact command: `python3 tools/okc_submit.py muse_moe_w4a16 submit S02 --file dev/versions/submission_e04.py`; accepted job `277e5082d39b407b`.
 - Result: pending.
 - Analysis: pending.
