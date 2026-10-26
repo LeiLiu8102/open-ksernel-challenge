@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H36",
+  "id": "q-d2dffa8c8123420d8ae7a40bf665e954",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h36_two_stage_nt4.py"
+    ],
+    "experiment": "H36",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Can a fixed two-stage NT4 activation ring restore the H15 lost residency and yield a credible full-bs256 increment over H31?",
+    "script_sha256": "bae0545c8f1bca114d3697f587eb6c8158d618a0a340c078493a85d848e995b4",
+    "source_sha256": "a3aca267c056383b8e10848e193eb8753f635ddc9fa5ae0708e26ab1b5caf16d",
+    "workspace": "moe-h35plus-20261025b-two-stage"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "f072118c6d95a13e7a467940696d6b2b6bf8ca76",
+  "state": "completed"
+}

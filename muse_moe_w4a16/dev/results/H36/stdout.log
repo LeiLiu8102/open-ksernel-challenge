@@ -1,0 +1,36 @@
+OKC_EVENT {"at": "2026-10-26T05:37:14.161536+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1118818139521000, "pid": 20628, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T05:37:23.275510+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2010987209739, "pid": 7760, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T05:37:23.275740+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2010987434338, "pid": 7760, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T05:37:24.289630+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2012001333265, "pid": 7767, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "probe", "stage": "preparing"}
+OKC| torch 2.14.1+cu130 cupy 14.2.0 NVIDIA H100 80GB HBM3 sms 132
+OKC| sgl prepared 5.1s
+OKC| compiled 56 kernels in 0.0s
+OKC| packed 5.4s
+OKC| quick check bs1: ok 2.51e-03/2.51e-03
+OKC| quick check bs8: ok 2.52e-03/2.64e-03
+OKC| quick check bs16: ok 2.56e-03/2.72e-03
+OKC| quick check bs33: ok 2.54e-03/2.68e-03
+OKC| quick check bs128: ok 2.56e-03/2.74e-03
+OKC| quick check bs257: ok 2.56e-03/2.79e-03
+OKC| prepare done 5.8s mine=True
+OKC| torch 2.14.1+cu130 cupy 14.2.0 NVIDIA H100 80GB HBM3 sms 132
+OKC| sgl prepared 0.0s
+OKC| compiled 56 kernels in 23.1s
+OKC| packed 23.3s
+OKC| quick check bs1: ok 2.51e-03/2.51e-03
+OKC| quick check bs8: ok 2.52e-03/2.65e-03
+OKC| quick check bs16: ok 2.56e-03/2.72e-03
+OKC| quick check bs33: ok 2.54e-03/2.68e-03
+OKC| quick check bs128: ok 2.56e-03/2.74e-03
+OKC| quick check bs257: ok 2.56e-03/2.79e-03
+OKC| prepare done 23.4s mine=True
+replay overhead 3.39 us (one 4.70, two 6.02)
+OKC_EVENT {"at": "2026-10-26T05:37:54.042145+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2041753848441, "pid": 7767, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T05:37:54.204713+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2041916413447, "pid": 7767, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T05:37:54.267148+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2041978848228, "pid": 7767, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T05:37:54.420492+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2042132191465, "pid": 7767, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T05:37:54.481009+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2042192709881, "pid": 7767, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-26T05:37:54.634802+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2042346501371, "pid": 7767, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-26T05:37:54.753714+00:00", "details": {"outcome": "diagnostic_complete"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2042465413925, "pid": 7767, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-26T05:37:56.050924+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2043762630333, "pid": 7760, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T05:37:56.248454+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1118860226423500, "pid": 20764, "run_id": "q-d2dffa8c8123420d8ae7a40bf665e954", "source": "transport", "stage": "copying_back"}
