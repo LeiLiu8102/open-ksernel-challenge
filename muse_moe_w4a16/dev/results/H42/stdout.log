@@ -1,0 +1,31 @@
+OKC_EVENT {"at": "2026-10-26T06:07:25.123569+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1120629220586708, "pid": 27959, "run_id": "q-a103a9d80cde4aea93b06d1e78530de7", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-26T06:07:34.266065+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3821977765715, "pid": 16770, "run_id": "q-a103a9d80cde4aea93b06d1e78530de7", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-26T06:07:34.266298+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3821977993310, "pid": 16770, "run_id": "q-a103a9d80cde4aea93b06d1e78530de7", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-26T06:07:34.308666+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3822020366034, "pid": 16777, "run_id": "q-a103a9d80cde4aea93b06d1e78530de7", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-26T06:07:43.134803+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3830846508945, "pid": 16777, "run_id": "q-a103a9d80cde4aea93b06d1e78530de7", "source": "probe", "stage": "profiling_g1"}
+OKC| torch 2.14.1+cu130 cupy 14.2.0 NVIDIA H100 80GB HBM3 sms 132
+OKC| sgl prepared 5.7s
+OKC| compiled 56 kernels in 0.0s
+OKC| packed 6.4s
+OKC| quick check bs1: ok 2.51e-03/2.51e-03
+OKC| quick check bs8: ok 2.52e-03/2.65e-03
+OKC| quick check bs16: ok 2.56e-03/2.72e-03
+OKC| quick check bs33: ok 2.54e-03/2.68e-03
+OKC| quick check bs128: ok 2.56e-03/2.74e-03
+OKC| quick check bs257: ok 2.56e-03/2.79e-03
+OKC| prepare done 7.6s mine=True
+H42_WORK {"kind": "g1", "kernel": "gb1_n2_r1", "counts": {"expert_counts": [10, 5, 2, 10, 3, 15, 22, 5, 8, 0, 21, 17, 0, 0, 0, 11, 54, 7, 0, 7, 6, 8, 0, 2, 13, 20, 12, 16, 49, 0, 0, 6], "routes": 329, "chunks16": 34, "active_ntiles8": 51, "single_nt_items_per_tile_group": 17, "weight_bytes": 962592768, "cta_items": 6528, "warp_hmma_instructions": 10027008, "unique_w13_bytes": 452984832, "logical_w13_bytes": 641728512, "g1_warp_hmma_instructions": 6684672, "logical_g1_activation_bytes": 427819008}, "correctness": "relative L2 error 2.548e-03 (worst row 2.774e-03)", "registers": 117, "local_bytes": 0, "dynamic_shared": 49984}
+replay overhead 3.10 us (one 4.99, two 6.88)
+
+OKC_EVENT {"at": "2026-10-26T06:07:55.797430+00:00", "details": {"outcome": "invalid_probe"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3843509135228, "pid": 16777, "run_id": "q-a103a9d80cde4aea93b06d1e78530de7", "source": "probe", "stage": "probe_finished"}
+Traceback (most recent call last):
+  File "/home/lei1liu/okc-ws/moe-h35plus-20261025b-explicit-counters/muse_moe_w4a16/dev/h42_explicit_production_counters.py", line 124, in <module>
+    child(args.child) if args.child else main()
+                                         ^^^^^^
+  File "/home/lei1liu/okc-ws/moe-h35plus-20261025b-explicit-counters/muse_moe_w4a16/dev/h42_explicit_production_counters.py", line 115, in main
+    probe.check(kind + "_capture", run.returncode == 0 and bool(rows),
+  File "/home/lei1liu/okc-ws/moe-h35plus-20261025b-explicit-counters/tools/h100/probe.py", line 115, in check
+    raise InvalidProbe(f"{name}: {reason}")
+probe.InvalidProbe: g1_capture: counter collection must complete
+OKC_EVENT {"at": "2026-10-26T06:07:55.808590+00:00", "details": {"returncode": 1}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 3843520292018, "pid": 16770, "run_id": "q-a103a9d80cde4aea93b06d1e78530de7", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-26T06:07:56.013483+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1120660111362125, "pid": 28056, "run_id": "q-a103a9d80cde4aea93b06d1e78530de7", "source": "transport", "stage": "copying_back"}

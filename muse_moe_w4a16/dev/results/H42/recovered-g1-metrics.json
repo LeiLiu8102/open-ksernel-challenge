@@ -1,0 +1,98 @@
+{
+  "raw_csv_sha256": "dc3cd1c7377b84e2befc669536442b6d1c24dbfaf16135f1b83178720da31a15",
+  "parser_source": "/Users/cokeice/Documents/Larry/workspace/open-ksernel-challenge/muse_moe_w4a16/dev/h43_raw_counter_capture.py",
+  "source_run": "q-a103a9d80cde4aea93b06d1e78530de7",
+  "harness_status": "H42 invalid only after successful G1 capture, due raw/detail parser mismatch",
+  "metrics": [
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "gpu__time_duration.sum",
+      "Metric Unit": "ns",
+      "Metric Value": "247456"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "dram__bytes_read.sum",
+      "Metric Unit": "byte",
+      "Metric Value": "523901696"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "dram__bytes_write.sum",
+      "Metric Unit": "byte",
+      "Metric Value": "4537600"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "lts__t_sectors_op_read.sum",
+      "Metric Unit": "sector",
+      "Metric Value": "38465583"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "lts__t_sector_hit_rate.pct",
+      "Metric Unit": "%",
+      "Metric Value": "48.73"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "l1tex__t_sectors_pipe_lsu_mem_global_op_ld.sum",
+      "Metric Unit": "sector",
+      "Metric Value": "33506944"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct",
+      "Metric Unit": "%",
+      "Metric Value": "9.34"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "smsp__warp_issue_stalled_short_scoreboard_per_warp_active.pct",
+      "Metric Unit": "%",
+      "Metric Value": "3.48"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "smsp__warp_issue_stalled_barrier_per_warp_active.pct",
+      "Metric Unit": "%",
+      "Metric Value": "6.59"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct",
+      "Metric Unit": "%",
+      "Metric Value": "13.83"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "smsp__warp_issue_stalled_mio_throttle_per_warp_active.pct",
+      "Metric Unit": "%",
+      "Metric Value": "4.90"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "smsp__warp_issue_stalled_wait_per_warp_active.pct",
+      "Metric Unit": "%",
+      "Metric Value": "20.53"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "smsp__inst_executed.sum",
+      "Metric Unit": "inst",
+      "Metric Value": "104883968"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "smsp__sass_thread_inst_executed_op_integer_pred_on.sum",
+      "Metric Unit": "inst",
+      "Metric Value": "2050041856"
+    },
+    {
+      "Kernel Name": "gb1_n2_r1",
+      "Metric Name": "smsp__inst_executed_pipe_tensor.sum",
+      "Metric Unit": "inst",
+      "Metric Value": "8912896"
+    }
+  ]
+}
