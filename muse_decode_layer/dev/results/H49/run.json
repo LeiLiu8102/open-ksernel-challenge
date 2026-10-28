@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H49",
+  "id": "q-52a620d412594d7dbcfb761853c358e4",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h49_native_rs_layout.py"
+    ],
+    "experiment": "H49",
+    "independent": true,
+    "owner": "decode structural owner",
+    "priority": 50,
+    "problem": "muse_decode_layer",
+    "question": "What vector width does the actual production FP4 conversion instantiate, and does the remaining time belong to GEMM or its auxiliary epilogue?",
+    "script_sha256": "6ad50330a1d43a609ec3a0e7c5489aaf6b09769c39b76b6386e2a86a0de34ef5",
+    "source_sha256": "d5d97e2673ebf71a68ea652778d06223edf6a0ad378b8649821fd4f72dc8325f",
+    "workspace": "decode-h49-native-rs-layout-20261027"
+  },
+  "note": null,
+  "returncode": 1,
+  "revision": "215c3f7d21795bc2d2e92cd3e7c90e25374183e3",
+  "state": "failed"
+}

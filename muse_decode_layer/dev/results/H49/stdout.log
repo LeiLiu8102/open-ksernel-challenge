@@ -1,0 +1,2 @@
+OKC_EVENT {"at": "2026-10-28T06:42:10.927135+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1134785803013041, "pid": 52042, "run_id": "q-52a620d412594d7dbcfb761853c358e4", "source": "transport", "stage": "syncing"}
+ssh: connect to host 89.169.115.236 port 22: Operation timed out
