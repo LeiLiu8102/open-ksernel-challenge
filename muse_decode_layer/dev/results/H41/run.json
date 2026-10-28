@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H41",
+  "id": "q-9a9e49a374d84784bf932e744f37f7e5",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h41_b16_route_cohort.py"
+    ],
+    "experiment": "H41",
+    "independent": true,
+    "owner": "coordinator/decode owner",
+    "priority": 40,
+    "problem": "muse_decode_layer",
+    "question": "Across a preregistered seven-router by three-input cohort, is B16 sliding FP8 a positive expected full-layer ingredient with bounded real route-work tail risk?",
+    "script_sha256": "0821a310b28592ddd104d4963d1c33ff764874dab2e22faba7303ed00706cc7d",
+    "source_sha256": "6e6d2ec99daabc315925de777f65863d14b1cb1f0be45167c4c78feeab9f9f5e",
+    "workspace": "decode-h41-route-cohort-20261027"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "d449d169399acc79e836869fbfa175d1c9e7b38f",
+  "state": "completed"
+}

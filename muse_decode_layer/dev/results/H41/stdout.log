@@ -1,0 +1,596 @@
+OKC_EVENT {"at": "2026-10-28T03:45:31.161237+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1127701050778625, "pid": 42694, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-28T03:45:40.530907+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1605320404708, "pid": 5644, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-28T03:45:40.531158+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1605320649783, "pid": 5644, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-28T03:45:40.574395+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1605363892517, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-28T03:45:56.219599+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1621009099632, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "preparing"}
+OKC| base prepare 0.5s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.05e-07 cublas 1.01e-07
+OKC| router T5: triton 1.06e-07 cublas 2.58e-07
+OKC| router T8: triton 1.03e-07 cublas 3.09e-07
+OKC| router hi/lo T9: triton 2.64e-06 cublas 2.73e-06
+OKC| router hi/lo T16: triton 2.71e-06 cublas 2.77e-06
+OKC| router hi/lo T32: triton 2.74e-06 cublas 2.80e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 2.2s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('at', None), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 2.9s
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.05e-07 cublas 1.01e-07
+OKC| router T5: triton 1.10e-07 cublas 2.58e-07
+OKC| router T8: triton 1.06e-07 cublas 3.09e-07
+OKC| router hi/lo T9: triton 2.64e-06 cublas 2.73e-06
+OKC| router hi/lo T16: triton 2.71e-06 cublas 2.77e-06
+OKC| router hi/lo T32: triton 2.74e-06 cublas 2.80e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.4s
+replay overhead 3.33 us (one 4.67, two 6.02)
+OKC_EVENT {"at": "2026-10-28T03:45:59.812481+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1624601981050, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:00.254078+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1625043576945, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:00.498935+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1625288437037, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:01.217147+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1626006647227, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:01.442213+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1626231713861, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:01.753155+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1626542655593, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:02.000042+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1626789545127, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:02.703664+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1627493165526, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:02.931905+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1627721408975, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:03.239454+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1628028954913, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:03.489154+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1628278656043, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:04.220372+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1629009872609, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:04.432221+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1629221721829, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "preparing"}
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 9.88e-08 cublas 1.00e-07
+OKC| router T5: triton 1.04e-07 cublas 2.42e-07
+OKC| router T8: triton 1.11e-07 cublas 3.04e-07
+OKC| router hi/lo T9: triton 2.71e-06 cublas 2.79e-06
+OKC| router hi/lo T16: triton 2.69e-06 cublas 2.79e-06
+OKC| router hi/lo T32: triton 2.74e-06 cublas 2.81e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('at', None), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.01e-07 cublas 1.00e-07
+OKC| router T5: triton 1.05e-07 cublas 2.42e-07
+OKC| router T8: triton 1.09e-07 cublas 3.04e-07
+OKC| router hi/lo T9: triton 2.72e-06 cublas 2.79e-06
+OKC| router hi/lo T16: triton 2.69e-06 cublas 2.79e-06
+OKC| router hi/lo T32: triton 2.74e-06 cublas 2.81e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.86e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+replay overhead 3.17 us (one 4.77, two 6.37)
+OKC_EVENT {"at": "2026-10-28T03:46:05.237602+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1630027102443, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:05.517142+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1630306641547, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:05.769258+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1630558759441, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:06.466263+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1631255763396, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:06.698228+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1631487725806, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:07.017875+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1631807373453, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:07.275778+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1632065279018, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:07.952666+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1632742166292, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:08.185813+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1632975314918, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:08.503564+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1633293064736, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:08.764603+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1633554106725, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:09.479675+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1634269175702, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:09.699934+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1634489437131, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "preparing"}
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.90; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.10e-07 cublas 1.05e-07
+OKC| router T5: triton 1.06e-07 cublas 2.54e-07
+OKC| router T8: triton 1.07e-07 cublas 3.05e-07
+OKC| router hi/lo T9: triton 2.69e-06 cublas 2.77e-06
+OKC| router hi/lo T16: triton 2.69e-06 cublas 2.78e-06
+OKC| router hi/lo T32: triton 2.71e-06 cublas 2.80e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('at', None), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.90; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.15e-07 cublas 1.05e-07
+OKC| router T5: triton 1.05e-07 cublas 2.54e-07
+OKC| router T8: triton 1.05e-07 cublas 3.05e-07
+OKC| router hi/lo T9: triton 2.68e-06 cublas 2.77e-06
+OKC| router hi/lo T16: triton 2.69e-06 cublas 2.78e-06
+OKC| router hi/lo T32: triton 2.71e-06 cublas 2.80e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.86e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+replay overhead 3.68 us (one 5.17, two 6.66)
+OKC_EVENT {"at": "2026-10-28T03:46:10.517213+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1635306714051, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:10.837667+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1635627166286, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:11.095753+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1635885252945, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:11.825419+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1636614918863, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:12.063674+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1636853173514, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:12.393977+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1637183476855, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:12.652620+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1637442119475, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:13.397228+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1638186728798, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:13.639027+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1638428526780, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:13.953935+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1638743435156, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:14.213239+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1639002739400, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:14.959374+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1639748875195, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:15.184961+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1639974462674, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "preparing"}
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.00e-07 cublas 9.61e-08
+OKC| router T5: triton 1.07e-07 cublas 2.57e-07
+OKC| router T8: triton 1.10e-07 cublas 3.13e-07
+OKC| router hi/lo T9: triton 2.77e-06 cublas 2.88e-06
+OKC| router hi/lo T16: triton 2.75e-06 cublas 2.83e-06
+OKC| router hi/lo T32: triton 2.72e-06 cublas 2.81e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('at', None), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.01e-07 cublas 9.61e-08
+OKC| router T5: triton 1.05e-07 cublas 2.57e-07
+OKC| router T8: triton 1.12e-07 cublas 3.13e-07
+OKC| router hi/lo T9: triton 2.77e-06 cublas 2.88e-06
+OKC| router hi/lo T16: triton 2.75e-06 cublas 2.83e-06
+OKC| router hi/lo T32: triton 2.73e-06 cublas 2.81e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.86e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+replay overhead 3.18 us (one 4.86, two 6.54)
+OKC_EVENT {"at": "2026-10-28T03:46:16.002778+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1640792278609, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:16.331553+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1641121053105, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:16.593435+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1641382935685, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:17.317201+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1642106701451, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:17.559465+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1642348966632, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:17.883529+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1642673028936, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:18.143126+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1642932625451, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:18.905506+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1643695025527, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:19.150984+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1643940482139, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:19.466584+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1644256083700, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:19.730208+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1644519706474, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:20.497027+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1645286527354, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:20.727090+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1645516591022, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "preparing"}
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.88; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.93
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.03e-07 cublas 9.86e-08
+OKC| router T5: triton 1.09e-07 cublas 2.39e-07
+OKC| router T8: triton 1.04e-07 cublas 3.12e-07
+OKC| router hi/lo T9: triton 2.73e-06 cublas 2.80e-06
+OKC| router hi/lo T16: triton 2.72e-06 cublas 2.77e-06
+OKC| router hi/lo T32: triton 2.76e-06 cublas 2.83e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.86e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('at', None), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.88; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.93
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 9.56e-08 cublas 9.86e-08
+OKC| router T5: triton 1.06e-07 cublas 2.39e-07
+OKC| router T8: triton 1.05e-07 cublas 3.12e-07
+OKC| router hi/lo T9: triton 2.72e-06 cublas 2.80e-06
+OKC| router hi/lo T16: triton 2.72e-06 cublas 2.77e-06
+OKC| router hi/lo T32: triton 2.76e-06 cublas 2.83e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.86e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+replay overhead 3.66 us (one 5.06, two 6.45)
+OKC_EVENT {"at": "2026-10-28T03:46:21.541846+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1646331346244, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:21.960591+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1646750089703, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:22.239895+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1647029395332, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:23.054625+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1647844125875, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:23.311084+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1648100581818, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:23.727654+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1648517152070, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:24.003374+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1648792872080, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:24.762073+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1649551573789, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:25.013047+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1649802545626, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:25.383423+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1650172923797, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:25.659175+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1650448672913, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:26.517028+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1651306528438, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:26.764817+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1651554315741, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "preparing"}
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.88; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.08e-07 cublas 1.12e-07
+OKC| router T5: triton 1.02e-07 cublas 2.45e-07
+OKC| router T8: triton 1.06e-07 cublas 3.03e-07
+OKC| router hi/lo T9: triton 2.69e-06 cublas 2.78e-06
+OKC| router hi/lo T16: triton 2.68e-06 cublas 2.76e-06
+OKC| router hi/lo T32: triton 2.72e-06 cublas 2.81e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('at', None), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.88; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.07e-07 cublas 1.12e-07
+OKC| router T5: triton 1.01e-07 cublas 2.45e-07
+OKC| router T8: triton 1.07e-07 cublas 3.03e-07
+OKC| router hi/lo T9: triton 2.69e-06 cublas 2.78e-06
+OKC| router hi/lo T16: triton 2.68e-06 cublas 2.76e-06
+OKC| router hi/lo T32: triton 2.72e-06 cublas 2.81e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+replay overhead 3.33 us (one 4.88, two 6.43)
+OKC_EVENT {"at": "2026-10-28T03:46:27.582672+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1652372171931, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:27.907750+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1652697248915, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:28.180380+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1652969877711, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:28.908886+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1653698386808, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:29.158564+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1653948060585, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:29.501628+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1654291125351, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:29.775840+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1654565341795, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:30.507140+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1655296638956, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:30.759388+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1655548886465, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:31.130730+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1655920229161, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:31.412641+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1656202142303, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:32.207720+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1656997221843, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:32.453602+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1657243105094, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "preparing"}
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 9.92e-08 cublas 1.03e-07
+OKC| router T5: triton 1.07e-07 cublas 2.59e-07
+OKC| router T8: triton 1.09e-07 cublas 3.00e-07
+OKC| router hi/lo T9: triton 2.71e-06 cublas 2.83e-06
+OKC| router hi/lo T16: triton 2.66e-06 cublas 2.73e-06
+OKC| router hi/lo T32: triton 2.71e-06 cublas 2.79e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('at', None), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+OKC| base prepare 0.0s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 9.63e-08 cublas 1.03e-07
+OKC| router T5: triton 1.09e-07 cublas 2.59e-07
+OKC| router T8: triton 1.08e-07 cublas 3.00e-07
+OKC| router hi/lo T9: triton 2.71e-06 cublas 2.83e-06
+OKC| router hi/lo T16: triton 2.65e-06 cublas 2.73e-06
+OKC| router hi/lo T32: triton 2.71e-06 cublas 2.79e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.86e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 0.3s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 0.3s
+replay overhead 3.65 us (one 5.30, two 6.94)
+OKC_EVENT {"at": "2026-10-28T03:46:33.283997+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1658073498184, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:33.628444+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1658417943894, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:33.904233+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1658693733102, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:34.656457+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1659445960977, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:34.913744+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1659703243227, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:35.247813+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1660037312436, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:35.523026+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1660312525840, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:36.288772+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1661078272853, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:36.549043+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1661338541089, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:36.903933+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1661693431347, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:37.185246+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1661974746627, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T03:46:37.952212+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1662741712743, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T03:46:38.193591+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1662983092325, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "analyzing"}
+OKC_EVENT {"at": "2026-10-28T03:46:41.254847+00:00", "details": {"outcome": "diagnostic_complete"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1666044353535, "pid": 5651, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-28T03:46:42.977760+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 1667767262432, "pid": 5644, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-28T03:46:43.146486+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1127773036129875, "pid": 42766, "run_id": "q-9a9e49a374d84784bf932e744f37f7e5", "source": "transport", "stage": "copying_back"}
