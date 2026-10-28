@@ -1,0 +1,660 @@
+{
+  "schema_version": 1,
+  "problem": "muse_bf16_proj",
+  "candidate_sha256": "ed3c7dca92c317786976866b21caad258817331dbdd425b3eff683eb455926ff",
+  "seed": 20261024,
+  "reps": 20,
+  "args": {
+    "problem_dir": "muse_bf16_proj",
+    "file": "dev/versions/h16_b1_flat.py",
+    "baseline": "baseline.py",
+    "case": [],
+    "scored": true,
+    "tests": true,
+    "no_time": false,
+    "reps": 20,
+    "seed": 20261024,
+    "json": "h100_out/bf16_h31_calibration.json"
+  },
+  "tests_requested": true,
+  "scored_requested": true,
+  "routing": "public-cases",
+  "records": [
+    {
+      "kind": "test",
+      "case": {
+        "m": 1,
+        "layer": "qkv_gate"
+      },
+      "seed": 20261024,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 7.928e-05 (worst row 7.928e-05)"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "m": 7,
+        "layer": "pooler"
+      },
+      "seed": 20261025,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 8.273e-05 (worst row 1.718e-04); 2 probe rows exact to 0.0e+00"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "m": 33,
+        "layer": "o"
+      },
+      "seed": 20261026,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 7.211e-05 (worst row 2.040e-04); 1 probe rows exact to 0.0e+00"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "m": 130,
+        "layer": "unpooler"
+      },
+      "seed": 20261027,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 1.375e-04 (worst row 2.813e-04); 17 probe rows exact to 0.0e+00"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "m": 5,
+        "layer": "unpooler"
+      },
+      "seed": 20261028,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 8.794e-05 (worst row 2.409e-04); 1 probe rows exact to 0.0e+00"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "m": 8,
+        "layer": "router"
+      },
+      "seed": 20261029,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 2.476e-06 (worst row 2.725e-06); 2 probe rows exact to 2.6e-06"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "m": 9,
+        "layer": "router",
+        "dist": "outliers"
+      },
+      "seed": 20261030,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 2.466e-06 (worst row 2.885e-06); 2 probe rows exact to 2.9e-06"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "m": 512,
+        "layer": "qkv_gate",
+        "dist": "outliers"
+      },
+      "seed": 20261031,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 2.152e-04 (worst row 5.021e-04); 59 probe rows exact to 0.0e+00"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "m": 1000,
+        "layer": "unpooler",
+        "dist": "outliers"
+      },
+      "seed": 20261032,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 1.599e-04 (worst row 3.282e-04); 128 probe rows exact to 0.0e+00"
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 1,
+        "layer": "qkv_gate"
+      },
+      "seed": 20261033,
+      "load": "decode 1",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 5.070e-06 (worst row 5.070e-06)",
+      "ours_us": 12.480000033974648,
+      "baseline_us": 16.335999593138695,
+      "paired_speedup": 1.3178275866273088
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 1,
+        "layer": "o"
+      },
+      "seed": 20261034,
+      "load": "decode 1",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 4.357e-05 (worst row 4.357e-05)",
+      "ours_us": 6.768000312149525,
+      "baseline_us": 7.327999919652939,
+      "paired_speedup": 1.0678031274299813
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 1,
+        "layer": "pooler"
+      },
+      "seed": 20261035,
+      "load": "decode 1",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 1.337e-07 (worst row 1.337e-07)",
+      "ours_us": 19.392000511288643,
+      "baseline_us": 26.176000013947487,
+      "paired_speedup": 1.340783697764266
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 1,
+        "layer": "unpooler"
+      },
+      "seed": 20261036,
+      "load": "decode 1",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 0.000e+00 (worst row 0.000e+00)",
+      "ours_us": 5.375999957323074,
+      "baseline_us": 7.408000063151121,
+      "paired_speedup": 1.3701526018819097
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 1,
+        "layer": "router"
+      },
+      "seed": 20261037,
+      "load": "decode 1",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.341e-06 (worst row 2.341e-06)",
+      "ours_us": 5.936000030487776,
+      "baseline_us": 11.072000488638878,
+      "paired_speedup": 1.8644497853477588
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 16,
+        "layer": "qkv_gate"
+      },
+      "seed": 20261038,
+      "load": "decode 16",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 3.069e-05 (worst row 8.067e-05); 2 probe rows exact to 0.0e+00",
+      "ours_us": 15.23200049996376,
+      "baseline_us": 17.02400017529726,
+      "paired_speedup": 1.1259876571097027
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 16,
+        "layer": "o"
+      },
+      "seed": 20261039,
+      "load": "decode 16",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 6.236e-05 (worst row 1.862e-04); 5 probe rows exact to 0.0e+00",
+      "ours_us": 6.912000477313995,
+      "baseline_us": 7.455999962985516,
+      "paired_speedup": 1.0808456016425
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 16,
+        "layer": "pooler"
+      },
+      "seed": 20261040,
+      "load": "decode 16",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 7.016e-05 (worst row 1.538e-04); 2 probe rows exact to 0.0e+00",
+      "ours_us": 22.36800082027912,
+      "baseline_us": 25.79200081527233,
+      "paired_speedup": 1.1547734610170302
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 16,
+        "layer": "unpooler"
+      },
+      "seed": 20261041,
+      "load": "decode 16",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 5.275e-05 (worst row 1.776e-04); 5 probe rows exact to 0.0e+00",
+      "ours_us": 21.424000151455402,
+      "baseline_us": 23.151999339461327,
+      "paired_speedup": 1.0817036755322325
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 16,
+        "layer": "router"
+      },
+      "seed": 20261042,
+      "load": "decode 16",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.422e-06 (worst row 2.772e-06); 5 probe rows exact to 2.6e-06",
+      "ours_us": 5.760000087320805,
+      "baseline_us": 15.776000916957855,
+      "paired_speedup": 2.7507216126898406
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 32,
+        "layer": "qkv_gate"
+      },
+      "seed": 20261043,
+      "load": "decode 32",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 9.631e-05 (worst row 3.254e-04); 5 probe rows exact to 0.0e+00",
+      "ours_us": 16.24000072479248,
+      "baseline_us": 16.831999644637108,
+      "paired_speedup": 1.037625088612868
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 32,
+        "layer": "o"
+      },
+      "seed": 20261044,
+      "load": "decode 32",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 4.834e-05 (worst row 1.714e-04); 6 probe rows exact to 0.0e+00",
+      "ours_us": 6.976000033318996,
+      "baseline_us": 7.488000206649303,
+      "paired_speedup": 1.0745370236067122
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 32,
+        "layer": "pooler"
+      },
+      "seed": 20261045,
+      "load": "decode 32",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 1.503e-04 (worst row 2.816e-04); 4 probe rows exact to 0.0e+00",
+      "ours_us": 25.02400055527687,
+      "baseline_us": 26.367999613285065,
+      "paired_speedup": 1.0500322648233456
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 32,
+        "layer": "unpooler"
+      },
+      "seed": 20261046,
+      "load": "decode 32",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 1.288e-04 (worst row 2.292e-04); 3 probe rows exact to 0.0e+00",
+      "ours_us": 23.600000888109207,
+      "baseline_us": 23.6160010099411,
+      "paired_speedup": 0.9965930848229939
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 32,
+        "layer": "router"
+      },
+      "seed": 20261047,
+      "load": "decode 32",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.513e-06 (worst row 2.849e-06); 5 probe rows exact to 2.7e-06",
+      "ours_us": 6.768000312149525,
+      "baseline_us": 16.992000862956047,
+      "paired_speedup": 2.5250180398582236
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 8,
+        "layer": "qkv_gate"
+      },
+      "seed": 20261048,
+      "load": "verify 1",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 5.013e-05 (worst row 1.411e-04); 2 probe rows exact to 0.0e+00",
+      "ours_us": 12.992000207304955,
+      "baseline_us": 16.623999923467636,
+      "paired_speedup": 1.2850017757553722
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 8,
+        "layer": "o"
+      },
+      "seed": 20261049,
+      "load": "verify 1",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 4.632e-05 (worst row 8.783e-05); 1 probe rows exact to 0.0e+00",
+      "ours_us": 6.6720000468194485,
+      "baseline_us": 7.215999998152256,
+      "paired_speedup": 1.0724654470974473
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 8,
+        "layer": "pooler"
+      },
+      "seed": 20261050,
+      "load": "verify 1",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 5.702e-05 (worst row 1.409e-04); 2 probe rows exact to 0.0e+00",
+      "ours_us": 19.328000023961067,
+      "baseline_us": 25.55200085043907,
+      "paired_speedup": 1.320330544047919
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 8,
+        "layer": "unpooler"
+      },
+      "seed": 20261051,
+      "load": "verify 1",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 1.523e-07 (worst row 4.767e-07); 2 probe rows exact to 0.0e+00",
+      "ours_us": 5.44000044465065,
+      "baseline_us": 7.248000241816044,
+      "paired_speedup": 1.3255073931868653
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 8,
+        "layer": "router"
+      },
+      "seed": 20261052,
+      "load": "verify 1",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.502e-06 (worst row 2.874e-06); 1 probe rows exact to 2.5e-06",
+      "ours_us": 5.823999643325806,
+      "baseline_us": 25.919999927282333,
+      "paired_speedup": 4.429770570764726
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 128,
+        "layer": "qkv_gate"
+      },
+      "seed": 20261053,
+      "load": "verify 16",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 1.451e-04 (worst row 3.711e-04); 17 probe rows exact to 0.0e+00",
+      "ours_us": 18.720000982284546,
+      "baseline_us": 18.751999363303185,
+      "paired_speedup": 1.0017093648857975
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 128,
+        "layer": "o"
+      },
+      "seed": 20261054,
+      "load": "verify 16",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 5.213e-05 (worst row 2.498e-04); 19 probe rows exact to 0.0e+00",
+      "ours_us": 8.128000423312187,
+      "baseline_us": 8.00000037997961,
+      "paired_speedup": 0.9819994586918126
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 128,
+        "layer": "pooler"
+      },
+      "seed": 20261055,
+      "load": "verify 16",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.193e-04 (worst row 4.431e-04); 15 probe rows exact to 0.0e+00",
+      "ours_us": 24.768000468611717,
+      "baseline_us": 24.720000103116035,
+      "paired_speedup": 0.9967566243238146
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 128,
+        "layer": "unpooler"
+      },
+      "seed": 20261056,
+      "load": "verify 16",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 1.398e-04 (worst row 3.126e-04); 14 probe rows exact to 0.0e+00",
+      "ours_us": 24.20799992978573,
+      "baseline_us": 24.159999564290047,
+      "paired_speedup": 0.9993359843456184
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 128,
+        "layer": "router"
+      },
+      "seed": 20261057,
+      "load": "verify 16",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.698e-06 (worst row 3.090e-06); 21 probe rows exact to 2.8e-06",
+      "ours_us": 8.288000244647264,
+      "baseline_us": 17.632000148296356,
+      "paired_speedup": 2.1257219546708326
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 256,
+        "layer": "qkv_gate"
+      },
+      "seed": 20261058,
+      "load": "verify 32",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.186e-04 (worst row 5.006e-04); 28 probe rows exact to 0.0e+00",
+      "ours_us": 20.11200040578842,
+      "baseline_us": 19.999999552965164,
+      "paired_speedup": 0.992801220320383
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 256,
+        "layer": "o"
+      },
+      "seed": 20261059,
+      "load": "verify 32",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 5.336e-05 (worst row 2.634e-04); 37 probe rows exact to 0.0e+00",
+      "ours_us": 8.976000361144543,
+      "baseline_us": 8.86400043964386,
+      "paired_speedup": 0.9821108232405855
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 256,
+        "layer": "pooler"
+      },
+      "seed": 20261060,
+      "load": "verify 32",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.148e-04 (worst row 5.619e-04); 37 probe rows exact to 0.0e+00",
+      "ours_us": 32.16000087559223,
+      "baseline_us": 30.991999432444572,
+      "paired_speedup": 0.9841388722884064
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 256,
+        "layer": "unpooler"
+      },
+      "seed": 20261061,
+      "load": "verify 32",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 1.398e-04 (worst row 3.517e-04); 32 probe rows exact to 0.0e+00",
+      "ours_us": 26.352000422775745,
+      "baseline_us": 26.271999813616276,
+      "paired_speedup": 0.9975713009963576
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "m": 256,
+        "layer": "router"
+      },
+      "seed": 20261062,
+      "load": "verify 32",
+      "weight": 62,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.719e-06 (worst row 3.303e-06); 26 probe rows exact to 2.8e-06",
+      "ours_us": 11.69600011780858,
+      "baseline_us": 18.303999677300453,
+      "paired_speedup": 1.5678714064970822
+    }
+  ],
+  "loads": {
+    "decode 1": {
+      "ours_us": 3097.0240524038672,
+      "baseline_us": 4235.840004868805,
+      "speedup": 1.367712982913712
+    },
+    "decode 16": {
+      "ours_us": 4445.152126252651,
+      "baseline_us": 5530.400075018406,
+      "speedup": 1.2441419141442611
+    },
+    "decode 32": {
+      "ours_us": 4873.696155846119,
+      "baseline_us": 5660.352082923055,
+      "speedup": 1.1614084879159572
+    },
+    "verify 1": {
+      "ours_us": 3115.8720226958394,
+      "baseline_us": 5118.720058351755,
+      "speedup": 1.642788927487163
+    },
+    "verify 16": {
+      "ours_us": 5214.9441270157695,
+      "baseline_us": 5782.3679726570845,
+      "speedup": 1.1088072722968982
+    },
+    "verify 32": {
+      "ours_us": 6156.35213535279,
+      "baseline_us": 6474.78393279016,
+      "speedup": 1.0517241038908054
+    }
+  },
+  "complete": true,
+  "checks_passed": true,
+  "geomean_speedup": 1.2484320930991515,
+  "elapsed_seconds": 41.41245366700002
+}
