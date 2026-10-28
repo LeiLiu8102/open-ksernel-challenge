@@ -1,12 +1,12 @@
-# Current state — 2026-10-26 PT
+# Current state — 2026-10-27 PT
 
-**GPU work is paused at the user's request; the VM can now be stopped.**
-The single local worker is stopped. Final audit found zero ready/running jobs and zero
-unanalysed results; CPU-only remote verification reported `GPU lock: free (last owner: none)`
-at the handoff. No further GPU or SSH calls are planned until the user confirms restart.
-The VM was last confirmed running at `lei1liu@89.169.110.239`; this snapshot does not claim
-that the user has already shut it down. Its trusted ED25519/RSA keys match the old endpoint.
-Restart BF16 H28 passed9/9tests and30/30scored shapes at1.247486x with exact H16 hash.
+**The user restarted the VM; recovery calibration is the only admitted GPU work until it passes.**
+The new endpoint is `lei1liu@89.169.115.236`. Both RSA and ED25519 fingerprints exactly
+match the prior trusted endpoint, and a strict-host-checking CPU-only login returned the same
+hostname. The prior worker remains stopped and the final pause audit had zero ready/running
+jobs, zero unanalysed results and a free GPU lock. Exact frozen H16/B1 revalidation is the
+next gate; no architecture experiment or official job may bypass it. Prior restart H28 passed
+9/9 tests and 30/30 scored shapes at `1.247486x` with the exact H16 hash.
 
 The new local candidates retain and combine independently supported small gains.
 The table distinguishes complete paired improvement over an incumbent from historical
@@ -21,6 +21,24 @@ live official jobs take precedence.
 | muse_moe_w4a16 | S02/E04 `1.8059x` | Main = `dev/versions/submission_h40_static.py` (`5f25d778...`); H41 all 5 tests/6 loads across 3 fresh routes, **`1.01816256x`**, 95% `[1.01630814,1.02036012]` versus E04. | H31 conditional fused finalize plus two-expert-only phase ordering. Static H31 remains fallback: `1.01662178x` in H41. The incremental H40/H31 H41 interval crosses 1; prior independent H40 supports retaining the small increment. |
 | muse_decode_layer | S01/H23 `1.6059x` | Main = `dev/versions/submission_h33_fp8_attention.py` (`0d09529a...`); H34 all 13 tests/12 scored, direct **`1.01224305x`** versus exact H23. | BF16 B1, conditional finalize and full-verify FP8 attention. H37 rejected the two-expert standalone schedule in-layer (`0.998455x` pooled). H39/H40 B16 sliding transfer remains provisional: stage4.4–5.9% faster, but one input adds a real expert/chunk and loses~3% in-layer. Main remains H33; no run pending. |
 | muse_prefill_layer | S01/E04 `1.3130x` | Main = `dev/versions/h42_turn1_boundary.py` (`237251a5...`); H42 all 5 tests/8 scored plus scaled/page64/outlier interaction. H37 dual+KV complete paired **`1.012910x / 1.013007x`** versus E04; H41 adds supported turn1-boundary attribution about **0.11%**. | Dual-stream MoE, exact scale-1 KV fusion, and two T753 boundary methods. H42 absolute SGLang speedup `1.312504x` is a fresh-input result, not a paired gain over H36. The weak T3012 boundary transfer is excluded. |
+
+## Resume research priorities
+
+- Optimize for the overall board through `muse_decode_layer`. `muse_prefill_layer` has its
+  own board and does not count toward overall, so prefill-only work is secondary to credible
+  decode-layer transfer.
+- Keep two lanes distinct: harvest and compose already supported small gains with bounded
+  regression checks; spend structural budget on a production-grade Hopper GEMM base. The
+  structural gate starts with one real weighted decode shape/expert cohort and compares a
+  complete uncompressed or exact-decode core directly with the current optimized production
+  core, then integrates into the layer. CuTe/CUTLASS Hopper mixed-input and grouped-GEMM
+  schedules are references, not drop-in NVFP4 solutions: E2M1, per-K16 E4M3 scale, variable
+  expert M, task precision and routing semantics must remain exact.
+- BF16 H25 rejected one fixed split-K4/two-warpgroup schedule (`60.944 us` partial core versus
+  `24.752 us` cuBLAS); it did not prove WGMMA or a mature warp-specialized base impossible.
+  MoE shared-W and attention async remain bounded secondary probes, not assumed leaderboard
+  breakthroughs. In layer tests, report actual route/expert/chunk work and raw complete cost;
+  never normalize away legal routing changes caused by allowed numerical differences.
 
 ## Operational notes
 
@@ -46,6 +64,6 @@ live official jobs take precedence.
 
 - Offline preparation for attention async core, MoE shared-W floor and prefill cold-DG-G1
   is retained with explicit not-run status in each owner Backlog. These are not validated
-  candidates or GPU results. Resume by reading the relevant compact workflow context,
-  reviewing its source/gates and confirming the node before queue admission. If GPT-6.1
-  is at capacity, the user authorized falling back to GPT-5.6 Sol for affected work.
+  candidates or GPU results and are no longer the default first GPU jobs. Resume only after
+  exact node calibration and independent review of the new overall/decode priority. If
+  GPT-6.1 is at capacity, the user authorized falling back to GPT-5.6 Sol for affected work.

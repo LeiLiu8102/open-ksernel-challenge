@@ -1,0 +1,24 @@
+{
+  "problem": "muse_bf16_proj",
+  "experiment": "H31",
+  "owner": "coordinator",
+  "workspace": "bf16-h31-restart-20261027",
+  "question": "Does exact H16/B1 reproduce H28 after the VM restart and preserve the calibrated timing environment before structural work resumes?",
+  "independent": true,
+  "priority": 100,
+  "argv": [
+    "python",
+    "tools/h100/bench.py",
+    "muse_bf16_proj",
+    "--file",
+    "dev/versions/h16_b1_flat.py",
+    "--tests",
+    "--scored",
+    "--reps",
+    "20",
+    "--seed",
+    "20261024",
+    "--json",
+    "h100_out/bf16_h31_calibration.json"
+  ]
+}
