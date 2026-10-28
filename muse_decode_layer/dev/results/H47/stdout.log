@@ -1,0 +1,69 @@
+OKC_EVENT {"at": "2026-10-28T06:23:42.684415+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1133677567478458, "pid": 51297, "run_id": "q-053d6c36a29f4cb3b117e3c6caabb6ba", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-28T06:23:51.851030+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11096640526662, "pid": 25276, "run_id": "q-053d6c36a29f4cb3b117e3c6caabb6ba", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-28T06:23:51.851269+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11096640760199, "pid": 25276, "run_id": "q-053d6c36a29f4cb3b117e3c6caabb6ba", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-28T06:23:51.895217+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11096684712719, "pid": 25283, "run_id": "q-053d6c36a29f4cb3b117e3c6caabb6ba", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-28T06:23:54.300644+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11099090143964, "pid": 25283, "run_id": "q-053d6c36a29f4cb3b117e3c6caabb6ba", "source": "probe", "stage": "compiling"}
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __device__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                             ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __host__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                                                     ^
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __device__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                             ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __host__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                                                     ^
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __device__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                             ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __host__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                                                     ^
+
+ptxas info    : (C7510) Potential Performance Loss: wgmma.mma_async instructions are serialized due to wgmma pipeline crossing function boundary at a function call in the function '_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_49MainloopSm90TmaGmmaRmemAWarpSpecializedMixedInputILi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS1_24KernelTmaWarpSpecializedEEENS5_IJNSA_ILi64EEESF_SF_EEENS5_IJNS_12float_e2m1_tENS_12float_e4m3_tEEEENS5_IJlSB_lEEENS_10bfloat16_tESK_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_4SM904GMMA27MMA_64x64x16_F32BF16BF16_RSILNSP_5MajorE0ELSR_0ELNSP_7ScaleInE1ELSS_1EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESW_SW_EEEEENS5_IJNS4_10UnderscoreESZ_SZ_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi1ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi4EEENSV_INS5_IJNSA_ILi8EEESF_EEENS5_IJSF_SB_EEEEEEENS4_9Copy_AtomIJNS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEESH_EEENS4_8identityES12_NS13_INS14_ILi3ELi4ELi3EEENS16_ILi16EEES1B_EEvS1H_EENS_8epilogue10collective18CollectiveEpilogueINS1M_22Sm90TmaWarpSpecializedILi2ELi2ELi16ELb0ELb1EEEJSG_NS5_IJSF_NSA_ILi32EEEEEEvSK_fSK_NS1M_6fusion15FusionCallbacksIS1Q_NS1T_17LinearCombinationIffvfLNS_15FloatRoundStyleE2EEESG_S1S_JEEES12_NS13_IS1I_NS16_ILi32EEENSV_INS5_IJS18_S1R_EEENS5_IJS1R_SB_EEEEEEES1F_NS4_14SM90_TMA_STOREES23_S1F_NS1D_IJNS4_17SM90_U32x4_STSM_NENS_6half_tEEEEvEEEvvEEEEvNT_6ParamsE'
+ptxas info    : 1767 bytes gmem
+ptxas info    : Compiling entry function '_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_49MainloopSm90TmaGmmaRmemAWarpSpecializedMixedInputILi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS1_24KernelTmaWarpSpecializedEEENS5_IJNSA_ILi64EEESF_SF_EEENS5_IJNS_12float_e2m1_tENS_12float_e4m3_tEEEENS5_IJlSB_lEEENS_10bfloat16_tESK_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_4SM904GMMA27MMA_64x64x16_F32BF16BF16_RSILNSP_5MajorE0ELSR_0ELNSP_7ScaleInE1ELSS_1EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESW_SW_EEEEENS5_IJNS4_10UnderscoreESZ_SZ_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi1ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi4EEENSV_INS5_IJNSA_ILi8EEESF_EEENS5_IJSF_SB_EEEEEEENS4_9Copy_AtomIJNS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEESH_EEENS4_8identityES12_NS13_INS14_ILi3ELi4ELi3EEENS16_ILi16EEES1B_EEvS1H_EENS_8epilogue10collective18CollectiveEpilogueINS1M_22Sm90TmaWarpSpecializedILi2ELi2ELi16ELb0ELb1EEEJSG_NS5_IJSF_NSA_ILi32EEEEEEvSK_fSK_NS1M_6fusion15FusionCallbacksIS1Q_NS1T_17LinearCombinationIffvfLNS_15FloatRoundStyleE2EEESG_S1S_JEEES12_NS13_IS1I_NS16_ILi32EEENSV_INS5_IJS18_S1R_EEENS5_IJS1R_SB_EEEEEEES1F_NS4_14SM90_TMA_STOREES23_S1F_NS1D_IJNS4_17SM90_U32x4_STSM_NENS_6half_tEEEEvEEEvvEEEEvNT_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_49MainloopSm90TmaGmmaRmemAWarpSpecializedMixedInputILi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS1_24KernelTmaWarpSpecializedEEENS5_IJNSA_ILi64EEESF_SF_EEENS5_IJNS_12float_e2m1_tENS_12float_e4m3_tEEEENS5_IJlSB_lEEENS_10bfloat16_tESK_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_4SM904GMMA27MMA_64x64x16_F32BF16BF16_RSILNSP_5MajorE0ELSR_0ELNSP_7ScaleInE1ELSS_1EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESW_SW_EEEEENS5_IJNS4_10UnderscoreESZ_SZ_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi1ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi4EEENSV_INS5_IJNSA_ILi8EEESF_EEENS5_IJSF_SB_EEEEEEENS4_9Copy_AtomIJNS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEESH_EEENS4_8identityES12_NS13_INS14_ILi3ELi4ELi3EEENS16_ILi16EEES1B_EEvS1H_EENS_8epilogue10collective18CollectiveEpilogueINS1M_22Sm90TmaWarpSpecializedILi2ELi2ELi16ELb0ELb1EEEJSG_NS5_IJSF_NSA_ILi32EEEEEEvSK_fSK_NS1M_6fusion15FusionCallbacksIS1Q_NS1T_17LinearCombinationIffvfLNS_15FloatRoundStyleE2EEESG_S1S_JEEES12_NS13_IS1I_NS16_ILi32EEENSV_INS5_IJS18_S1R_EEENS5_IJS1R_SB_EEEEEEES1F_NS4_14SM90_TMA_STOREES23_S1F_NS1D_IJNS4_17SM90_U32x4_STSM_NENS_6half_tEEEEvEEEvvEEEEvNT_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 78 registers, used 2 barriers
+ptxas info    : Compile time = 78.937 ms
+ptxas info    : Compiling entry function '_Z13swiglu_kernelPKfS0_PN7cutlass10bfloat16_tEPf' for 'sm_90a'
+ptxas info    : Function properties for _Z13swiglu_kernelPKfS0_PN7cutlass10bfloat16_tEPf
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 19 registers, used 0 barriers
+ptxas info    : Compile time = 6.952 ms
+
+OKC| torch 2.14.1+cu130 cupy 14.2.0 NVIDIA H100 80GB HBM3 sms 132
+OKC| sgl prepared 4.4s
+OKC| compiled 56 kernels in 0.0s
+OKC| packed 4.7s
+OKC| quick check bs1: ok 2.51e-03/2.51e-03
+OKC| quick check bs8: ok 2.52e-03/2.65e-03
+OKC| quick check bs16: ok 2.56e-03/2.72e-03
+OKC| quick check bs33: ok 2.54e-03/2.68e-03
+OKC| quick check bs128: ok 2.56e-03/2.74e-03
+OKC| quick check bs257: ok 2.56e-03/2.79e-03
+OKC| prepare done 5.2s mine=True
+OKC_EVENT {"at": "2026-10-28T06:24:38.865761+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11143655261155, "pid": 25283, "run_id": "q-053d6c36a29f4cb3b117e3c6caabb6ba", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T06:24:38.879030+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11143668526554, "pid": 25283, "run_id": "q-053d6c36a29f4cb3b117e3c6caabb6ba", "source": "probe", "stage": "compiling"}
+/home/lei1liu/okc-ws/decode-h47-native-rs-alias-20261027/muse_decode_layer/dev/h47_native_rs_g1.py:144: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  probe.launch(activation,((48*4096+255)//256,),(256,),tuple(np.uint64(t.data_ptr()) for t in (h,proxy))+(np.int32(48),))
+replay overhead 3.55 us (one 4.88, two 6.21)
+OKC_EVENT {"at": "2026-10-28T06:24:39.068363+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11143857862132, "pid": 25283, "run_id": "q-053d6c36a29f4cb3b117e3c6caabb6ba", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T06:24:39.202947+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11143992445913, "pid": 25283, "run_id": "q-053d6c36a29f4cb3b117e3c6caabb6ba", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T06:24:39.344059+00:00", "details": {"outcome": "diagnostic_complete"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11144133556780, "pid": 25283, "run_id": "q-053d6c36a29f4cb3b117e3c6caabb6ba", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-28T06:24:40.715212+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11145504714800, "pid": 25276, "run_id": "q-053d6c36a29f4cb3b117e3c6caabb6ba", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-28T06:24:40.857630+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1133735740634250, "pid": 51333, "run_id": "q-053d6c36a29f4cb3b117e3c6caabb6ba", "source": "transport", "stage": "copying_back"}
