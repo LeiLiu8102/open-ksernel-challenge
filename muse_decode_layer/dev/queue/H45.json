@@ -1,0 +1,10 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H45",
+  "owner": "decode structural owner",
+  "workspace": "decode-h45-native-k16-20261027",
+  "question": "Does one exact native K16 NVFP4 full-K Hopper collective leave real hot-expert service headroom without whole-library compilation?",
+  "independent": true,
+  "priority": 50,
+  "argv": ["python", "muse_decode_layer/dev/h45_native_k16_g1.py"]
+}
