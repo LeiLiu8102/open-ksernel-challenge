@@ -3,10 +3,21 @@
 **The user restarted the VM and exact recovery calibration passed.**
 The new endpoint is `lei1liu@89.169.115.236`. Both RSA and ED25519 fingerprints exactly
 match the prior trusted endpoint, and a strict-host-checking CPU-only login returned the same
-hostname. The prior worker remains stopped and the final pause audit had zero ready/running
-jobs, zero unanalysed results and a free GPU lock. Exact frozen H16/B1 H31 then passed9/9
+hostname. The resume audit found no old worker, ready/running jobs, unanalysed results or
+remaining H43 compiler processes, and a free GPU lock. The sole worker executed H44.
+Exact frozen H16/B1 H31 passed9/9
 tests and30/30 scored shapes at `1.248432x`; all load-speedup drifts versus H28 are within
 `-2.60%..+1.14%`. The node is released for independently reviewed overall/decode work.
+
+Decode H44 completed a bounded production-GEMM diagnostic: zero new GEMM compilation
+instances, 0.155s auxiliary NVRTC compilation, 11.06s GPU lock, all17 checks passed.
+Complete full-K4096 BF16 expert service versus current H31 was43.952/46.592us at M48
+(`1.05970x`), `1.11611x` at M64 and `1.52330x` at M96; M32 lost (`0.90670x`).
+The diagnostic materializes100.66MB of BF16 weights versus28.31MB native NVFP4, so it is
+neither a submitted representation nor a native-kernel bound or complete-layer gain.
+Prioritize one exact native-K16 G1 instance next; retain H33 and the small-M path.
+Evidence: `muse_decode_layer/dev/results/H44/`. H43 whole-library JIT supplied no timings
+and must not be repeated.
 
 The new local candidates retain and combine independently supported small gains.
 The table distinguishes complete paired improvement over an incumbent from historical
