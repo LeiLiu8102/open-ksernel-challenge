@@ -1,0 +1,69 @@
+OKC_EVENT {"at": "2026-10-28T06:32:46.607994+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1134221486562375, "pid": 51691, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-28T06:33:01.877280+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11646666777437, "pid": 26576, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-28T06:33:01.877588+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11646667079672, "pid": 26576, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-28T06:33:01.922876+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11646712371659, "pid": 26583, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-28T06:33:04.351806+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11649141306109, "pid": 26583, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "probe", "stage": "compiling"}
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __device__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                             ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __host__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                                                     ^
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __device__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                             ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __host__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                                                     ^
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __device__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                             ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __host__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                                                     ^
+
+ptxas info    : 12 bytes gmem
+ptxas info    : Compiling entry function '_ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_49MainloopSm90TmaGmmaRmemAWarpSpecializedMixedInputILi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS1_24KernelTmaWarpSpecializedEEENS5_IJNSA_ILi64EEESF_SF_EEENS5_IJNS_12float_e2m1_tENS_12float_e4m3_tEEEENS5_IJlSB_lEEENS_10bfloat16_tESK_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_4SM904GMMA27MMA_64x64x16_F32BF16BF16_RSILNSP_5MajorE0ELSR_0ELNSP_7ScaleInE1ELSS_1EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESW_SW_EEEEENS5_IJNS4_10UnderscoreESZ_SZ_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi1ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi4EEENSV_INS5_IJNSA_ILi8EEESF_EEENS5_IJSF_SB_EEEEEEENS4_9Copy_AtomIJNS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEESH_EEENS4_8identityES12_NS13_INS14_ILi3ELi4ELi3EEENS16_ILi16EEES1B_EEvS1H_EENS_8epilogue10collective18CollectiveEpilogueINS1M_22Sm90TmaWarpSpecializedILi2ELi2ELi16ELb0ELb1EEEJSG_NS5_IJSF_NSA_ILi32EEEEEEvSK_fSK_NS1M_6fusion15FusionCallbacksIS1Q_NS1T_17LinearCombinationIffvfLNS_15FloatRoundStyleE2EEESG_S1S_JEEES12_NS13_IS1I_NS16_ILi32EEENSV_INS5_IJS18_S1R_EEENS5_IJS1R_SB_EEEEEEES1F_NS4_14SM90_TMA_STOREES23_S1F_NS1D_IJNS4_17SM90_U32x4_STSM_NENS_6half_tEEEEvEEEvvEEEEvNT_6ParamsE' for 'sm_90a'
+ptxas info    : Function properties for _ZN7cutlass13device_kernelINS_4gemm6kernel13GemmUniversalIN4cute5tupleIJiiiiEEENS1_10collective13CollectiveMmaINS1_49MainloopSm90TmaGmmaRmemAWarpSpecializedMixedInputILi2ENS5_IJNS4_1CILi1EEESB_SB_EEENS1_24KernelTmaWarpSpecializedEEENS5_IJNSA_ILi64EEESF_SF_EEENS5_IJNS_12float_e2m1_tENS_12float_e4m3_tEEEENS5_IJlSB_lEEENS_10bfloat16_tESK_NS4_8TiledMMAINS4_8MMA_AtomIJNS4_4SM904GMMA27MMA_64x64x16_F32BF16BF16_RSILNSP_5MajorE0ELSR_0ELNSP_7ScaleInE1ELSS_1EEEEEENS4_6LayoutISC_NS5_IJNSA_ILi0EEESW_SW_EEEEENS5_IJNS4_10UnderscoreESZ_SZ_EEEEENS4_13SM90_TMA_LOADENS4_14ComposedLayoutINS4_7SwizzleILi1ELi4ELi3EEENS4_18smem_ptr_flag_bitsILi4EEENSV_INS5_IJNSA_ILi8EEESF_EEENS5_IJSF_SB_EEEEEEENS4_9Copy_AtomIJNS4_39AutoVectorizingCopyWithAssumedAlignmentILi128EEESH_EEENS4_8identityES12_NS13_INS14_ILi3ELi4ELi3EEENS16_ILi16EEES1B_EEvS1H_EENS_8epilogue10collective18CollectiveEpilogueINS1M_22Sm90TmaWarpSpecializedILi2ELi2ELi16ELb0ELb1EEEJSG_NS5_IJSF_NSA_ILi32EEEEEEvSK_fSK_NS1M_6fusion15FusionCallbacksIS1Q_NS1T_17LinearCombinationIffvfLNS_15FloatRoundStyleE2EEESG_S1S_JEEES12_NS13_IS1I_NS16_ILi32EEENSV_INS5_IJS18_S1R_EEENS5_IJS1R_SB_EEEEEEES1F_NS4_14SM90_TMA_STOREES23_S1F_NS1D_IJNS4_17SM90_U32x4_STSM_NENS_6half_tEEEEvEEEvvEEEEvNT_6ParamsE
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 79 registers, used 2 barriers
+ptxas info    : Compile time = 67.264 ms
+ptxas info    : Compiling entry function '_Z13swiglu_kernelPKfS0_PN7cutlass10bfloat16_tEPf' for 'sm_90a'
+ptxas info    : Function properties for _Z13swiglu_kernelPKfS0_PN7cutlass10bfloat16_tEPf
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 19 registers, used 0 barriers
+ptxas info    : Compile time = 7.113 ms
+
+OKC| torch 2.14.1+cu130 cupy 14.2.0 NVIDIA H100 80GB HBM3 sms 132
+OKC| sgl prepared 4.3s
+OKC| compiled 56 kernels in 0.0s
+OKC| packed 4.5s
+OKC| quick check bs1: ok 2.51e-03/2.51e-03
+OKC| quick check bs8: ok 2.52e-03/2.64e-03
+OKC| quick check bs16: ok 2.56e-03/2.72e-03
+OKC| quick check bs33: ok 2.54e-03/2.68e-03
+OKC| quick check bs128: ok 2.56e-03/2.74e-03
+OKC| quick check bs257: ok 2.56e-03/2.79e-03
+OKC| prepare done 5.0s mine=True
+OKC_EVENT {"at": "2026-10-28T06:33:49.069967+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11693859465741, "pid": 26583, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "probe", "stage": "checking"}
+OKC_EVENT {"at": "2026-10-28T06:33:49.083137+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11693872632629, "pid": 26583, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "probe", "stage": "compiling"}
+/home/lei1liu/okc-ws/decode-h48-native-rs-release-20261027/muse_decode_layer/dev/h48_native_rs_release.py:179: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  probe.launch(activation,((48*4096+255)//256,),(256,),tuple(np.uint64(t.data_ptr()) for t in (h,proxy))+(np.int32(48),))
+replay overhead 3.33 us (one 4.51, two 5.70)
+OKC_EVENT {"at": "2026-10-28T06:33:49.274308+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11694063807220, "pid": 26583, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T06:33:49.437168+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11694226663425, "pid": 26583, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T06:33:49.568859+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11694358353638, "pid": 26583, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T06:33:49.705959+00:00", "details": {"outcome": "diagnostic_complete"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11694495453717, "pid": 26583, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-28T06:33:51.060551+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11695850053410, "pid": 26576, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-28T06:33:51.241027+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1134286119132208, "pid": 51710, "run_id": "q-88eff7605d014b5cb9e04ed19c39c4c0", "source": "transport", "stage": "copying_back"}
