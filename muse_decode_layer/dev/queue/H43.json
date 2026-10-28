@@ -1,0 +1,13 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H43",
+  "owner": "coordinator/decode owner",
+  "workspace": "decode-h43-sm90-w4a16-floor-20261027",
+  "question": "Exact H42 retry after repairing only the missing tools/h100 module path; does the mature SM90 W4A16 floor have enough adaptation margin?",
+  "independent": true,
+  "priority": 50,
+  "argv": [
+    "python",
+    "muse_decode_layer/dev/h43_sm90_w4a16_floor_retry.py"
+  ]
+}
