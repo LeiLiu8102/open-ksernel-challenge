@@ -1,0 +1,17 @@
+OKC_EVENT {"at": "2026-10-28T03:54:10.443662+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1128213842463250, "pid": 43309, "run_id": "q-10f1e6ff35f8411fb39000d267fc887d", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-28T03:54:19.587239+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2124376735737, "pid": 7682, "run_id": "q-10f1e6ff35f8411fb39000d267fc887d", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-28T03:54:19.587475+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2124376967145, "pid": 7682, "run_id": "q-10f1e6ff35f8411fb39000d267fc887d", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-28T03:54:19.622877+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2124412372845, "pid": 7689, "run_id": "q-10f1e6ff35f8411fb39000d267fc887d", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-28T03:54:21.997829+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2126787326993, "pid": 7689, "run_id": "q-10f1e6ff35f8411fb39000d267fc887d", "source": "probe", "stage": "preparing"}
+OKC| torch 2.14.1+cu130 cupy 14.2.0 NVIDIA H100 80GB HBM3 sms 132
+OKC| sgl prepared 4.3s
+OKC| compiled 56 kernels in 0.0s
+OKC| packed 4.5s
+OKC| quick check bs1: ok 2.51e-03/2.51e-03
+OKC| quick check bs8: ok 2.52e-03/2.64e-03
+OKC| quick check bs16: ok 2.56e-03/2.72e-03
+OKC| quick check bs33: ok 2.54e-03/2.68e-03
+OKC| quick check bs128: ok 2.56e-03/2.74e-03
+OKC| quick check bs257: ok 2.56e-03/2.79e-03
+OKC| prepare done 5.0s mine=True
+2026-10-28 03:54:27,230 - INFO - core.py:564 - flashinfer.jit: Building JIT module fused_moe_90; this can take several minutes on first use.

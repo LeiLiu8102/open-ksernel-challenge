@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H43",
+  "id": "q-10f1e6ff35f8411fb39000d267fc887d",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h43_sm90_w4a16_floor_retry.py"
+    ],
+    "experiment": "H43",
+    "independent": true,
+    "owner": "coordinator/decode owner",
+    "priority": 50,
+    "problem": "muse_decode_layer",
+    "question": "Exact H42 retry after repairing only the missing tools/h100 module path; does the mature SM90 W4A16 floor have enough adaptation margin?",
+    "script_sha256": "b0c1bcf88f133dafb0c0a50398559cccc1578c50a9afdcd37d3f5bde88dcb9bc",
+    "source_sha256": "20143564399bd413f69e5882b583f1ddad037258b11f9a639fe514346ddc6014",
+    "workspace": "decode-h43-sm90-w4a16-floor-20261027"
+  },
+  "note": "Explicitly stopped after 20m cold JIT at 96/241 CUDA objects. Exact remote wrapper/python/ninja were terminated with SIGINT; fresh strict SSH confirms zero nvcc processes and gpu_lock.py --status free.",
+  "returncode": null,
+  "revision": "da61bd1b3b38a27fb30947695022be5dab87016d",
+  "state": "interrupted"
+}
