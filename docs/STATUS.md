@@ -7,7 +7,9 @@ hostname. The resume audit found no old worker, ready/running jobs, unanalysed r
 remaining H43 compiler processes, and a free GPU lock. The sole worker executed H44.
 Exact frozen H16/B1 H31 passed9/9
 tests and30/30 scored shapes at `1.248432x`; all load-speedup drifts versus H28 are within
-`-2.60%..+1.14%`. The node is released for independently reviewed overall/decode work.
+`-2.60%..+1.14%`. No subsequent node change was observed and no calibration was repeated.
+The endpoint later timed out on SSH during H49 source sync; no new connection or GPU
+retry was launched. Confirm VM/endpoint availability before resuming remote work.
 
 Decode H44 completed a bounded production-GEMM diagnostic: zero new GEMM compilation
 instances, 0.155s auxiliary NVRTC compilation, 11.06s GPU lock, all17 checks passed.
@@ -15,9 +17,25 @@ Complete full-K4096 BF16 expert service versus current H31 was43.952/46.592us at
 (`1.05970x`), `1.11611x` at M64 and `1.52330x` at M96; M32 lost (`0.90670x`).
 The diagnostic materializes100.66MB of BF16 weights versus28.31MB native NVFP4, so it is
 neither a submitted representation nor a native-kernel bound or complete-layer gain.
-Prioritize one exact native-K16 G1 instance next; retain H33 and the small-M path.
+H45 then compiled one exact native-K16 full-K G1 in3.782s with raw error1.164e-6,
+but its scalar-producer collective took792.080us versus25.312us cuBLAS G1/SwiGLU and
+46.992us current complete service. That implementation is rejected; it did not preserve
+production TMA/vectorized transport. Prioritize local K16 adaptation in the production
+RS mixed-input collective; retain H33 and the small-M path.
 Evidence: `muse_decode_layer/dev/results/H44/`. H43 whole-library JIT supplied no timings
-and must not be repeated.
+and must not be repeated. H45 evidence is in `muse_decode_layer/dev/results/H45/`.
+
+H47 then measured the actual production TMA/RS adaptation with native K16 scales:
+all16 checks passed, raw G1 error1.164e-6, one-instance compilation39.205s,
+78registers/zero local bytes/22KiB shared/3CTA-SM capacity. G1 plus real auxiliary
+SwiGLU took346.128us, versus46.528us current complete expert service. H48 changed only
+`-DNDEBUG`, removed the kernel's `__assertfail` call and C7510, and passed all20 checks;
+same-session debug/release pairs were347.888/320.688us (`1.084512x`). The release
+ingredient is retained, but the main gap remains unresolved and this core is not integrated.
+H49's actual-layout query and GEMM/auxiliary split timing were prepared but not run:
+SSH timed out before remote execution. Static evidence supports N8 rather than an
+assumed scalar fallback. These are core diagnostics, not complete-layer gains.
+Evidence: `muse_decode_layer/dev/results/H47/` through `H49/`.
 
 The new local candidates retain and combine independently supported small gains.
 The table distinguishes complete paired improvement over an incumbent from historical
