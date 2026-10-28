@@ -11,6 +11,12 @@ tests and30/30 scored shapes at `1.248432x`; all load-speedup drifts versus H28 
 The endpoint later timed out on SSH during H49 source sync; no new connection or GPU
 retry was launched. Confirm VM/endpoint availability before resuming remote work.
 
+Control-plane check on2026-10-28PT confirmed the same instance is **Stopped**, its
+public IPv4 is unassigned, and the latest Stop Instance operation was performed by
+Nebius. It is a preemptible VM; the page does not explicitly state the stop reason.
+One bounded strict-host-checking SSH attempt also timed out. No restart or GPU job
+was launched; the existing pricing policy shows a maximum$2.00/GPU-hour.
+
 Decode H44 completed a bounded production-GEMM diagnostic: zero new GEMM compilation
 instances, 0.155s auxiliary NVRTC compilation, 11.06s GPU lock, all17 checks passed.
 Complete full-K4096 BF16 expert service versus current H31 was43.952/46.592us at M48
