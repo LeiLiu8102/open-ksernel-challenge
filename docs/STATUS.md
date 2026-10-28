@@ -1,12 +1,12 @@
 # Current state — 2026-10-27 PT
 
-**The user restarted the VM; recovery calibration is the only admitted GPU work until it passes.**
+**The user restarted the VM and exact recovery calibration passed.**
 The new endpoint is `lei1liu@89.169.115.236`. Both RSA and ED25519 fingerprints exactly
 match the prior trusted endpoint, and a strict-host-checking CPU-only login returned the same
 hostname. The prior worker remains stopped and the final pause audit had zero ready/running
-jobs, zero unanalysed results and a free GPU lock. Exact frozen H16/B1 revalidation is the
-next gate; no architecture experiment or official job may bypass it. Prior restart H28 passed
-9/9 tests and 30/30 scored shapes at `1.247486x` with the exact H16 hash.
+jobs, zero unanalysed results and a free GPU lock. Exact frozen H16/B1 H31 then passed9/9
+tests and30/30 scored shapes at `1.248432x`; all load-speedup drifts versus H28 are within
+`-2.60%..+1.14%`. The node is released for independently reviewed overall/decode work.
 
 The new local candidates retain and combine independently supported small gains.
 The table distinguishes complete paired improvement over an incumbent from historical
