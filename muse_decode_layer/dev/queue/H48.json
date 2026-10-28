@@ -1,0 +1,10 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H48",
+  "owner": "decode structural owner",
+  "workspace": "decode-h48-native-rs-release-20261027",
+  "question": "Do production release flags remove the confirmed device assert call, C7510 serialization and the exact native RS performance gap?",
+  "independent": true,
+  "priority": 50,
+  "argv": ["python", "muse_decode_layer/dev/h48_native_rs_release.py"]
+}
