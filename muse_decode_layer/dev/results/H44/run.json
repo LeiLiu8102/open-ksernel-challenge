@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H44",
+  "id": "q-ce86859d65e14dc4a9b586b49c11f733",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h44_cublas_cohort.py"
+    ],
+    "experiment": "H44",
+    "independent": true,
+    "owner": "decode structural owner",
+    "priority": 50,
+    "problem": "muse_decode_layer",
+    "question": "What complete service budget does a prebuilt BF16 full-K production GEMM deliver on real hot-expert cohorts, and does it justify native K16 adaptation?",
+    "script_sha256": "6f14e0741e68bac130189c8ff88f2dbc28b30fae84fdf82735a515a97ebf5c25",
+    "source_sha256": "730d4f7d25d1e36b0df4a12da50da19ea08e8407e4ad3c10aebeb9c690d0c62b",
+    "workspace": "decode-h44-selective-20261027"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "805451db51149324a273b05c6dd8d1fa84da0bc7",
+  "state": "completed"
+}

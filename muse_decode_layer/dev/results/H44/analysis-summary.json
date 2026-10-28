@@ -1,0 +1,78 @@
+{
+  "bootstrap_method": "5000 median-ratio bootstraps of 48 adjacent opposite-order two-repetition blocks; random.Random(440044), M order 32/48/64/96. Within-session uncertainty only.",
+  "rows": [
+    {
+      "m": 32,
+      "candidate_us": 43.6800008174032,
+      "control_us": 39.808001136407256,
+      "paired_speedup": 0.9066959117965652,
+      "paired_block_bootstrap_95": [
+        0.903817866434413,
+        0.9132499239198358
+      ],
+      "norm_increment_us": 3.567999228835106,
+      "isolated_stages_us": {
+        "activation": 2.095999661833048,
+        "g1": 24.30400042794645,
+        "g2": 13.95199983380735,
+        "postnorm": 3.8079998921602964
+      }
+    },
+    {
+      "m": 48,
+      "candidate_us": 43.951998464763165,
+      "control_us": 46.59199994057417,
+      "paired_speedup": 1.0597016782282607,
+      "paired_block_bootstrap_95": [
+        1.0519195925394689,
+        1.0638216508191853
+      ],
+      "norm_increment_us": 3.167998045682907,
+      "isolated_stages_us": {
+        "activation": 1.8879999406635761,
+        "g1": 23.664000444114208,
+        "g2": 13.679999858140945,
+        "postnorm": 3.807999659329653
+      }
+    },
+    {
+      "m": 64,
+      "candidate_us": 45.29600124806166,
+      "control_us": 50.62400083988905,
+      "paired_speedup": 1.116107972647449,
+      "paired_block_bootstrap_95": [
+        1.1099802754061163,
+        1.12205568595036
+      ],
+      "norm_increment_us": 3.8080010563135147,
+      "isolated_stages_us": {
+        "activation": 2.5120002683252096,
+        "g1": 24.176000617444515,
+        "g2": 14.192000962793827,
+        "postnorm": 3.9040003903210163
+      }
+    },
+    {
+      "m": 96,
+      "candidate_us": 44.448000844568014,
+      "control_us": 67.63199856504798,
+      "paired_speedup": 1.5232998329212648,
+      "paired_block_bootstrap_95": [
+        1.5172660930176196,
+        1.5293683913692602
+      ],
+      "norm_increment_us": 3.936000168323517,
+      "isolated_stages_us": {
+        "activation": 2.623999956995249,
+        "g1": 24.991999845951796,
+        "g2": 13.935999479144812,
+        "postnorm": 3.8240000139921904
+      }
+    }
+  ],
+  "auxiliary_compile_seconds": 0.15519,
+  "gpu_lock_seconds": 11.059742,
+  "checks_passed": 17,
+  "decision": "next",
+  "next": "Selective native E2M1/K16 E4M3 mixed-input full-K core, preserving compressed weights. M32 retains incumbent dispatch. No whole-library JIT or BF16 submission."
+}
