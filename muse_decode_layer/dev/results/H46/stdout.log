@@ -1,0 +1,105 @@
+OKC_EVENT {"at": "2026-10-28T06:22:12.241116+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1133587124846791, "pid": 51061, "run_id": "q-6de5f0ade3ee44489e8ad4f204d00dec", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-28T06:22:21.336960+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11006126456514, "pid": 24878, "run_id": "q-6de5f0ade3ee44489e8ad4f204d00dec", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-28T06:22:21.337189+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11006126680263, "pid": 24878, "run_id": "q-6de5f0ade3ee44489e8ad4f204d00dec", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-28T06:22:21.380940+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11006170435137, "pid": 24885, "run_id": "q-6de5f0ade3ee44489e8ad4f204d00dec", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-28T06:22:23.805208+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11008594707373, "pid": 24885, "run_id": "q-6de5f0ade3ee44489e8ad4f204d00dec", "source": "probe", "stage": "compiling"}
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __device__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                             ^
+
+Remark: The warnings can be suppressed with "-diag-suppress <warning-number>"
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/kernel/sm100_static_tile_scheduler.hpp(53): warning #20012-D: __host__ annotation is ignored on a non-virtual function("StaticPersistentTileScheduler100") that is explicitly defaulted on its first declaration
+    __inline__ __attribute__((always_inline)) __attribute__((device)) __attribute__((host))
+                                                                                     ^
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(18): error: "Tile" is ambiguous
+   cutlass::arch::Sm90,cutlass::arch::OpClassTensorOp,Tile,Cluster,
+                                                      ^
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/epilogue/collective/collective_builder.hpp(71): error: static assertion failed with "Could not build a collective epilogue for given parameters."
+    static_assert(cutlass::detail::dependent_false<ArchTag>,
+    ^
+          detected during instantiation of class "cutlass::epilogue::collective::CollectiveBuilder<ArchTag, OpClass, TileShape_MNK, ClusterShape_MNK, EpilogueTileType, ElementAccumulator, ElementCompute, ElementC, GmemLayoutTagC, AlignmentC, ElementD, GmemLayoutTagD, AlignmentD, EpilogueScheduleType, FusionOpOrCallbacks, Enable> [with ArchTag=cutlass::arch::Sm90, OpClass=cutlass::arch::OpClassTensorOp, TileShape_MNK=<error-type>, ClusterShape_MNK=Cluster, EpilogueTileType=cutlass::epilogue::collective::EpilogueTileAuto, ElementAccumulator=float, ElementCompute=float, ElementC=void, GmemLayoutTagC=LayoutC, AlignmentC=4, ElementD=float, GmemLayoutTagD=LayoutC, AlignmentD=4, EpilogueScheduleType=cutlass::epilogue::TmaWarpSpecialized, FusionOpOrCallbacks=cutlass::epilogue::fusion::LinearCombination<float, float, void, float, cutlass::FloatRoundStyle::round_to_nearest>, Enable=void]" at line 21 of /home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(21): error: class "cutlass::epilogue::collective::CollectiveBuilder<cutlass::arch::Sm90, cutlass::arch::OpClassTensorOp, <error-type>, Cluster, cutlass::epilogue::collective::EpilogueTileAuto, float, float, void, LayoutC, 4, float, LayoutC, 4, cutlass::epilogue::TmaWarpSpecialized, cutlass::epilogue::fusion::LinearCombination<float, float, void, float, cutlass::FloatRoundStyle::round_to_nearest>, void>" has no member "CollectiveOp"
+   cutlass::epilogue::TmaWarpSpecialized>::CollectiveOp;
+                                           ^
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(25): error: "Tile" is ambiguous
+   cutlass::bfloat16_t,LayoutB,8,float,Tile,Cluster,
+                                       ^
+
+/home/lei1liu/okc-venv/lib/python3.12/site-packages/flashinfer/data/cutlass/include/cutlass/gemm/collective/collective_builder_decl.hpp(94): error: static assertion failed with "Could not build a collective for given parameters."
+    static_assert(sizeof(ElementA) == 0, "Could not build a collective for given parameters.");
+    ^
+          detected during instantiation of class "cutlass::gemm::collective::CollectiveBuilder<ArchTag, OpClass, ElementA, GmemLayoutA, AlignmentA, ElementB, GmemLayoutB, AlignmentB, ElementAccumulator, TileShape_MNK, ClusterShape_MNK, StageCountType, KernelScheduleType, Enable> [with ArchTag=cutlass::arch::Sm90, OpClass=cutlass::arch::OpClassTensorOp, ElementA=cute::tuple<cutlass::float_e2m1_t, cutlass::float_e4m3_t>, GmemLayoutA=LayoutA, AlignmentA=32, ElementB=cutlass::bfloat16_t, GmemLayoutB=LayoutB, AlignmentB=8, ElementAccumulator=float, TileShape_MNK=<error-type>, ClusterShape_MNK=Cluster, StageCountType=cutlass::gemm::collective::StageCount<2>, KernelScheduleType=cutlass::gemm::KernelTmaWarpSpecialized, Enable=void]" at line 27 of /home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(27): error: class "cutlass::gemm::collective::CollectiveBuilder<cutlass::arch::Sm90, cutlass::arch::OpClassTensorOp, cute::tuple<cutlass::float_e2m1_t, cutlass::float_e4m3_t>, LayoutA, 32, cutlass::bfloat16_t, LayoutB, 8, float, <error-type>, Cluster, cutlass::gemm::collective::StageCount<2>, cutlass::gemm::KernelTmaWarpSpecialized, void>" has no member "CollectiveOp"
+   cutlass::gemm::KernelTmaWarpSpecialized>::CollectiveOp;
+                                             ^
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(30): error: incomplete type "Gemm" (aka "cutlass::gemm::device::GemmUniversalAdapter<cutlass::gemm::kernel::GemmUniversal<cute::tuple<signed int, signed int, signed int, int>, CollectiveMainloop, CollectiveEpilogue, void, void>, void>") is not allowed
+  struct Handle { Gemm gemm; void* workspace=nullptr; };
+                       ^
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(31): error: incomplete type "cutlass::gemm::kernel::GemmUniversal<cute::Shape<int32_t, int32_t, int32_t, int>, CollectiveMainloop, CollectiveEpilogue, void, void>" (aka "cutlass::gemm::kernel::GemmUniversal<cute::tuple<signed int, signed int, signed int, int>, CollectiveMainloop, CollectiveEpilogue, void, void>") is not allowed
+  extern "C" int h46_shared_bytes() { return sizeof(typename GemmKernel::SharedStorage); }
+                                                             ^
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(32): error: incomplete type "cutlass::gemm::kernel::GemmUniversal<cute::Shape<int32_t, int32_t, int32_t, int>, CollectiveMainloop, CollectiveEpilogue, void, void>" (aka "cutlass::gemm::kernel::GemmUniversal<cute::tuple<signed int, signed int, signed int, int>, CollectiveMainloop, CollectiveEpilogue, void, void>") is not allowed
+  extern "C" int h46_threads() { return GemmKernel::MaxThreadsPerBlock; }
+                                        ^
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(34): error: incomplete type "cutlass::gemm::device::GemmUniversalAdapter<GemmKernel, void>" (aka "cutlass::gemm::device::GemmUniversalAdapter<cutlass::gemm::kernel::GemmUniversal<cute::tuple<signed int, signed int, signed int, int>, CollectiveMainloop, CollectiveEpilogue, void, void>, void>") is not allowed
+   int active=Gemm::maximum_active_blocks();
+              ^
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(36): error: no instance of overloaded function "cudaFuncGetAttributes" matches the argument list
+            argument types are: (cudaFuncAttributes *, <unknown-type>)
+   auto error=cudaFuncGetAttributes(&attr,cutlass::device_kernel<GemmKernel>);
+              ^
+/usr/local/cuda/bin/../targets/x86_64-linux/include/cuda_runtime_api.h(3971): note #3326-D: function "cudaFuncGetAttributes(cudaFuncAttributes *, const void *)" does not match because argument #2 does not match parameter
+  extern __attribute__((host)) __attribute__((cudart_builtin)) cudaError_t cudaFuncGetAttributes(struct cudaFuncAttributes *attr, const void *func);
+                                                                           ^
+/usr/local/cuda/bin/../targets/x86_64-linux/include/cuda_runtime.h(2382): note #3327-D: candidate function template "cudaFuncGetAttributes(cudaFuncAttributes *, T *)" failed deduction
+  static __inline__ __attribute__((host)) cudaError_t cudaFuncGetAttributes(
+                                                      ^
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(39): error: incomplete type "cutlass::gemm::kernel::GemmUniversal<cute::Shape<int32_t, int32_t, int32_t, int>, CollectiveMainloop, CollectiveEpilogue, void, void>" (aka "cutlass::gemm::kernel::GemmUniversal<cute::tuple<signed int, signed int, signed int, int>, CollectiveMainloop, CollectiveEpilogue, void, void>") is not allowed
+   out[5]=GemmKernel::SharedStorageSize;out[6]=GemmKernel::MaxThreadsPerBlock;
+          ^
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(39): error: incomplete type "cutlass::gemm::kernel::GemmUniversal<cute::Shape<int32_t, int32_t, int32_t, int>, CollectiveMainloop, CollectiveEpilogue, void, void>" (aka "cutlass::gemm::kernel::GemmUniversal<cute::tuple<signed int, signed int, signed int, int>, CollectiveMainloop, CollectiveEpilogue, void, void>") is not allowed
+   out[5]=GemmKernel::SharedStorageSize;out[6]=GemmKernel::MaxThreadsPerBlock;
+                                               ^
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(44): error: incomplete type "cutlass::gemm::device::GemmUniversalAdapter<GemmKernel, void>" (aka "cutlass::gemm::device::GemmUniversalAdapter<cutlass::gemm::kernel::GemmUniversal<cute::tuple<signed int, signed int, signed int, int>, CollectiveMainloop, CollectiveEpilogue, void, void>, void>") is not allowed
+   typename Gemm::Arguments args{};
+            ^
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(58): error: incomplete type "cutlass::gemm::device::GemmUniversalAdapter<GemmKernel, void>" (aka "cutlass::gemm::device::GemmUniversalAdapter<cutlass::gemm::kernel::GemmUniversal<cute::tuple<signed int, signed int, signed int, int>, CollectiveMainloop, CollectiveEpilogue, void, void>, void>") is not allowed
+   auto s=Gemm::can_implement(args);
+          ^
+
+/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu(60): error: incomplete type "cutlass::gemm::device::GemmUniversalAdapter<GemmKernel, void>" (aka "cutlass::gemm::device::GemmUniversalAdapter<cutlass::gemm::kernel::GemmUniversal<cute::tuple<signed int, signed int, signed int, int>, CollectiveMainloop, CollectiveEpilogue, void, void>, void>") is not allowed
+   size_t bytes=Gemm::get_workspace_size(args);
+                ^
+
+16 errors detected in the compilation of "/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.cu".
+
+OKC_EVENT {"at": "2026-10-28T06:22:27.776347+00:00", "details": {"outcome": "invalid_probe"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11012565854844, "pid": 24885, "run_id": "q-6de5f0ade3ee44489e8ad4f204d00dec", "source": "probe", "stage": "probe_finished"}
+Traceback (most recent call last):
+  File "/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.py", line 160, in <module>
+    if __name__=="__main__":main()
+                            ^^^^^^
+  File "/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.py", line 62, in main
+    library=ctypes.CDLL(str(compile_once(probe)))
+                            ^^^^^^^^^^^^^^^^^^^
+  File "/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/muse_decode_layer/dev/h46_native_rs_g1.py", line 42, in compile_once
+    probe.check("single_instance_compilation",process.returncode==0,observed=probe.result["compilation"])
+  File "/home/lei1liu/okc-ws/decode-h46-native-rs-k16-20261027/tools/h100/probe.py", line 115, in check
+    raise InvalidProbe(f"{name}: {reason}")
+probe.InvalidProbe: single_instance_compilation: 
+OKC_EVENT {"at": "2026-10-28T06:22:28.351848+00:00", "details": {"returncode": 1}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 11013141350484, "pid": 24878, "run_id": "q-6de5f0ade3ee44489e8ad4f204d00dec", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-28T06:22:28.500420+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1133603383834500, "pid": 51095, "run_id": "q-6de5f0ade3ee44489e8ad4f204d00dec", "source": "transport", "stage": "copying_back"}

@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H46",
+  "id": "q-6de5f0ade3ee44489e8ad4f204d00dec",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h46_native_rs_g1.py"
+    ],
+    "experiment": "H46",
+    "independent": true,
+    "owner": "decode structural owner",
+    "priority": 50,
+    "problem": "muse_decode_layer",
+    "question": "Can a selectively compiled production Hopper TMA/RS mixed-input mainloop with exact native K16 scales deliver useful hot-expert G1 service headroom?",
+    "script_sha256": "d5be85bdb30cbd52476b458c6c964b85ecbdbf21c6d7e5d74eb6e104dbd60853",
+    "source_sha256": "d8a993e6828247c16f46f7b16b723d9c14a089d1c22cf94a8cc355eeb546f608",
+    "workspace": "decode-h46-native-rs-k16-20261027"
+  },
+  "note": null,
+  "returncode": 1,
+  "revision": "cdc631e76bcf8e78c6a4a161b2aa466abf11aa2b",
+  "state": "failed"
+}
