@@ -1,0 +1,12 @@
+[
+  {
+    "upstream_path": "cutlass/gemm/collective/sm90_mma_tma_gmma_rs_warpspecialized_mixed_input.hpp",
+    "upstream_sha256": "059e022b0b70ed46674ec023b764e39592217ce0946730efa92900bb2905d002",
+    "source": "installed FlashInfer0.7.0.post1 CUTLASS include; retrieved CPU-only 2026-10-27 PT"
+  },
+  {
+    "upstream_path": "cutlass/detail/collective/mixed_input_utils.hpp",
+    "upstream_sha256": "9437a1dafbe8220ab27d5273e79c71d4d7cc8db95f0a07f68f535eccf6b458dd",
+    "source": "installed FlashInfer0.7.0.post1 CUTLASS include; retrieved CPU-only 2026-10-27 PT"
+  }
+]
