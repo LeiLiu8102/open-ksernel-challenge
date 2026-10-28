@@ -1,0 +1,11 @@
+OKC_EVENT {"at": "2026-10-28T03:52:39.031597+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1128122430308166, "pid": 43125, "run_id": "q-40bfd868b6f44a22be5677c7cf3597b9", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-28T03:52:48.159496+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2032948993741, "pid": 7335, "run_id": "q-40bfd868b6f44a22be5677c7cf3597b9", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-28T03:52:48.159758+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2032949249793, "pid": 7335, "run_id": "q-40bfd868b6f44a22be5677c7cf3597b9", "source": "gpu_lock", "stage": "acquired"}
+Traceback (most recent call last):
+  File "/home/lei1liu/okc-ws/decode-h42-sm90-w4a16-floor-20261027/muse_decode_layer/dev/h42_sm90_w4a16_floor.py", line 183, in <module>
+    main()
+  File "/home/lei1liu/okc-ws/decode-h42-sm90-w4a16-floor-20261027/muse_decode_layer/dev/h42_sm90_w4a16_floor.py", line 30, in main
+    from probe import Probe
+ModuleNotFoundError: No module named 'probe'
+OKC_EVENT {"at": "2026-10-28T03:52:48.186395+00:00", "details": {"returncode": 1}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2032975891130, "pid": 7335, "run_id": "q-40bfd868b6f44a22be5677c7cf3597b9", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-28T03:52:48.295054+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1128131693811333, "pid": 43156, "run_id": "q-40bfd868b6f44a22be5677c7cf3597b9", "source": "transport", "stage": "copying_back"}

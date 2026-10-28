@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H42",
+  "id": "q-40bfd868b6f44a22be5677c7cf3597b9",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h42_sm90_w4a16_floor.py"
+    ],
+    "experiment": "H42",
+    "independent": true,
+    "owner": "coordinator/decode owner",
+    "priority": 50,
+    "problem": "muse_decode_layer",
+    "question": "Does the installed mature SM90 CUTLASS W4A16 fused schedule have enough optimistic margin on a real hot-expert M cohort to justify native NVFP4 K16-scale adaptation?",
+    "script_sha256": "12ecd4222bf73e82f14bb28ec02435bfd223729b91600db67b1539c4c108ffdd",
+    "source_sha256": "1ddcc4126d3d3a16a1d55ee8178753c8361c9a69741f66500f8f30562fee7c34",
+    "workspace": "decode-h42-sm90-w4a16-floor-20261027"
+  },
+  "note": null,
+  "returncode": 1,
+  "revision": "68f01bbbf13c2ae79ee39c9d3f215bac37374cf1",
+  "state": "failed"
+}
