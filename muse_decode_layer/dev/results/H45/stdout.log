@@ -1,0 +1,39 @@
+OKC_EVENT {"at": "2026-10-28T06:08:36.257014+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1132771143030958, "pid": 49720, "run_id": "q-683fe6e5ecb74605ab4343b6a7b38d80", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-28T06:08:45.895092+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 10190684588630, "pid": 22922, "run_id": "q-683fe6e5ecb74605ab4343b6a7b38d80", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-28T06:08:45.895331+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 10190684821833, "pid": 22922, "run_id": "q-683fe6e5ecb74605ab4343b6a7b38d80", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-28T06:08:45.934167+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 10190723675751, "pid": 22929, "run_id": "q-683fe6e5ecb74605ab4343b6a7b38d80", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-28T06:08:48.560572+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 10193350072890, "pid": 22929, "run_id": "q-683fe6e5ecb74605ab4343b6a7b38d80", "source": "probe", "stage": "compiling"}
+ptxas info    : 12 bytes gmem
+ptxas info    : Compiling entry function 'cublas_swiglu' for 'sm_90a'
+ptxas info    : Function properties for cublas_swiglu
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 17 registers, used 0 barriers
+ptxas info    : Compile time = 7.898 ms
+ptxas info    : Compiling entry function 'native_g1' for 'sm_90a'
+ptxas info    : Function properties for native_g1
+    0 bytes stack frame, 0 bytes spill stores, 0 bytes spill loads
+ptxas info    : Used 58 registers, used 3 barriers
+ptxas info    : Compile time = 35.357 ms
+
+OKC| torch 2.14.1+cu130 cupy 14.2.0 NVIDIA H100 80GB HBM3 sms 132
+OKC| sgl prepared 4.2s
+OKC| compiled 56 kernels in 0.0s
+OKC| packed 4.4s
+OKC| quick check bs1: ok 2.51e-03/2.51e-03
+OKC| quick check bs8: ok 2.52e-03/2.64e-03
+OKC| quick check bs16: ok 2.56e-03/2.72e-03
+OKC| quick check bs33: ok 2.54e-03/2.68e-03
+OKC| quick check bs128: ok 2.56e-03/2.74e-03
+OKC| quick check bs257: ok 2.56e-03/2.79e-03
+OKC| prepare done 4.9s mine=True
+OKC_EVENT {"at": "2026-10-28T06:08:57.418116+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 10202207615779, "pid": 22929, "run_id": "q-683fe6e5ecb74605ab4343b6a7b38d80", "source": "probe", "stage": "checking"}
+/home/lei1liu/okc-ws/decode-h45-native-k16-20261027/muse_decode_layer/dev/h45_native_k16_g1.py:112: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  probe.launch(kernel,(128,),(256,),tuple(np.uint64(t.data_ptr()) for t in (input_x,q,scales,global_scale,out))+(np.uint64(0 if raw_out is None else raw_out.data_ptr()),),shared_mem=smem)
+/home/lei1liu/okc-ws/decode-h45-native-k16-20261027/muse_decode_layer/dev/h45_native_k16_g1.py:153: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  probe.launch(activation,((M*4096+255)//256,),(256,),tuple(np.uint64(t.data_ptr()) for t in (h,bf16_out)))
+replay overhead 3.38 us (one 4.70, two 6.03)
+OKC_EVENT {"at": "2026-10-28T06:08:57.598225+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 10202387725333, "pid": 22929, "run_id": "q-683fe6e5ecb74605ab4343b6a7b38d80", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T06:08:57.775927+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 10202565425961, "pid": 22929, "run_id": "q-683fe6e5ecb74605ab4343b6a7b38d80", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-28T06:08:57.958378+00:00", "details": {"outcome": "diagnostic_complete"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 10202747874701, "pid": 22929, "run_id": "q-683fe6e5ecb74605ab4343b6a7b38d80", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-28T06:08:59.291688+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 10204081190444, "pid": 22922, "run_id": "q-683fe6e5ecb74605ab4343b6a7b38d80", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-28T06:08:59.456550+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1132794342636375, "pid": 49745, "run_id": "q-683fe6e5ecb74605ab4343b6a7b38d80", "source": "transport", "stage": "copying_back"}
