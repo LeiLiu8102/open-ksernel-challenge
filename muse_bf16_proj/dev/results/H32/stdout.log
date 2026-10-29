@@ -1,0 +1,57 @@
+OKC_EVENT {"at": "2026-10-29T04:26:02.697012+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1164231375511875, "pid": 58569, "run_id": "q-b002039d338d4dc1a642ce5b312eaba9", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-29T04:26:19.973627+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 201776977485, "pid": 2481, "run_id": "q-b002039d338d4dc1a642ce5b312eaba9", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-29T04:26:19.973867+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 201777212539, "pid": 2481, "run_id": "q-b002039d338d4dc1a642ce5b312eaba9", "source": "gpu_lock", "stage": "acquired"}
+prepare 15.7s
+replay overhead 3.28 us (one 4.45, two 5.62)
+pass m 1, layer qkv_gate: relative L2 error 7.928e-05 (worst row 7.928e-05)
+pass m 7, layer pooler: relative L2 error 8.273e-05 (worst row 1.718e-04); 2 probe rows exact to 0.0e+00
+pass m 33, layer o: relative L2 error 7.211e-05 (worst row 2.040e-04); 1 probe rows exact to 0.0e+00
+pass m 130, layer unpooler: relative L2 error 1.375e-04 (worst row 2.813e-04); 17 probe rows exact to 0.0e+00
+pass m 5, layer unpooler: relative L2 error 8.794e-05 (worst row 2.409e-04); 1 probe rows exact to 0.0e+00
+pass m 8, layer router: relative L2 error 2.476e-06 (worst row 2.725e-06); 2 probe rows exact to 2.6e-06
+pass m 9, layer router, dist outliers: relative L2 error 2.466e-06 (worst row 2.885e-06); 2 probe rows exact to 2.9e-06
+pass m 512, layer qkv_gate, dist outliers: relative L2 error 2.152e-04 (worst row 5.021e-04); 59 probe rows exact to 0.0e+00
+pass m 1000, layer unpooler, dist outliers: relative L2 error 1.599e-04 (worst row 3.282e-04); 128 probe rows exact to 0.0e+00
+m 1, layer qkv_gate                            ours    12.30 us  sglang    16.35 us   1.333x
+m 1, layer o                                   ours     6.59 us  sglang     7.12 us   1.094x
+m 1, layer pooler                              ours    19.18 us  sglang    25.74 us   1.354x
+m 1, layer unpooler                            ours     5.33 us  sglang     7.36 us   1.364x
+m 1, layer router                              ours     5.73 us  sglang    10.91 us   1.904x
+m 16, layer qkv_gate                           ours    14.94 us  sglang    16.77 us   1.123x
+m 16, layer o                                  ours     6.70 us  sglang     7.15 us   1.067x
+m 16, layer pooler                             ours    22.08 us  sglang    25.70 us   1.168x
+m 16, layer unpooler                           ours    21.38 us  sglang    23.04 us   1.079x
+m 16, layer router                             ours     5.52 us  sglang    15.65 us   2.805x
+m 32, layer qkv_gate                           ours    16.03 us  sglang    16.72 us   1.041x
+m 32, layer o                                  ours     6.90 us  sglang     7.34 us   1.066x
+m 32, layer pooler                             ours    25.01 us  sglang    26.37 us   1.054x
+m 32, layer unpooler                           ours    23.54 us  sglang    23.71 us   1.006x
+m 32, layer router                             ours     6.69 us  sglang    16.75 us   2.514x
+m 8, layer qkv_gate                            ours    12.94 us  sglang    16.48 us   1.273x
+m 8, layer o                                   ours     6.62 us  sglang     7.18 us   1.083x
+m 8, layer pooler                              ours    19.22 us  sglang    25.58 us   1.335x
+m 8, layer unpooler                            ours     5.39 us  sglang     7.31 us   1.370x
+m 8, layer router                              ours     5.71 us  sglang    25.71 us   4.520x
+m 128, layer qkv_gate                          ours    18.48 us  sglang    18.70 us   1.011x
+m 128, layer o                                 ours     7.82 us  sglang     7.70 us   0.983x
+m 128, layer pooler                            ours    24.88 us  sglang    24.86 us   1.003x
+m 128, layer unpooler                          ours    23.89 us  sglang    23.97 us   1.000x
+m 128, layer router                            ours     8.05 us  sglang    17.62 us   2.190x
+m 256, layer qkv_gate                          ours    19.89 us  sglang    19.95 us   1.002x
+m 256, layer o                                 ours     8.82 us  sglang     8.82 us   0.991x
+m 256, layer pooler                            ours    32.88 us  sglang    30.82 us   0.971x
+m 256, layer unpooler                          ours    26.02 us  sglang    26.11 us   1.003x
+m 256, layer router                            ours    11.44 us  sglang    18.11 us   1.595x
+
+load            ours (us)   sglang (us)   speedup
+decode 1            3046.4        4184.3     1.373x
+decode 16           4378.7        5474.8     1.250x
+decode 32           4845.9        5635.6     1.163x
+verify 1            3093.1        5100.9     1.649x
+verify 16           5153.4        5756.6     1.117x
+verify 32           6140.5        6436.1     1.048x
+geometric mean speedup over loads: 1.2523x (H100; the judge's H200 will differ)
+all checks passed
+report: /home/lei1liu/okc-ws/bf16-h32-restart-20261028/h100_out/bf16_h32_calibration.json
+OKC_EVENT {"at": "2026-10-29T04:27:19.195763+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 260999119490, "pid": 2481, "run_id": "q-b002039d338d4dc1a642ce5b312eaba9", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-29T04:27:19.289689+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1164307968831500, "pid": 58916, "run_id": "q-b002039d338d4dc1a642ce5b312eaba9", "source": "transport", "stage": "copying_back"}
