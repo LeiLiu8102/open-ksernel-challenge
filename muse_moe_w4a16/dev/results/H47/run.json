@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H47",
+  "id": "q-a8b839215a04467f9ed0b142dea551b5",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h47_grouped_gemm_floor_retry.py"
+    ],
+    "experiment": "H47",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Mechanical retry of H46 with its one-line X-gather indexing fix (lst stores token*TOP_K+slot, not a plain token row): does the read-once-per-active-expert grouped-dispatch G1 traffic floor beat current optimized production G1 on bs256/ep8/seed777?",
+    "script_sha256": "05b20f4952be3c62ed44fe6045c6a580b40353d889f8f6afa1f2f770b6a4d169",
+    "source_sha256": "c83183b2ab536d57e25db30570f3d11b59644fdf62c139c2642d12c76ac24e27",
+    "workspace": "moe-h47-grouped-floor-retry-20261029"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "b3514513ee13eb42a0b5e828121d925a6b4bb2b6",
+  "state": "completed"
+}
