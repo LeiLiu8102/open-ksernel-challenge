@@ -35,7 +35,7 @@ METRICS = (
     "smsp__issue_active.avg.pct_of_peak_sustained_active",
     "smsp__warps_active.avg.per_cycle_active", "smsp__warps_eligible.avg.per_cycle_active",
     "launch__grid_size", "launch__block_size", "launch__registers_per_thread",
-    "launch__shared_mem_per_block", "launch__waves_per_multiprocessor",
+    "launch__waves_per_multiprocessor",
     *tuple("smsp__warp_issue_stalled_" + name + "_per_warp_active.pct" for name in
         ("long_scoreboard", "short_scoreboard", "wait", "barrier", "membar", "mio_throttle",
          "math_pipe_throttle", "not_selected", "no_instruction", "dispatch_stall")),
