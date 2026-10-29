@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H55",
+  "id": "q-75a66e2875684f4b8de58ba5369a3b60",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h55_h54_candidate_profile.py"
+    ],
+    "experiment": "H55",
+    "independent": true,
+    "owner": "decode structural owner",
+    "priority": 50,
+    "problem": "muse_decode_layer",
+    "question": "Did H54's earlier scale-load/convert scheduling actually move the long_sb PC pattern H52 localized in frozen H48 (0x2330 F2FP R13 consuming the nearest 0x2150 LDS.U8 scale producer), even though the paired timing closed at 0.995108x?",
+    "script_sha256": "ccc243799b1dc96692b6040c401561c1658c0e3d078a0ddd0f0afc395ef49d4d",
+    "source_sha256": "1381d0ea4207fea5c9b460e41a06a01016682a92a29529d4b63561ffa6597813",
+    "workspace": "decode-h55-h54-profile-20261029"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "7cc1bfbfe85bc8361fc85c3d3ae1a5fa9ee6514e",
+  "state": "completed"
+}
