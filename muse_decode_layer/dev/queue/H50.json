@@ -1,0 +1,13 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H50",
+  "owner": "decode structural owner",
+  "workspace": "decode-h50-native-rs-layout-20261028",
+  "question": "What vector width does the actual production FP4 conversion instantiate, and does the remaining time belong to GEMM or its auxiliary epilogue?",
+  "independent": true,
+  "priority": 50,
+  "argv": [
+    "python",
+    "muse_decode_layer/dev/h50_native_rs_layout_retry.py"
+  ]
+}
