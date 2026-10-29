@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H45",
+  "id": "q-8bdf66093a304bc6a4894f4f43c01b5b",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h45_shared_w_floor_live.py"
+    ],
+    "experiment": "H45",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Does H44's CTA-local shared-W producer/consumer hot path actually compile, pass all validity/handoff checks, and beat optimized production G1 on the real traffic/handoff floor, or does its added shared-memory/barrier cost dominate?",
+    "script_sha256": "cecfa5a8ac121362e6ef105d4a1ee57ed3b2fafffd394120bc7c461f07dd1090",
+    "source_sha256": "3f975959f70e982e87fac69bb8a5223b158af2d76b1bbcd4ff652b71737c7680",
+    "workspace": "moe-h45-shared-w-floor-20261029"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "70864e20a6a5e4a1b9f30b3b0f5119b7b36031a1",
+  "state": "completed"
+}
