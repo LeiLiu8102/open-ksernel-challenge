@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H48",
+  "id": "q-d762912d3ff74d86990acf6775c59efc",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h48_stage_b_g1_core.py"
+    ],
+    "experiment": "H48",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Stage B sub-step 1: does adding real NVFP4 dequant + HMMA accumulate + SiLU*up for G1 (hot/cold dispatch, reusing production's own device functions) still beat current optimized production G1 on bs256/ep8/seed777, and how much of H47's ~48us margin does it consume, while passing the full official correctness checker on bs256 plus bs1/8/16/4/33/257/128-skewed?",
+    "script_sha256": "cbcef4e016fc2d5a299294097cbc953872210b3e789d96d347beb4248e6137d0",
+    "source_sha256": "9481d77ad84ec2e9a904cbbb1d2c528e193b15c27b0df331bfce36596af286ba",
+    "workspace": "moe-h48-stage-b-g1-core-20261029"
+  },
+  "note": null,
+  "returncode": 1,
+  "revision": "ae17d67def01d0b21f28a405c4facfea31afe468",
+  "state": "failed"
+}

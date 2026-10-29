@@ -1,0 +1,4 @@
+{"received_at": "2026-10-29T23:53:09.592653+00:00", "at": "2026-10-29T23:53:09.592647+00:00", "details": {"experiment": "muse_moe_w4a16/H48", "revision": "ae17d67def01d0b21f28a405c4facfea31afe468"}, "run_id": "q-d762912d3ff74d86990acf6775c59efc", "source": "queue", "stage": "ready"}
+{"received_at": "2026-10-29T23:53:10.031478+00:00", "at": "2026-10-29T23:53:10.031353+00:00", "details": {}, "run_id": "q-d762912d3ff74d86990acf6775c59efc", "source": "queue", "stage": "dispatching"}
+{"received_at": "2026-10-29T23:53:10.814403+00:00", "at": "2026-10-29T23:53:10.814059+00:00", "details": {}, "host": "A80027554", "monotonic_ns": 201626775690541, "pid": 72544, "run_id": "q-d762912d3ff74d86990acf6775c59efc", "source": "transport", "stage": "syncing"}
+{"received_at": "2026-10-29T23:54:25.843729+00:00", "at": "2026-10-29T23:54:25.843693+00:00", "details": {"returncode": 1}, "run_id": "q-d762912d3ff74d86990acf6775c59efc", "source": "queue", "stage": "failed"}

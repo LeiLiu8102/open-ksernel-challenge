@@ -1,0 +1,2 @@
+OKC_EVENT {"at": "2026-10-29T23:53:10.814059+00:00", "details": {}, "host": "A80027554", "monotonic_ns": 201626775690541, "pid": 72544, "run_id": "q-d762912d3ff74d86990acf6775c59efc", "source": "transport", "stage": "syncing"}
+ssh: connect to host 89.169.127.35 port 22: Operation timed out
