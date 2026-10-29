@@ -1,6 +1,15 @@
-# Current state — 2026-10-27 PT
+# Current state — 2026-10-28 PT
 
-**The user restarted the VM and exact recovery calibration passed.**
+**The user restarted the VM at `lei1liu@89.169.122.71`. VM lifecycle is user-only.**
+RSA and ED25519 keys exactly match the prior trusted endpoint, hostname is unchanged,
+and the CPU audit confirmed a new boot, no leftover compiler/lock-run processes and a
+free GPU lock. The frozen H48 binary is present with its recorded SHA unchanged.
+The user explicitly removed restart-only performance calibration; verify identity/locks
+and resume research without that gate. AGENTS.md and PROBES.md now record this rule.
+H32 was already in flight under the former rule and completed before cancellation;
+retain that evidence without making it an admission gate or repeating calibration.
+
+Historical 2026-10-27 recovery and experiment evidence follows.
 The new endpoint is `lei1liu@89.169.115.236`. Both RSA and ED25519 fingerprints exactly
 match the prior trusted endpoint, and a strict-host-checking CPU-only login returned the same
 hostname. The resume audit found no old worker, ready/running jobs, unanalysed results or
@@ -94,11 +103,12 @@ live official jobs take precedence.
   compiler padding and spill counts are diagnostics unless they break a real requirement.
   Historical failed gates remain recorded; fresh H entries audit revised decisions.
 - `python3 tools/h100/ready_queue.py status` is the queue authority. Its state is local to
-  the common Git directory. A future node change requires exact versioned revalidation;
+  the common Git directory. VM restarts alone do not require performance calibration;
+  material GPU-model/software changes require exact versioned revalidation;
   an unverified host-key change remains a security stop.
 
 - Offline preparation for attention async core, MoE shared-W floor and prefill cold-DG-G1
   is retained with explicit not-run status in each owner Backlog. These are not validated
   candidates or GPU results and are no longer the default first GPU jobs. Resume only after
-  exact node calibration and independent review of the new overall/decode priority. If
+  node identity/lock checks and independent review of the new overall/decode priority. If
   GPT-6.1 is at capacity, the user authorized falling back to GPT-5.6 Sol for affected work.

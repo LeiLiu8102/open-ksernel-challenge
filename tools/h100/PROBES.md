@@ -215,9 +215,12 @@ combination; `promising` is not `promotion_ready`.
 
 On a new machine, use branch `okc-optimization`, install `okc`, and have the user run
 `okc login`. Configure `OKC_H100` and optional `OKC_H100_IDENTITY`. Verify an initial
-host key interactively; changed keys require independent confirmation. A restarted or
-replaced node needs one exact versioned incumbent revalidation with hash/tolerance
-before new experiments. `tools/h100/setup.sh` rebuilds the supported Ubuntu/CUDA
+host key interactively; changed keys require independent confirmation. VM lifecycle
+is user-operated; do not start, stop or restart it. After a VM restart, check trusted
+host keys/identity, the GPU lock and leftover work, but do not run performance calibration
+solely for the restart (explicit user instruction, 2026-10-28). A material GPU-model or
+software change still needs one exact versioned incumbent revalidation with hash/tolerance.
+`tools/h100/setup.sh` rebuilds the supported Ubuntu/CUDA
 environment; `status.sh` inspects the lock and processes. Do not replace live locks
 or disable their file-identity checks.
 
