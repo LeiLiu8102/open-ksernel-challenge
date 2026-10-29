@@ -1,4 +1,19 @@
-# Current state — 2026-10-28 PT
+# Current state — 2026-10-29 PT
+
+**The user restarted the VM; new endpoint is `lei1liu@89.169.127.35`. VM lifecycle is user-only.**
+This session's SSH client had no prior host-key record for this endpoint (first connection
+from this machine), so RSA/ED25519 fingerprints could not be diff'd against an earlier
+session; the new key (`SHA256:lNbGYAezgw3IylY3st5Nb7mbUwnmjy1ud2pbqGDmPxs` ED25519,
+`SHA256:zjzTVBZqhfol32462Q/6aYceQ7yfsR+cV6m63HVIgXU` RSA) was scanned out-of-band and
+added to `known_hosts` rather than accepted blindly. Hostname `computeinstance-e00ptp7a57z5qkc4t7`,
+the complete `~/okc-ws` directory history through `decode-h52-physical-20261028`, and the
+byte-identical frozen H48 binary SHA256 `ed6ffe39835e7b206aa8a8c46040f24d3e50e8a87d3b6382025c94bf706781c3`
+at its recorded path all corroborate the same persistent disk as the prior session. Uptime
+~4 minutes confirms a fresh boot; no leftover compiler/lock-run processes and a free
+(0 MiB) GPU lock. The user explicitly removed restart-only performance calibration;
+resume research without that gate.
+
+Historical 2026-10-28 recovery and experiment evidence follows.
 
 **The user restarted the VM at `lei1liu@89.169.122.71`. VM lifecycle is user-only.**
 RSA and ED25519 keys exactly match the prior trusted endpoint, hostname is unchanged,
