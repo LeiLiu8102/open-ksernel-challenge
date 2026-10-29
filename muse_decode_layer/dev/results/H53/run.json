@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H53",
+  "id": "q-f1e47bcd3784469cbd4876361ad2a708",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h53_scale_prefetch.py"
+    ],
+    "experiment": "H53",
+    "independent": true,
+    "owner": "decode structural owner",
+    "priority": 50,
+    "problem": "muse_decode_layer",
+    "question": "Does moving the native-RS scale load+convert one mainloop iteration earlier (copy_tensors_MK instead of dequantize_A_kblock) change the paired G1 time versus frozen H48, without changing correctness?",
+    "script_sha256": "3f45b63f2b5b95cf5c0130649ef4589d7c0ef1d379977193738ee7235e9dbb46",
+    "source_sha256": "e4bf21417cf19e3747e9ce53f51b9f83b60b2e0fa65e7c825f6929cd70ffc84b",
+    "workspace": "decode-h53-scale-prefetch-20261029"
+  },
+  "note": null,
+  "returncode": 1,
+  "revision": "c7f25efeb5bbba0fb93b0d8b635abd5067606c18",
+  "state": "failed"
+}
