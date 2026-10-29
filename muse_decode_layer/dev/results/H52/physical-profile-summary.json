@@ -1,0 +1,1222 @@
+{
+  "source_csv_sha256": "29bd5c0fb0b09ee5db21d59af029d009a8dbaea9f2518895f4e0947e92b2912a",
+  "ncu_csv_sha256": "1f96ae5b6f4de47d26e88d3e87ab2c1466405622f9ad80e0419410c88874c49c",
+  "binary_sha256": "ed6ffe39835e7b206aa8a8c46040f24d3e50e8a87d3b6382025c94bf706781c3",
+  "kernel_name": "void device_kernel<GemmUniversal<tuple<int, int, int, int>, CollectiveMma<MainloopSm90TmaGmmaRmemAWarpSpecializedMixedInput<2, tuple<C<1>, C<1>, C<1>>, KernelTmaWarpSpecialized>, tuple<C<64>, C<64>, C<64>>, tuple<float_e2m1_t, float_e4m3_t>, tuple<long, C<1>, long>, bfloat16_t, tuple<long, C<1>, long>, TiledMMA<MMA_Atom<MMA_64x64x16_F32BF16BF16_RS<0, 0, 1, 1>>, Layout<tuple<C<1>, C<1>, C<1>>, tuple<C<0>, C<0>, C<0>>>, tuple<Underscore, Underscore, Underscore>>, SM90_TMA_LOAD, ComposedLayout<Swizzle<1, 4, 3>, smem_ptr_flag_bits<4>, Layout<tuple<C<8>, C<64>>, tuple<C<64>, C<1>>>>, Copy_Atom<AutoVectorizingCopyWithAssumedAlignment<128>, float_e2m1_t>, identity, SM90_TMA_LOAD, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<16>, Layout<tuple<C<8>, C<64>>, tuple<C<64>, C<1>>>>, void, identity>, CollectiveEpilogue<Sm90TmaWarpSpecialized<2, 2, 16, 0, 1>, tuple<C<64>, C<64>, C<64>>, tuple<C<64>, C<32>>, void, tuple<long, C<1>, long>, float, tuple<long, C<1>, long>, FusionCallbacks<Sm90TmaWarpSpecialized<2, 2, 16, 0, 1>, LinearCombination<float, float, void, float, 2>, tuple<C<64>, C<64>, C<64>>, tuple<C<64>, C<32>>, >, SM90_TMA_LOAD, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<32>, Layout<tuple<C<8>, C<32>>, tuple<C<32>, C<1>>>>, AutoVectorizingCopyWithAssumedAlignment<128>, SM90_TMA_STORE, ComposedLayout<Swizzle<3, 4, 3>, smem_ptr_flag_bits<32>, Layout<tuple<C<8>, C<32>>, tuple<C<32>, C<1>>>>, AutoVectorizingCopyWithAssumedAlignment<128>, Copy_Atom<SM90_U32x4_STSM_N, half_t>, void>, void, void>>(Params)",
+  "base_address": "0x7498aba36000",
+  "pc_rows": 1208,
+  "sampled_pcs": 419,
+  "samples": 35170,
+  "not_issued_samples": 33798,
+  "stall_totals": {
+    "stall_barrier": 6,
+    "stall_branch_resolving": 35,
+    "stall_dispatch": 91,
+    "stall_drain": 1,
+    "stall_imc": 32,
+    "stall_lg": 0,
+    "stall_long_sb": 33007,
+    "stall_math": 0,
+    "stall_membar": 0,
+    "stall_mio": 0,
+    "stall_misc": 1,
+    "stall_no_inst": 63,
+    "stall_not_selected": 0,
+    "stall_selected": 999,
+    "stall_short_sb": 35,
+    "stall_sleep": 0,
+    "stall_tex": 0,
+    "stall_wait": 807,
+    "stall_barrier (Not Issued)": 6,
+    "stall_branch_resolving (Not Issued)": 35,
+    "stall_dispatch (Not Issued)": 12,
+    "stall_drain (Not Issued)": 1,
+    "stall_imc (Not Issued)": 32,
+    "stall_lg (Not Issued)": 0,
+    "stall_long_sb (Not Issued)": 32818,
+    "stall_math (Not Issued)": 0,
+    "stall_membar (Not Issued)": 0,
+    "stall_mio (Not Issued)": 0,
+    "stall_misc (Not Issued)": 1,
+    "stall_no_inst (Not Issued)": 61,
+    "stall_not_selected (Not Issued)": 0,
+    "stall_selected (Not Issued)": 0,
+    "stall_short_sb (Not Issued)": 34,
+    "stall_sleeping (Not Issued)": 0,
+    "stall_tex (Not Issued)": 0,
+    "stall_wait (Not Issued)": 705
+  },
+  "metric_values": {
+    "gpu__time_duration.sum": {
+      "value": 321632.0,
+      "unit": "ns"
+    },
+    "dram__bytes_read.sum": {
+      "value": 19290112.0,
+      "unit": "byte"
+    },
+    "dram__bytes_write.sum": {
+      "value": 49408.0,
+      "unit": "byte"
+    },
+    "dram__throughput.avg.pct_of_peak_sustained_elapsed": {
+      "value": 1.79,
+      "unit": "%"
+    },
+    "lts__t_sectors_op_read.sum": {
+      "value": 1658186.0,
+      "unit": "sector"
+    },
+    "lts__t_sectors_op_write.sum": {
+      "value": 104488.0,
+      "unit": "sector"
+    },
+    "lts__t_sector_hit_rate.pct": {
+      "value": 71.26,
+      "unit": "%"
+    },
+    "lts__throughput.avg.pct_of_peak_sustained_elapsed": {
+      "value": 2.05,
+      "unit": "%"
+    },
+    "smsp__inst_executed.sum": {
+      "value": 9687296.0,
+      "unit": "inst"
+    },
+    "smsp__inst_executed_pipe_tensor.sum": {
+      "value": 131072.0,
+      "unit": "inst"
+    },
+    "sm__inst_executed_pipe_tensor.sum": {
+      "value": 131072.0,
+      "unit": "inst"
+    },
+    "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_elapsed": {
+      "value": 1.37,
+      "unit": "%"
+    },
+    "sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active": {
+      "value": 1.46,
+      "unit": "%"
+    },
+    "smsp__sass_thread_inst_executed_op_integer_pred_on.sum": {
+      "value": 100858176.0,
+      "unit": "inst"
+    },
+    "smsp__issue_active.avg.pct_of_peak_sustained_active": {
+      "value": 3.37,
+      "unit": "%"
+    },
+    "smsp__warps_active.avg.per_cycle_active": {
+      "value": 1.25,
+      "unit": "warp"
+    },
+    "smsp__warps_eligible.avg.per_cycle_active": {
+      "value": 0.03,
+      "unit": "warp"
+    },
+    "launch__grid_size": {
+      "value": 128.0,
+      "unit": ""
+    },
+    "launch__block_size": {
+      "value": 256.0,
+      "unit": ""
+    },
+    "launch__registers_per_thread": {
+      "value": 79.0,
+      "unit": "register/thread"
+    },
+    "launch__waves_per_multiprocessor": {
+      "value": 0.32,
+      "unit": ""
+    },
+    "smsp__warp_issue_stalled_long_scoreboard_per_warp_active.pct": {
+      "value": 93.79,
+      "unit": "%"
+    },
+    "smsp__warp_issue_stalled_short_scoreboard_per_warp_active.pct": {
+      "value": 0.15,
+      "unit": "%"
+    },
+    "smsp__warp_issue_stalled_wait_per_warp_active.pct": {
+      "value": 2.3,
+      "unit": "%"
+    },
+    "smsp__warp_issue_stalled_barrier_per_warp_active.pct": {
+      "value": 0.04,
+      "unit": "%"
+    },
+    "smsp__warp_issue_stalled_membar_per_warp_active.pct": {
+      "value": 0.0,
+      "unit": "%"
+    },
+    "smsp__warp_issue_stalled_mio_throttle_per_warp_active.pct": {
+      "value": 0.0,
+      "unit": "%"
+    },
+    "smsp__warp_issue_stalled_math_pipe_throttle_per_warp_active.pct": {
+      "value": 0.0,
+      "unit": "%"
+    },
+    "smsp__warp_issue_stalled_not_selected_per_warp_active.pct": {
+      "value": 0.0,
+      "unit": "%"
+    },
+    "smsp__warp_issue_stalled_no_instruction_per_warp_active.pct": {
+      "value": 0.25,
+      "unit": "%"
+    },
+    "smsp__warp_issue_stalled_dispatch_stall_per_warp_active.pct": {
+      "value": 0.27,
+      "unit": "%"
+    }
+  },
+  "dynamic_instruction_counts_by_opcode": {
+    "PRMT": 1968128,
+    "LOP3.LUT": 1104256,
+    "LDS.U8": 786432,
+    "IMAD.U32": 669824,
+    "IMAD.SHL.U32": 526464,
+    "HMUL2.BF16_V2": 524288,
+    "SHF.R.U32.HI": 395776,
+    "UMOV": 331392,
+    "UIADD3": 309888,
+    "FMUL": 278528,
+    "F2FP.F16.E4M3.UNPACK_B": 262144,
+    "HADD2.F32": 262144,
+    "F2FP.BF16.F32.PACK_AB": 262144,
+    "BRA": 243584,
+    "SYNCS.PHASECHK.TRANS64.TRYWAIT": 145920,
+    "WARPGROUP.ARRIVE": 131072,
+    "HGMMA.64x64x16.F32.BF16": 131072,
+    "ULEA": 130048,
+    "WARPGROUP.DEPBAR.LE": 130048,
+    "IMAD": 114688,
+    "USEL": 111616,
+    "VIADD": 109568,
+    "IMAD.IADD": 77824,
+    "SHF.L.U32": 72448,
+    "NANOSLEEP.SYNCS": 72064,
+    "SYNCS.PHASECHK.TRANS64": 72064,
+    "SHF.R.S32.HI": 71936,
+    "UISETP.NE.AND": 71680,
+    "SHF.R.U64": 65536,
+    "USHF.R.S32.HI": 63488,
+    "USHF.R.U64": 63488,
+    "USHF.L.U32": 42240,
+    "ISETP.GT.AND": 39936,
+    "SYNCS.ARRIVE.TRANS64.RED.A1T0": 32768,
+    "UPRMT": 32256,
+    "UIADD3.X": 25344,
+    "UTMALDG.3D": 24576,
+    "IMAD.MOV": 24576,
+    "ISETP.NE.AND": 20608,
+    "BSYNC": 19072,
+    "IMAD.MOV.U32": 18560,
+    "IABS": 16384,
+    "IMAD.HI.U32": 16384,
+    "LDC": 11520,
+    "BSSY": 10752,
+    "NOP": 10624,
+    "ELECT": 9600,
+    "ISETP.GE.AND": 9344,
+    "ULOP3.LUT": 9216,
+    "ISETP.GT.U32.AND": 8704,
+    "STS.64": 8192,
+    "SYNCS.ARRIVE.TRANS64": 8192,
+    "I2F.RP": 8192,
+    "MUFU.RCP": 8192,
+    "F2I.FTZ.U32.TRUNC.NTZ": 8192,
+    "ISETP.GE.U32.AND": 8192,
+    "R2UR": 8192,
+    "LEA.HI": 6272,
+    "S2UR": 5376,
+    "SHFL.IDX": 4096,
+    "ULDC.64": 4096,
+    "BAR.SYNC.DEFER_BLOCKING": 3072,
+    "ISETP.NE.U32.AND": 2560,
+    "ISETP.NE.AND.EX": 2560,
+    "EXIT": 1792,
+    "S2R": 1536,
+    "SEL": 1408,
+    "FENCE.VIEW.ASYNC.S": 1280,
+    "ISETP.NE.OR": 1024,
+    "SYNCS.EXCH.64": 1024,
+    "IADD3": 1024,
+    "MEMBAR.ALL.CTA": 1024,
+    "DEPBAR.LE": 768,
+    "LEA": 640,
+    "UTMACCTL.PF": 512,
+    "USHF.R.U32.HI": 512,
+    "R2P": 512,
+    "UTMASTG.3D": 256,
+    "UTMACMDFLUSH": 256,
+    "ISETP.EQ.XOR": 128,
+    "LDC.64": 0,
+    "LDG.E": 0,
+    "IMAD.WIDE": 0
+  },
+  "top_sampled_pcs": [
+    {
+      "offset_from_first_instruction": "0x2330",
+      "address": "0x7498aba38330",
+      "sass": "F2FP.F16.E4M3.UNPACK_B R13, R13",
+      "samples": 25124,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_long_sb": 25118,
+        "stall_selected": 2,
+        "stall_wait": 4,
+        "stall_long_sb (Not Issued)": 25116,
+        "stall_wait (Not Issued)": 4
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x42d0",
+      "address": "0x7498aba3a2d0",
+      "sass": "@!P0  BRA 0x7498aba3aa30",
+      "samples": 3575,
+      "instructions_executed": 8192,
+      "stalls": {
+        "stall_long_sb": 3574,
+        "stall_selected": 1,
+        "stall_long_sb (Not Issued)": 3474
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x28f0",
+      "address": "0x7498aba388f0",
+      "sass": "@!P0  BRA 0x7498aba3a9d0",
+      "samples": 3548,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_long_sb": 3544,
+        "stall_selected": 2,
+        "stall_wait": 2,
+        "stall_long_sb (Not Issued)": 3504,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x4a50",
+      "address": "0x7498aba3aa50",
+      "sass": "@!P0  NANOSLEEP.SYNCS 0x989680",
+      "samples": 607,
+      "instructions_executed": 40064,
+      "stalls": {
+        "stall_long_sb": 604,
+        "stall_selected": 1,
+        "stall_wait": 2,
+        "stall_long_sb (Not Issued)": 560,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x7e0",
+      "address": "0x7498aba367e0",
+      "sass": "@P0   BRA 0x7498aba36810",
+      "samples": 72,
+      "instructions_executed": 512,
+      "stalls": {
+        "stall_long_sb": 72,
+        "stall_long_sb (Not Issued)": 72
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x25a0",
+      "address": "0x7498aba385a0",
+      "sass": "HGMMA.64x64x16.F32.BF16 R24, R64, gdesc[UR16], R24, gsb0",
+      "samples": 42,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 3,
+        "stall_wait": 12,
+        "stall_wait (Not Issued)": 12
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x1d10",
+      "address": "0x7498aba37d10",
+      "sass": "HGMMA.64x64x16.F32.BF16 R24, R56, gdesc[UR4], R24, gsb0",
+      "samples": 37,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 4
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2170",
+      "address": "0x7498aba38170",
+      "sass": "HGMMA.64x64x16.F32.BF16 R24, R60, gdesc[UR16], R24, gsb0",
+      "samples": 37,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 17,
+        "stall_wait (Not Issued)": 17
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2890",
+      "address": "0x7498aba38890",
+      "sass": "HGMMA.64x64x16.F32.BF16 R24, R68, gdesc[UR16], R24, gsb0",
+      "samples": 35,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 20,
+        "stall_wait (Not Issued)": 20
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2a40",
+      "address": "0x7498aba38a40",
+      "sass": "LDS.U8 R19, [R6+UR7+0x100]",
+      "samples": 33,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 4,
+        "stall_wait": 29,
+        "stall_wait (Not Issued)": 29
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x440",
+      "address": "0x7498aba36440",
+      "sass": "ULDC.64 UR4, c[0x0][0x7b0]",
+      "samples": 30,
+      "instructions_executed": 1024,
+      "stalls": {
+        "stall_imc": 20,
+        "stall_long_sb": 1,
+        "stall_no_inst": 9,
+        "stall_imc (Not Issued)": 20,
+        "stall_long_sb (Not Issued)": 1,
+        "stall_no_inst (Not Issued)": 8
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x1c80",
+      "address": "0x7498aba37c80",
+      "sass": "ULEA UR10, UR5, UR14, 0x9",
+      "samples": 20,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_branch_resolving": 8,
+        "stall_no_inst": 12,
+        "stall_branch_resolving (Not Issued)": 8,
+        "stall_no_inst (Not Issued)": 12
+      }
+    }
+  ],
+  "critical_neighborhoods": [
+    {
+      "offset_from_first_instruction": "0x2100",
+      "address": "0x7498aba38100",
+      "sass": "LDS.U8 R20, [R18]",
+      "samples": 0,
+      "instructions_executed": 31744,
+      "stalls": {}
+    },
+    {
+      "offset_from_first_instruction": "0x2110",
+      "address": "0x7498aba38110",
+      "sass": "SHF.R.S32.HI R22, RZ, 0x1f, R11",
+      "samples": 4,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 4
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2120",
+      "address": "0x7498aba38120",
+      "sass": "LDS.U8 R23, [R18+0x100]",
+      "samples": 16,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 7,
+        "stall_wait": 9,
+        "stall_wait (Not Issued)": 9
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2130",
+      "address": "0x7498aba38130",
+      "sass": "LDS.U8 R17, [R18+0x4]",
+      "samples": 14,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 12,
+        "stall_wait (Not Issued)": 12
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2140",
+      "address": "0x7498aba38140",
+      "sass": "LDS.U8 R19, [R18+0x104]",
+      "samples": 10,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 3,
+        "stall_wait": 7,
+        "stall_wait (Not Issued)": 7
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2150",
+      "address": "0x7498aba38150",
+      "sass": "LDS.U8 R13, [R10+0x5088]",
+      "samples": 14,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 1,
+        "stall_wait": 13,
+        "stall_wait (Not Issued)": 13
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2160",
+      "address": "0x7498aba38160",
+      "sass": "WARPGROUP.ARRIVE",
+      "samples": 7,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 7
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2170",
+      "address": "0x7498aba38170",
+      "sass": "HGMMA.64x64x16.F32.BF16 R24, R60, gdesc[UR16], R24, gsb0",
+      "samples": 37,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 17,
+        "stall_wait (Not Issued)": 17
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2180",
+      "address": "0x7498aba38180",
+      "sass": "UMOV UR18, UR6",
+      "samples": 7,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_no_inst": 2,
+        "stall_selected": 5,
+        "stall_no_inst (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2190",
+      "address": "0x7498aba38190",
+      "sass": "UMOV UR19, 0x40000040",
+      "samples": 5,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 5
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x21a0",
+      "address": "0x7498aba381a0",
+      "sass": "ULEA UR6, UR4, UR8, 0x3",
+      "samples": 1,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 1
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x21b0",
+      "address": "0x7498aba381b0",
+      "sass": "UIADD3 UR4, UR4, 0x1, URZ",
+      "samples": 8,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 5,
+        "stall_wait": 3,
+        "stall_wait (Not Issued)": 3
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x21c0",
+      "address": "0x7498aba381c0",
+      "sass": "UIADD3 UR6, UR6, 0x5410, URZ",
+      "samples": 8,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 3,
+        "stall_wait": 5,
+        "stall_wait (Not Issued)": 5
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x21d0",
+      "address": "0x7498aba381d0",
+      "sass": "UISETP.NE.AND UP0, UPT, UR4, 0x2, UPT",
+      "samples": 6,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 1,
+        "stall_wait": 5,
+        "stall_wait (Not Issued)": 5
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x21e0",
+      "address": "0x7498aba381e0",
+      "sass": "UPRMT UR6, URZ, 0x654, UR6",
+      "samples": 7,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 3,
+        "stall_wait": 4,
+        "stall_wait (Not Issued)": 4
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x21f0",
+      "address": "0x7498aba381f0",
+      "sass": "USEL UR4, UR4, URZ, UP0",
+      "samples": 9,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 5,
+        "stall_wait": 4,
+        "stall_wait (Not Issued)": 4
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2200",
+      "address": "0x7498aba38200",
+      "sass": "PRMT R20, R23, 0x7604, R20",
+      "samples": 6,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 6
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2210",
+      "address": "0x7498aba38210",
+      "sass": "IMAD.U32 R23, RZ, RZ, UR11",
+      "samples": 3,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 3
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2220",
+      "address": "0x7498aba38220",
+      "sass": "PRMT R20, R17, 0x7054, R20",
+      "samples": 12,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 6,
+        "stall_wait": 6,
+        "stall_wait (Not Issued)": 6
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2230",
+      "address": "0x7498aba38230",
+      "sass": "SHF.R.U64 R17, R11, 0x1, R22",
+      "samples": 4,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 2,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2240",
+      "address": "0x7498aba38240",
+      "sass": "PRMT R20, R19, 0x654, R20",
+      "samples": 2,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 1,
+        "stall_wait": 1,
+        "stall_wait (Not Issued)": 1
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2250",
+      "address": "0x7498aba38250",
+      "sass": "IMAD.U32 R19, RZ, RZ, UR9",
+      "samples": 0,
+      "instructions_executed": 31744,
+      "stalls": {}
+    },
+    {
+      "offset_from_first_instruction": "0x2260",
+      "address": "0x7498aba38260",
+      "sass": "IMAD.IADD R72, R6, 0x1, R17",
+      "samples": 6,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 4,
+        "stall_wait": 2,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2270",
+      "address": "0x7498aba38270",
+      "sass": "LOP3.LUT R18, R20, 0x7777, RZ, 0xc0, !PT",
+      "samples": 6,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 6
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2280",
+      "address": "0x7498aba38280",
+      "sass": "SHF.R.U32.HI R12, RZ, 0x2, R20",
+      "samples": 12,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 10,
+        "stall_wait (Not Issued)": 5
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2290",
+      "address": "0x7498aba38290",
+      "sass": "PRMT R18, R19, R18, 0x3020100",
+      "samples": 10,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_dispatch": 5,
+        "stall_selected": 3,
+        "stall_wait": 2,
+        "stall_dispatch (Not Issued)": 5,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x22a0",
+      "address": "0x7498aba382a0",
+      "sass": "F2FP.F16.E4M3.UNPACK_B R19, R16",
+      "samples": 13,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 11,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x22b0",
+      "address": "0x7498aba382b0",
+      "sass": "SHF.R.U32.HI R16, RZ, 0x10, R20",
+      "samples": 8,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 1,
+        "stall_wait": 7
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x22c0",
+      "address": "0x7498aba382c0",
+      "sass": "LOP3.LUT R12, R12, 0x3333, RZ, 0xc0, !PT",
+      "samples": 16,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 14,
+        "stall_wait (Not Issued)": 6
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x22d0",
+      "address": "0x7498aba382d0",
+      "sass": "HADD2.F32 R19, -RZ, R19.H0_H0",
+      "samples": 11,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_dispatch": 6,
+        "stall_selected": 5
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x22e0",
+      "address": "0x7498aba382e0",
+      "sass": "SHF.R.U32.HI R20, RZ, 0x12, R20",
+      "samples": 1,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 1
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x22f0",
+      "address": "0x7498aba382f0",
+      "sass": "LOP3.LUT R16, R16, 0x7777, RZ, 0xc0, !PT",
+      "samples": 10,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 8,
+        "stall_wait (Not Issued)": 3
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2300",
+      "address": "0x7498aba38300",
+      "sass": "PRMT R12, R23, R12, 0xc0804000",
+      "samples": 14,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 12,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2310",
+      "address": "0x7498aba38310",
+      "sass": "PRMT R11, R18, 0x4140, R7",
+      "samples": 10,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 4,
+        "stall_wait": 6,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2320",
+      "address": "0x7498aba38320",
+      "sass": "LOP3.LUT R23, R20, 0x3333, RZ, 0xc0, !PT",
+      "samples": 8,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 4,
+        "stall_wait": 4,
+        "stall_wait (Not Issued)": 4
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2330",
+      "address": "0x7498aba38330",
+      "sass": "F2FP.F16.E4M3.UNPACK_B R13, R13",
+      "samples": 25124,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_long_sb": 25118,
+        "stall_selected": 2,
+        "stall_wait": 4,
+        "stall_long_sb (Not Issued)": 25116,
+        "stall_wait (Not Issued)": 4
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2340",
+      "address": "0x7498aba38340",
+      "sass": "IMAD.SHL.U32 R22, R11, 0x40, RZ",
+      "samples": 4,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 4
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2350",
+      "address": "0x7498aba38350",
+      "sass": "PRMT R20, R73, R16, 0x3020100",
+      "samples": 1,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 1
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2360",
+      "address": "0x7498aba38360",
+      "sass": "PRMT R11, R12, 0x1404, R7",
+      "samples": 9,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 6,
+        "stall_wait": 3,
+        "stall_wait (Not Issued)": 3
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2370",
+      "address": "0x7498aba38370",
+      "sass": "HADD2.F32 R13, -RZ, R13.H0_H0",
+      "samples": 3,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 3
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2380",
+      "address": "0x7498aba38380",
+      "sass": "PRMT R16, R74, R23, 0xc0804000",
+      "samples": 1,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 1
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2390",
+      "address": "0x7498aba38390",
+      "sass": "FMUL R23, R19, 2.384185791015625e-07",
+      "samples": 7,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 7
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x23a0",
+      "address": "0x7498aba383a0",
+      "sass": "LOP3.LUT R11, R22, R11, RZ, 0xfc, !PT",
+      "samples": 3,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 3
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x23b0",
+      "address": "0x7498aba383b0",
+      "sass": "FMUL R19, R13, 2.384185791015625e-07",
+      "samples": 5,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 4,
+        "stall_wait": 1,
+        "stall_wait (Not Issued)": 1
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x23c0",
+      "address": "0x7498aba383c0",
+      "sass": "PRMT R12, R12, 0x3424, R7",
+      "samples": 3,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 3
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2880",
+      "address": "0x7498aba38880",
+      "sass": "WARPGROUP.ARRIVE",
+      "samples": 18,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 7,
+        "stall_wait": 11,
+        "stall_wait (Not Issued)": 11
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2890",
+      "address": "0x7498aba38890",
+      "sass": "HGMMA.64x64x16.F32.BF16 R24, R68, gdesc[UR16], R24, gsb0",
+      "samples": 35,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 20,
+        "stall_wait (Not Issued)": 20
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x28a0",
+      "address": "0x7498aba388a0",
+      "sass": "WARPGROUP.DEPBAR.LE gsb0, 0x3",
+      "samples": 9,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 1,
+        "stall_wait": 8,
+        "stall_wait (Not Issued)": 8
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x28b0",
+      "address": "0x7498aba388b0",
+      "sass": "SYNCS.ARRIVE.TRANS64.RED.A1T0 RZ, [UR6], RZ",
+      "samples": 7,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 3,
+        "stall_wait": 4,
+        "stall_wait (Not Issued)": 4
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x28c0",
+      "address": "0x7498aba388c0",
+      "sass": "@P0   BRA 0x7498aba38900",
+      "samples": 8,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 8
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x28d0",
+      "address": "0x7498aba388d0",
+      "sass": "SHF.L.U32 R10, R21, 0x1f, RZ",
+      "samples": 16,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 3,
+        "stall_wait": 13,
+        "stall_wait (Not Issued)": 13
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x28e0",
+      "address": "0x7498aba388e0",
+      "sass": "SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR7+0x5400], R10",
+      "samples": 17,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 5,
+        "stall_wait": 12,
+        "stall_wait (Not Issued)": 12
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x28f0",
+      "address": "0x7498aba388f0",
+      "sass": "@!P0  BRA 0x7498aba3a9d0",
+      "samples": 3548,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_long_sb": 3544,
+        "stall_selected": 2,
+        "stall_wait": 2,
+        "stall_long_sb (Not Issued)": 3504,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2900",
+      "address": "0x7498aba38900",
+      "sass": "USHF.L.U32 UR6, UR5, 0xc, URZ",
+      "samples": 10,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 8,
+        "stall_wait (Not Issued)": 8
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x2910",
+      "address": "0x7498aba38910",
+      "sass": "IMAD.U32 R13, RZ, RZ, UR5",
+      "samples": 9,
+      "instructions_executed": 31744,
+      "stalls": {
+        "stall_selected": 7,
+        "stall_wait": 2,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x42a0",
+      "address": "0x7498aba3a2a0",
+      "sass": "SHF.L.U32 R3, R3, 0x1f, RZ",
+      "samples": 2,
+      "instructions_executed": 8192,
+      "stalls": {
+        "stall_selected": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x42b0",
+      "address": "0x7498aba3a2b0",
+      "sass": "SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [UR7+0x5410], R3",
+      "samples": 3,
+      "instructions_executed": 8192,
+      "stalls": {
+        "stall_selected": 2,
+        "stall_wait": 1,
+        "stall_wait (Not Issued)": 1
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x42c0",
+      "address": "0x7498aba3a2c0",
+      "sass": "@!P1  LDC R4, c[0x0][0x70c]",
+      "samples": 6,
+      "instructions_executed": 8192,
+      "stalls": {
+        "stall_wait": 6,
+        "stall_wait (Not Issued)": 6
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x42d0",
+      "address": "0x7498aba3a2d0",
+      "sass": "@!P0  BRA 0x7498aba3aa30",
+      "samples": 3575,
+      "instructions_executed": 8192,
+      "stalls": {
+        "stall_long_sb": 3574,
+        "stall_selected": 1,
+        "stall_long_sb (Not Issued)": 3474
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x42e0",
+      "address": "0x7498aba3a2e0",
+      "sass": "UIADD3 UR8, UP0, UR14, 0xf0, URZ",
+      "samples": 6,
+      "instructions_executed": 8192,
+      "stalls": {
+        "stall_branch_resolving": 2,
+        "stall_wait": 4,
+        "stall_branch_resolving (Not Issued)": 2,
+        "stall_wait (Not Issued)": 4
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x42f0",
+      "address": "0x7498aba3a2f0",
+      "sass": "@!P1  SYNCS.ARRIVE.TRANS64 RZ, [UR7+0x5400], R4",
+      "samples": 0,
+      "instructions_executed": 8192,
+      "stalls": {}
+    },
+    {
+      "offset_from_first_instruction": "0x4a30",
+      "address": "0x7498aba3aa30",
+      "sass": "IMAD.U32 R8, RZ, RZ, UR7",
+      "samples": 8,
+      "instructions_executed": 40064,
+      "stalls": {
+        "stall_branch_resolving": 4,
+        "stall_no_inst": 4,
+        "stall_branch_resolving (Not Issued)": 4,
+        "stall_no_inst (Not Issued)": 4
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x4a40",
+      "address": "0x7498aba3aa40",
+      "sass": "SYNCS.PHASECHK.TRANS64.TRYWAIT P0, [R8+URZ+0x5410], R3",
+      "samples": 2,
+      "instructions_executed": 40064,
+      "stalls": {
+        "stall_wait": 2,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x4a50",
+      "address": "0x7498aba3aa50",
+      "sass": "@!P0  NANOSLEEP.SYNCS 0x989680",
+      "samples": 607,
+      "instructions_executed": 40064,
+      "stalls": {
+        "stall_long_sb": 604,
+        "stall_selected": 1,
+        "stall_wait": 2,
+        "stall_long_sb (Not Issued)": 560,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x4a60",
+      "address": "0x7498aba3aa60",
+      "sass": "@!P0  SYNCS.PHASECHK.TRANS64 P0, [R8+URZ+0x5410], R3",
+      "samples": 2,
+      "instructions_executed": 40064,
+      "stalls": {
+        "stall_wait": 2,
+        "stall_wait (Not Issued)": 2
+      }
+    },
+    {
+      "offset_from_first_instruction": "0x4a70",
+      "address": "0x7498aba3aa70",
+      "sass": "@!P0  BRA 0x7498aba3aa30",
+      "samples": 13,
+      "instructions_executed": 40064,
+      "stalls": {
+        "stall_long_sb": 12,
+        "stall_selected": 1,
+        "stall_long_sb (Not Issued)": 12
+      }
+    }
+  ],
+  "accounting": {
+    "unique_read_bytes": 19267584,
+    "cta_repeated_activation_bytes": 50331648,
+    "raw_output_bytes": 1572864,
+    "l2_read_bytes": 53061952,
+    "l2_write_bytes": 3343616,
+    "logical_flops": 3221225472,
+    "padded_tile_flops": 4294967296,
+    "expected_warp_tensor_instructions": 131072
+  },
+  "limitations": [
+    "NCU kernel replay, cache-control all, clock-control none; duration is instrumented, not a paired score.",
+    "PC samples mark a stalled consumption point; they do not prove the named instruction itself is slow.",
+    "Long-scoreboard attribution at F2FP waits on R13 most recently written by LDS.U8; the precise scoreboard/scheduling cause is not causally isolated.",
+    "DRAM output writes may remain dirty in L2 during the measured kernel; L2 internal/write amplification and per-input traffic are not separated by these aggregate counters.",
+    "Stall fractions use different warp-active and sample denominators; do not add them or infer achievable speedup."
+  ],
+  "evidence_interpretation": [
+    {
+      "claim": "No large excess DRAM volume or saturated DRAM/L2 throughput explains the gap",
+      "evidence": "DRAM read19290112B versus unique19267584B; throughput1.79%; L2read53061952B with71.26%hit and2.05%throughput",
+      "limit": "Low aggregate bandwidth does not exclude memory/TMA latency; CTA-repeated X requests differ from unique input bytes."
+    },
+    {
+      "claim": "The intended complete tensor work executes, but tensor supply is sparse",
+      "evidence": "131072warp tensor instructions =128CTA*64Ktiles*4k16*4warps; tensor elapsed1.37%, active1.46%; scheduler issue3.37%, eligible.03warp/cycle",
+      "limit": "128CTAs for132SMs and3CTA/SM capacity give.32 theoretical occupancy waves; actual active/eligible averages use scheduler-active denominators."
+    },
+    {
+      "claim": "Main exposed waiting consumption is the scale operand/pipeline dependency",
+      "evidence": "35170samples/33798not-issued;33007long_sb. offset0x2330 F2FP.F16.E4M3.UNPACK_B R13,R13 has25124samples/25118long_sb; closest R13 producer0x2150 LDS.U8 R13,[R10+0x5088], with0x2170 HGMMA before its consumption. Two TRYWAIT-following BRA sites0x28f0/0x42d0 have3548/3575samples.",
+      "limit": "A sampled waiting instruction is not the slow producer. This does not isolate intrinsic LDS latency, FP8 conversion throughput, shared-bank conflicts, TMA completion or encoded scoreboard interactions."
+    },
+    {
+      "claim": "The current grid supplies little parallel latency hiding",
+      "evidence": "actual128CTA/256threads,132SM device, capacity3CTA/SM; active1.25warp per scheduler versus eligible.03",
+      "limit": "No geometry change was tested and no achievable speedup follows from occupancy or stall fractions."
+    }
+  ],
+  "additional_unknowns": [
+    "DRAMwrite49408B is not the complete raw output size1572864B: dirty output may remain in L2 over the kernel measurement; no omitted work is inferred.",
+    "L2write3343616B exceeds raw output but aggregate counters do not separate epilogue/internal writes or transaction effects.",
+    "No shared-memory conflict/wavefront or detailed TMA latency counters were requested, and no encoded scoreboard dependency audit was performed.",
+    "No complete layer/weighted-score improvement is measured; H50 proxy and current service boundaries remain different."
+  ],
+  "next_experiment_suggestion_only": {
+    "hypothesis": "Moving exact K16 scale load/conversion earlier relative to GMMA reduces the exposed scale operand/pipeline dependency.",
+    "single_factor": "Extend scale-register prefetch distance in the same full-K GEMM; retain native packed weights/scales, exact E4M3/global semantics, tile64x64x64,2stages, scheduling topology and MMA work.",
+    "gates": "Same raw correctness/finite/deterministic checks, same-input paired cold-L2 complete GEMM timing; measure whether the0x2330-equivalent dependency hotspot moves or shrinks rather than assuming a speedup from93.79%long_sb.",
+    "status": "Recommendation only. No H53 source, registration, queue job or GPU run in this round."
+  },
+  "independent_review": {
+    "reviewer": "/root/decode_reviewer",
+    "scope": "Prelaunch range/stream/metric schema plus independent full source.csv PC/count aggregation",
+    "confirmed": "35170samples,33007long_sb,131072dynamic HGMMA count, R13 LDS.U8 producer and F2FP consumption; interpretation limitations reviewed."
+  }
+}
