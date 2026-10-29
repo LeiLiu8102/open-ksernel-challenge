@@ -1,0 +1,13 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H52",
+  "owner": "decode structural owner",
+  "workspace": "decode-h52-physical-20261028",
+  "question": "What physical traffic, tensor activity and PC-associated waits explain the exact frozen H48 native full-K GEMM gap?",
+  "independent": true,
+  "priority": 50,
+  "argv": [
+    "python",
+    "muse_decode_layer/dev/h52_frozen_rs_profile_retry.py"
+  ]
+}
