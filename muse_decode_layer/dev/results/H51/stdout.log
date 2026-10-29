@@ -1,0 +1,16 @@
+OKC_EVENT {"at": "2026-10-29T05:34:02.373606+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1165169739730833, "pid": 62062, "run_id": "q-9ad7136bf26942e8a8748f1c95f337c3", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-29T05:34:11.725439+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 4273528790299, "pid": 8443, "run_id": "q-9ad7136bf26942e8a8748f1c95f337c3", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-29T05:34:11.725692+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 4273529037159, "pid": 8443, "run_id": "q-9ad7136bf26942e8a8748f1c95f337c3", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-29T05:34:11.774406+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 4273577756899, "pid": 8450, "run_id": "q-9ad7136bf26942e8a8748f1c95f337c3", "source": "probe", "stage": "preparing"}
+OKC_EVENT {"at": "2026-10-29T05:34:22.247188+00:00", "details": {"outcome": "invalid_probe"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 4284050543121, "pid": 8450, "run_id": "q-9ad7136bf26942e8a8748f1c95f337c3", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-29T05:34:22.264594+00:00", "details": {"returncode": 1}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 4284067944945, "pid": 8443, "run_id": "q-9ad7136bf26942e8a8748f1c95f337c3", "source": "gpu_lock", "stage": "released"}
+Traceback (most recent call last):
+  File "/home/lei1liu/okc-ws/decode-h51-physical-20261028/muse_decode_layer/dev/h51_frozen_rs_profile.py", line 197, in <module>
+    child(args.child) if args.child else main()
+                                         ^^^^^^
+  File "/home/lei1liu/okc-ws/decode-h51-physical-20261028/muse_decode_layer/dev/h51_frozen_rs_profile.py", line 136, in main
+    probe.check("required_metrics_available", query.returncode == 0 and all(m in selected for m in REQUIRED))
+  File "/home/lei1liu/okc-ws/decode-h51-physical-20261028/tools/h100/probe.py", line 115, in check
+    raise InvalidProbe(f"{name}: {reason}")
+probe.InvalidProbe: required_metrics_available: 
+OKC_EVENT {"at": "2026-10-29T05:34:22.372158+00:00", "details": {}, "host": "cokeicedeMacBook-Pro.local", "monotonic_ns": 1165189739009916, "pid": 62075, "run_id": "q-9ad7136bf26942e8a8748f1c95f337c3", "source": "transport", "stage": "copying_back"}
