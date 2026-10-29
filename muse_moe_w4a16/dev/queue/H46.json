@@ -1,0 +1,7 @@
+{
+  "problem": "muse_moe_w4a16", "experiment": "H46", "owner": "moe owner",
+  "workspace": "moe-h46-grouped-floor-20261029",
+  "question": "Stage A architecture gate: does a single-launch, read-once-per-active-expert grouped-dispatch G1 traffic floor (no compute) beat current optimized production G1 on the real bs256/ep8/seed777 cohort, justifying a Stage B core-math attempt?",
+  "independent": true, "priority": 10,
+  "argv": ["python", "muse_moe_w4a16/dev/h46_grouped_gemm_floor.py"]
+}
