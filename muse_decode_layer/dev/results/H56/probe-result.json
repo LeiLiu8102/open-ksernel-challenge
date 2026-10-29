@@ -1,0 +1,486 @@
+{
+  "candidate_sha256": "0d09529af3125adacc4754b62863a7448c37f367c56b2459748d0841fc00a52a",
+  "checks": [
+    {
+      "kind": "validity",
+      "name": "candidate_matches_frozen_h33",
+      "observed": "0d09529af3125adacc4754b62863a7448c37f367c56b2459748d0841fc00a52a",
+      "passed": true,
+      "reason": "measure the exact adopted main candidate, not a different file"
+    },
+    {
+      "kind": "validity",
+      "name": "decode1_rows",
+      "observed": [
+        [
+          "decode 1",
+          {
+            "batch": 1,
+            "ctx": 80000,
+            "dist": "soft",
+            "layer": "sliding",
+            "page": 1
+          },
+          46
+        ],
+        [
+          "decode 1",
+          {
+            "batch": 1,
+            "ctx": 80000,
+            "dist": "soft",
+            "layer": "full",
+            "page": 1
+          },
+          16
+        ]
+      ],
+      "passed": true,
+      "reason": "TASK.md must still list exactly the sliding+full decode-1 scored rows"
+    },
+    {
+      "kind": "validity",
+      "name": "d1s_correct_0",
+      "observed": "update relative L2 error 1.055e-02 (worst row 1.055e-02) [bound 0.119]; attention input relative L2 error 7.125e-03 (worst row 7.125e-03) [bound 0.077]",
+      "passed": true,
+      "reason": "must still pass the real checker before timing it"
+    },
+    {
+      "kind": "validity",
+      "name": "d1s_correct_1",
+      "observed": "update relative L2 error 1.055e-02 (worst row 1.055e-02) [bound 0.119]; attention input relative L2 error 7.125e-03 (worst row 7.125e-03) [bound 0.077]",
+      "passed": true,
+      "reason": "must still pass the real checker before timing it"
+    },
+    {
+      "kind": "validity",
+      "name": "d1s_wall_finite_positive",
+      "observed": [
+        114.12800173275173,
+        112.3360029887408,
+        113.6799983214587,
+        112.49599675647914,
+        112.11200128309429,
+        112.71999846212566,
+        111.69599811546504,
+        111.50399665348232
+      ],
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "kind": "validity",
+      "name": "d1s_kernel_rows_present",
+      "observed": 13,
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "kind": "validity",
+      "name": "d1f_correct_0",
+      "observed": "update relative L2 error 5.826e-02 (worst row 5.826e-02) [bound 0.149]; attention input relative L2 error 3.778e-02 (worst row 3.778e-02) [bound 0.097]",
+      "passed": true,
+      "reason": "must still pass the real checker before timing it"
+    },
+    {
+      "kind": "validity",
+      "name": "d1f_correct_1",
+      "observed": "update relative L2 error 5.826e-02 (worst row 5.826e-02) [bound 0.149]; attention input relative L2 error 3.778e-02 (worst row 3.778e-02) [bound 0.097]",
+      "passed": true,
+      "reason": "must still pass the real checker before timing it"
+    },
+    {
+      "kind": "validity",
+      "name": "d1f_wall_finite_positive",
+      "observed": [
+        129.8399947118014,
+        125.84000150673091,
+        126.99199537746608,
+        127.43999878875911,
+        126.9279948901385,
+        125.48800627700984,
+        126.6719929408282,
+        125.84000150673091
+      ],
+      "passed": true,
+      "reason": ""
+    },
+    {
+      "kind": "validity",
+      "name": "d1f_kernel_rows_present",
+      "observed": 15,
+      "passed": true,
+      "reason": ""
+    }
+  ],
+  "conclusion": "measured actual kernel_fn launch count and wall-clock/serial-kernel-sum gap share at both decode-1 shapes against TASK.md's floors; no fusion attempted",
+  "events": [
+    {
+      "at": "2026-10-29T23:19:16.233461+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 2472025924522,
+      "pid": 6757,
+      "run_id": "q-a5935d10fc874cec817e0a79b19d3d29",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-29T23:19:34.955335+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 2490747799381,
+      "pid": 6757,
+      "run_id": "q-a5935d10fc874cec817e0a79b19d3d29",
+      "source": "probe",
+      "stage": "checking"
+    },
+    {
+      "at": "2026-10-29T23:19:35.204176+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 2490996639116,
+      "pid": 6757,
+      "run_id": "q-a5935d10fc874cec817e0a79b19d3d29",
+      "source": "probe",
+      "stage": "checking"
+    },
+    {
+      "at": "2026-10-29T23:19:35.337631+00:00",
+      "details": {
+        "outcome": "diagnostic_complete"
+      },
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 2491130092947,
+      "pid": 6757,
+      "run_id": "q-a5935d10fc874cec817e0a79b19d3d29",
+      "source": "probe",
+      "stage": "probe_finished"
+    }
+  ],
+  "experiment": "H56",
+  "note": "serial_kernel_sum_us sums each kernel-name row's own measured device-active time per replay (CUDA-activity-only torch.profiler, aggregated across every row, not just the printed top 40). If any kernels overlap on concurrent streams (e.g. an MoE route side stream), gap_us is only an upper-bound estimate of unexplained dispatch/gap time, not a proven additive savings bound. launch_count_per_replay is the actual measured total launches per kernel_fn graph replay at this shape, not the static ~12-13 guess.",
+  "outcome": "diagnostic_complete",
+  "reference_weights_seed": 5353,
+  "resources": {},
+  "results": {
+    "d1f": {
+      "case": {
+        "batch": 1,
+        "ctx": 80000,
+        "dist": "soft",
+        "layer": "full",
+        "local_start": 0,
+        "page": 1
+      },
+      "distinct_kernel_names": 15,
+      "floor_us": 44.2,
+      "gap_share_of_floor": -11.042728138561396,
+      "gap_share_of_wall": -3.8712609869796184,
+      "gap_us": -488.08858372441375,
+      "launch_count_per_replay": 18.0,
+      "serial_kernel_sum_us": 614.1685833333328,
+      "top_kernels": [
+        {
+          "avg_us": 286.1194166666667,
+          "count_per_replay": 1.0,
+          "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::opera"
+        },
+        {
+          "avg_us": 181.95745833333308,
+          "count_per_replay": 1.0,
+          "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::Ten"
+        },
+        {
+          "avg_us": 48.918499999999824,
+          "count_per_replay": 4.0,
+          "name": "gemv_mma"
+        },
+        {
+          "avg_us": 40.714416666666715,
+          "count_per_replay": 1.0,
+          "name": "gmf_n1_r1"
+        },
+        {
+          "avg_us": 14.97199999999979,
+          "count_per_replay": 1.0,
+          "name": "_router_gemv_kernel"
+        },
+        {
+          "avg_us": 14.55733333333336,
+          "count_per_replay": 1.0,
+          "name": "_attn_bd_kernel"
+        },
+        {
+          "avg_us": 5.246791666666733,
+          "count_per_replay": 1.0,
+          "name": "_ffn_boundary_kernel"
+        },
+        {
+          "avg_us": 4.802666666666407,
+          "count_per_replay": 1.0,
+          "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, false, true, false, true>(sglang::NormResidualParams)"
+        },
+        {
+          "avg_us": 3.5705416666666756,
+          "count_per_replay": 1.0,
+          "name": "_rmsnorm_rows_kernel"
+        },
+        {
+          "avg_us": 3.0693333333333803,
+          "count_per_replay": 1.0,
+          "name": "void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 8, 0, 1>, true>(sglang::muse_spark::RoutingParams)"
+        },
+        {
+          "avg_us": 3.0680833333331066,
+          "count_per_replay": 1.0,
+          "name": "_attn_bd_combine_kernel"
+        },
+        {
+          "avg_us": 3.06404166666681,
+          "count_per_replay": 1.0,
+          "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul>, false>(int, at::native::FillFunctor<float>, std::array"
+        },
+        {
+          "avg_us": 1.924041666666805,
+          "count_per_replay": 1.0,
+          "name": "_qk_prep_kernel"
+        },
+        {
+          "avg_us": 1.4440000000000548,
+          "count_per_replay": 1.0,
+          "name": "route_kernel"
+        },
+        {
+          "avg_us": 0.739958333333315,
+          "count_per_replay": 1.0,
+          "name": "Memset (Device)"
+        }
+      ],
+      "wall_samples_us": [
+        129.8399947118014,
+        125.84000150673091,
+        126.99199537746608,
+        127.43999878875911,
+        126.9279948901385,
+        125.48800627700984,
+        126.6719929408282,
+        125.84000150673091,
+        126.51199917308986,
+        125.71200053207576,
+        125.84000150673091,
+        126.57599966041744,
+        126.25599722377956,
+        125.13599614612758,
+        125.93599478714168,
+        126.12799624912441,
+        127.11999635212123,
+        127.37599830143154,
+        125.80799381248653,
+        127.37599830143154,
+        127.15200404636562,
+        127.43999878875911,
+        125.93599478714168,
+        126.48000638000667,
+        127.7279935311526,
+        126.09600345604122,
+        125.19999663345516,
+        125.64800004474819,
+        125.96800248138607,
+        126.31999771110713,
+        125.42400578968227,
+        125.74399332515895,
+        126.12799624912441,
+        126.31999771110713,
+        127.34400550834835,
+        125.93599478714168,
+        125.99999527446926,
+        126.31999771110713,
+        126.79999391548336,
+        125.32799760811031,
+        126.16000394336879,
+        125.90400199405849,
+        125.3600053023547,
+        125.93599478714168,
+        125.48800627700984,
+        126.86399440281093,
+        125.8719942998141,
+        125.67999283783138,
+        126.70400063507259,
+        125.48800627700984,
+        125.42400578968227,
+        125.93599478714168,
+        127.43999878875911,
+        126.19199673645198,
+        126.38399819843471,
+        126.60799245350063,
+        127.63200025074184,
+        128.11199645511806,
+        125.8719942998141,
+        125.96800248138607,
+        126.06399576179683,
+        125.8719942998141,
+        124.91200189106166,
+        124.97600237838924
+      ],
+      "wall_us_median": 126.07999960891902,
+      "weight": 16
+    },
+    "d1s": {
+      "case": {
+        "batch": 1,
+        "ctx": 80000,
+        "dist": "soft",
+        "layer": "sliding",
+        "local_start": 224,
+        "page": 1
+      },
+      "distinct_kernel_names": 13,
+      "floor_us": 40.0,
+      "gap_share_of_floor": -12.216104205113552,
+      "gap_share_of_wall": -4.335026391689744,
+      "gap_us": -488.6441682045421,
+      "launch_count_per_replay": 16.0,
+      "serial_kernel_sum_us": 601.3641666666678,
+      "top_kernels": [
+        {
+          "avg_us": 285.9270416666671,
+          "count_per_replay": 1.0,
+          "name": "void at::native::unrolled_elementwise_kernel<at::native::direct_copy_kernel_cuda(at::TensorIteratorBase&)::{lambda()#3}::operator()() const::{lambda()#4}::opera"
+        },
+        {
+          "avg_us": 181.84499999999994,
+          "count_per_replay": 1.0,
+          "name": "void at::native::reduce_kernel<512, 1, at::native::ReduceOp<long, at::native::func_wrapper_t<long, at::native::sum_functor<long, long, long>::operator()(at::Ten"
+        },
+        {
+          "avg_us": 48.642250000000104,
+          "count_per_replay": 4.0,
+          "name": "gemv_mma"
+        },
+        {
+          "avg_us": 39.90487500000015,
+          "count_per_replay": 1.0,
+          "name": "gmf_n1_r1"
+        },
+        {
+          "avg_us": 14.950499999999787,
+          "count_per_replay": 1.0,
+          "name": "_router_gemv_kernel"
+        },
+        {
+          "avg_us": 8.005291666666608,
+          "count_per_replay": 1.0,
+          "name": "_at_slide_kernel"
+        },
+        {
+          "avg_us": 5.3626666666669776,
+          "count_per_replay": 1.0,
+          "name": "_ffn_boundary_kernel"
+        },
+        {
+          "avg_us": 4.803916666666983,
+          "count_per_replay": 1.0,
+          "name": "void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, false, true, false, true>(sglang::NormResidualParams)"
+        },
+        {
+          "avg_us": 3.382666666666637,
+          "count_per_replay": 1.0,
+          "name": "_rmsnorm_rows_kernel"
+        },
+        {
+          "avg_us": 3.224041666666551,
+          "count_per_replay": 1.0,
+          "name": "void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 8, 0, 1>, true>(sglang::muse_spark::RoutingParams)"
+        },
+        {
+          "avg_us": 2.9972083333334276,
+          "count_per_replay": 1.0,
+          "name": "void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::array<char*, 1ul>, false>(int, at::native::FillFunctor<float>, std::array"
+        },
+        {
+          "avg_us": 1.5852916666667436,
+          "count_per_replay": 1.0,
+          "name": "route_kernel"
+        },
+        {
+          "avg_us": 0.7334166666667935,
+          "count_per_replay": 1.0,
+          "name": "Memset (Device)"
+        }
+      ],
+      "wall_samples_us": [
+        114.12800173275173,
+        112.3360029887408,
+        113.6799983214587,
+        112.49599675647914,
+        112.11200128309429,
+        112.71999846212566,
+        111.69599811546504,
+        111.50399665348232,
+        112.91199992410839,
+        114.25600270740688,
+        112.30400274507701,
+        113.45599661581218,
+        111.08800093643367,
+        113.07200114242733,
+        112.04800079576671,
+        112.52799700014293,
+        112.68799821846187,
+        112.75199870578945,
+        111.75999860279262,
+        112.59199748747051,
+        112.46399651281536,
+        113.00800065509975,
+        112.46399651281536,
+        111.72799835912883,
+        112.71999846212566,
+        112.97600041143596,
+        113.10400138609111,
+        113.20000211708248,
+        113.04000089876354,
+        113.04000089876354,
+        113.04000089876354,
+        112.55999724380672,
+        113.1360016297549,
+        113.58399759046733,
+        113.55199734680355,
+        113.07200114242733,
+        113.23200236074626,
+        113.45599661581218,
+        113.10400138609111,
+        112.65599797479808,
+        112.71999846212566,
+        112.84799943678081,
+        114.16000197641551,
+        111.15200142376125,
+        113.55199734680355,
+        113.55199734680355,
+        112.71999846212566,
+        112.6239977311343,
+        112.20800201408565,
+        112.65599797479808,
+        112.30400274507701,
+        112.39999602548778,
+        113.61599783413112,
+        112.14400152675807,
+        112.6239977311343,
+        113.26400260441005,
+        113.07200114242733,
+        112.59199748747051,
+        113.1360016297549,
+        114.06400124542415,
+        111.24800215475261,
+        112.04800079576671,
+        111.15200142376125,
+        111.5359968971461
+      ],
+      "wall_us_median": 112.71999846212566,
+      "weight": 46
+    }
+  },
+  "run_id": "q-a5935d10fc874cec817e0a79b19d3d29",
+  "schema": 1,
+  "script_sha256": "f7dbf74598747a62e7ce58134c9e412215b87f00a50f04039e7aaf4cd11d5561",
+  "timings": {}
+}

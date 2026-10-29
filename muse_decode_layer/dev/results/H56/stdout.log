@@ -1,0 +1,52 @@
+OKC_EVENT {"at": "2026-10-29T23:19:05.595727+00:00", "details": {}, "host": "A80027554", "monotonic_ns": 199581571936375, "pid": 33229, "run_id": "q-a5935d10fc874cec817e0a79b19d3d29", "source": "transport", "stage": "syncing"}
+Warning: Identity file /Users/cokeice/.ssh/nebius_personal not accessible: No such file or directory.
+Warning: Identity file /Users/cokeice/.ssh/nebius_personal not accessible: No such file or directory.
+Warning: Identity file /Users/cokeice/.ssh/nebius_personal not accessible: No such file or directory.
+OKC_EVENT {"at": "2026-10-29T23:19:16.197883+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2471990345333, "pid": 6750, "run_id": "q-a5935d10fc874cec817e0a79b19d3d29", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-29T23:19:16.198121+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2471990576958, "pid": 6750, "run_id": "q-a5935d10fc874cec817e0a79b19d3d29", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-29T23:19:16.233461+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2472025924522, "pid": 6757, "run_id": "q-a5935d10fc874cec817e0a79b19d3d29", "source": "probe", "stage": "preparing"}
+OKC| base prepare 0.2s
+OKC| bf16_proj B1 plans (9): worst err vs cuBLAS 2.08e-04 at ('qkv_gate', 2304, 13, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.89; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.15e-07 cublas 9.94e-08
+OKC| router T5: triton 1.02e-07 cublas 2.55e-07
+OKC| router T8: triton 1.06e-07 cublas 3.11e-07
+OKC| router hi/lo T9: triton 2.64e-06 cublas 2.72e-06
+OKC| router hi/lo T16: triton 2.70e-06 cublas 2.79e-06
+OKC| router hi/lo T32: triton 2.73e-06 cublas 2.81e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 1.9s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('bd', (256, 64, 4, 4, True)), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 2.6s
+replay overhead 3.57 us (one 4.80, two 6.03)
+OKC_EVENT {"at": "2026-10-29T23:19:34.955335+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2490747799381, "pid": 6757, "run_id": "q-a5935d10fc874cec817e0a79b19d3d29", "source": "probe", "stage": "checking"}
+USDT:2026-10-29 23:19:35 6757:6757 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-29 23:19:35 6757:6757 SyncActivityProfilerHandler.cpp:46] profiler_stop
+OKC_EVENT {"at": "2026-10-29T23:19:35.204176+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2490996639116, "pid": 6757, "run_id": "q-a5935d10fc874cec817e0a79b19d3d29", "source": "probe", "stage": "checking"}
+USDT:2026-10-29 23:19:35 6757:6757 SyncActivityProfilerHandler.cpp:39] profiler_start
+USDT:2026-10-29 23:19:35 6757:6757 SyncActivityProfilerHandler.cpp:46] profiler_stop
+OKC_EVENT {"at": "2026-10-29T23:19:35.337631+00:00", "details": {"outcome": "diagnostic_complete"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2491130092947, "pid": 6757, "run_id": "q-a5935d10fc874cec817e0a79b19d3d29", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-29T23:19:37.206180+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2492998647479, "pid": 6750, "run_id": "q-a5935d10fc874cec817e0a79b19d3d29", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-29T23:19:37.352955+00:00", "details": {}, "host": "A80027554", "monotonic_ns": 199613329026458, "pid": 33811, "run_id": "q-a5935d10fc874cec817e0a79b19d3d29", "source": "transport", "stage": "copying_back"}

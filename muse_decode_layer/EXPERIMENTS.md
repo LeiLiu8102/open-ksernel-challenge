@@ -720,5 +720,56 @@ Tried and rejected:
 - Validity gates: candidate source SHA matches the recorded H33 hash exactly; TASK.md still lists exactly the two decode-1 scored rows; the real `reference.check_implementation` passes twice per shape before timing; wall-clock samples are finite and positive; the profiler pass reports at least one kernel-name row with positive device time.
 - Interpretation gates: `serial_kernel_sum_us` sums each kernel-name row's own measured active time; if any kernels overlap on a concurrent stream (e.g. an MoE route side stream, per H18's prior description of that glue), `gap_us` is only an upper-bound estimate of unexplained dispatch/gap time, not a proven, cleanly-additive savings bound -- this is recorded explicitly, not silently assumed away. `launch_count_per_replay` is the actual measured total, superseding the static ~12-13 guess; it may differ from distinct-kernel-name count because some kernel names repeat (e.g. multiple expert-GEMM launches). A real, non-trivial share (judgment applied to the actual numbers once observed, per the coordinator's own framing) is needed before scoping a concrete fusion hypothesis; this run does not itself authorize any fusion implementation, which needs its own correctness/risk scoping and a coordinator check-in first.
 - Exact command: path-scoped preregistration commit (`muse_decode_layer/dev/h56_launch_overhead.py`, `muse_decode_layer/dev/queue/H56.json`, this entry) then unique queue admission of `dev/queue/H56.json`, workspace `decode-h56-launch-overhead-20261029`, endpoint `lei1liu@89.169.127.35`. Sole shared worker (already running `work --watch`; no second worker started) executes `tools/h100/run.sh --lock python muse_decode_layer/dev/h56_launch_overhead.py`. No official judge job, no VM lifecycle action, no restart calibration.
-- Result: pending.
-- Analysis: pending.
+- Result: exit `0`; facts `{"outcome": "diagnostic_complete", "conclusion": "measured actual kernel_fn launch count and wall-clock/serial-kernel-sum gap share at both decode-1 shapes against TASK.md's floors; no fusion attempted"}`; decision **next**. Evidence: `dev/results/H56/`.
+- Analysis: All 10 validity gates passed (candidate SHA matches frozen H33, both decode1
+TASK.md rows present, correctness checked twice per shape, wall-clock finite
+and positive, kernel-row data present). Wall-clock (Timer, 64 cold-L2 reps,
+net of replay overhead): d1s 112.72us median (floor 40.0us), d1f 126.08us
+(floor 44.2us) -- H100-vs-H200-floor scale matches prior bench history (H17
+d1s ~107us), not itself new evidence.
+
+The script's own reported serial_kernel_sum_us/gap_us fields are an artifact
+and should be disregarded as reported: 2 of the profiled kernel-name rows
+(at::native::direct_copy_kernel_cuda + reduce_kernel<512, summing to
+~468us/replay, nearly identical on both shapes) are the probe's own cold-L2
+flush op (torch.sum over the >L2 buffer) landing inside the profiler's
+active window, not part of kernel_fn -- the same unaddressed artifact
+prof_layer.py has a dead no-op filter attempt for. Excluding those 2 rows
+(post-hoc on the already-captured per-kernel data, no new GPU time): real
+kernel_fn launches are 11 distinct names / 14 total per replay for d1s and
+13 distinct / 16 total for d1f -- close to, slightly above, the static
+audit's ~12-13 guess (one kernel template, gemv_mma, covers 4 of the named
+dense-projection stages). Real serial-sum (133.59us d1s, 146.09us d1f)
+slightly EXCEEDS wall-clock (by ~19-21us, ~15-18%), so there is no large
+separately-removable "pure dispatch gap" sitting idle between kernels; the
+measured time is essentially already accounted for by actively-executing
+kernels (plausibly some real cross-stream overlap per H18's documented
+MoE-route side stream, plus normal profiler/CUPTI noise on a replayed
+graph). The audit's literal "12-13 launches x 3-5us idle gap each" additive
+model is not supported.
+
+However, a conservative subset of the real kernels -- excluding the two
+dominant dense-proj/MoE-GEMM kernels (gemv_mma, gmf_n1_r1), the router
+projection (_router_gemv_kernel, ~15us, likely real bandwidth-bound work),
+and the real attention-compute kernels (_at_slide_kernel / _attn_bd_kernel+
+_attn_bd_combine_kernel / _qk_prep_kernel) -- leaves exactly 7 small
+boundary/routing/finalize kernels, stable across both shapes within
+0.2-0.5us each: _ffn_boundary_kernel, muse_spark_norm_residual_kernel,
+_rmsnorm_rows_kernel, routing_kernel, a FillFunctor fill, route_kernel and
+a device Memset. These sum to 22.09us/replay on d1s (19.6% of wall-clock,
+55.2% of the 40.0us floor) and 21.94us/replay on d1f (17.4% of wall-clock,
+49.6% of the 44.2us floor). This is real, already-executing kernel time,
+not idle gap, but it is concentrated in exactly the small boundary-norm/
+routing/finalize kernels the fusion hypothesis named, is a stable fraction
+of both shapes, and is a similar order of magnitude to (even somewhat
+larger than) the audit's 25-40% guess when read against the floor.
+
+Decision: this crosses into "real, non-trivial share" territory specifically
+for this 7-kernel boundary/routing/finalize subset (~50-55% of the decode-1
+floor), even though the "generic launch-overhead-as-idle-gap" framing is not
+supported. Per the standing instruction, this measurement does not itself
+authorize scoping or implementing a fusion -- report back and check in with
+the coordinator before proposing a concrete fusion target (e.g. folding
+_ffn_boundary_kernel/norm_residual/rmsnorm/routing/route_kernel into a
+neighboring GEMM epilogue) and before any GPU spend on it. H33 unchanged;
+no production code change; no judge job.

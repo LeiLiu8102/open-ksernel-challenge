@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_decode_layer/H56",
+  "id": "q-a5935d10fc874cec817e0a79b19d3d29",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_decode_layer/dev/h56_launch_overhead.py"
+    ],
+    "experiment": "H56",
+    "independent": true,
+    "owner": "decode structural owner",
+    "priority": 40,
+    "problem": "muse_decode_layer",
+    "question": "Does the exact adopted H33 candidate's kernel_fn at the two scored decode-1 (tokens=1) shapes actually show a non-trivial launch/dispatch-overhead share of the 40.0/44.2 us floors, as a parallel static audit (~12-13 distinct kernel launches, ~3-5 us assumed cold-L2 launch overhead each) suggested, or is the measured launch count/overhead share small?",
+    "script_sha256": "f7dbf74598747a62e7ce58134c9e412215b87f00a50f04039e7aaf4cd11d5561",
+    "source_sha256": "998f11e24bbbb12eed2abc9cd9c7b42ec3ba13a9623ac67d2520bbc58e86bfd3",
+    "workspace": "decode-h56-launch-overhead-20261029"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "94ecf3ba39ee8480d9b3e735f9ba1567afd59600",
+  "state": "completed"
+}
