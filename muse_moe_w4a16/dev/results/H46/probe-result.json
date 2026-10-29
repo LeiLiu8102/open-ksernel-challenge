@@ -1,0 +1,190 @@
+{
+  "checks": [
+    {
+      "kind": "validity",
+      "name": "current_fast",
+      "observed": null,
+      "passed": true,
+      "reason": "optimized production control must be the real fast path, not an SGLang fallback"
+    },
+    {
+      "kind": "validity",
+      "name": "full_control",
+      "observed": "relative L2 error 2.548e-03 (worst row 2.774e-03)",
+      "passed": true,
+      "reason": "current complete path correct on this exact cohort"
+    },
+    {
+      "kind": "validity",
+      "name": "representative_hot",
+      "observed": [
+        10,
+        5,
+        2,
+        10,
+        3,
+        15,
+        22,
+        5,
+        8,
+        0,
+        21,
+        17,
+        0,
+        0,
+        0,
+        11,
+        54,
+        7,
+        0,
+        7,
+        6,
+        8,
+        0,
+        2,
+        13,
+        20,
+        12,
+        16,
+        49,
+        0,
+        0,
+        6
+      ],
+      "passed": true,
+      "reason": "registered hot coverage (matches H42/H44's bs256/seed777 cohort)"
+    },
+    {
+      "kind": "validity",
+      "name": "launchable",
+      "observed": {
+        "block_capacity": 1056,
+        "ctas_per_sm": 8,
+        "dynamic_shared_bytes": 0,
+        "local_bytes": 0,
+        "registers": 32,
+        "static_shared_bytes": 1024
+      },
+      "passed": true,
+      "reason": "ordinary independent launch must fit; spills/occupancy are observations, not a gate"
+    },
+    {
+      "kind": "validity",
+      "name": "cnt_matches_reference",
+      "observed": [
+        10,
+        5,
+        2,
+        10,
+        3,
+        15,
+        22,
+        5,
+        8,
+        0,
+        21,
+        17,
+        0,
+        0,
+        0,
+        11,
+        54,
+        7,
+        0,
+        7,
+        6,
+        8,
+        0,
+        2,
+        13,
+        20,
+        12,
+        16,
+        49,
+        0,
+        0,
+        6
+      ],
+      "passed": true,
+      "reason": "route_kernel's per-expert counts match the CPU reference used to size tiles"
+    },
+    {
+      "kind": "validity",
+      "name": "w_repeat",
+      "observed": null,
+      "passed": true,
+      "reason": "all weight-tile checksums repeat exactly"
+    },
+    {
+      "kind": "validity",
+      "name": "x_repeat",
+      "observed": null,
+      "passed": false,
+      "reason": "all per-expert X-gather checksums repeat exactly"
+    }
+  ],
+  "error": {
+    "message": "x_repeat: all per-expert X-gather checksums repeat exactly",
+    "type": "InvalidProbe"
+  },
+  "events": [
+    {
+      "at": "2026-10-29T23:24:07.522465+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 2763314930372,
+      "pid": 7382,
+      "run_id": "q-a237e2c016ac4373a6899c246de143bf",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-29T23:24:13.519701+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 2769312166114,
+      "pid": 7382,
+      "run_id": "q-a237e2c016ac4373a6899c246de143bf",
+      "source": "probe",
+      "stage": "compiling"
+    },
+    {
+      "at": "2026-10-29T23:24:13.576266+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 2769368727428,
+      "pid": 7382,
+      "run_id": "q-a237e2c016ac4373a6899c246de143bf",
+      "source": "probe",
+      "stage": "checking"
+    },
+    {
+      "at": "2026-10-29T23:24:13.578592+00:00",
+      "details": {
+        "outcome": "invalid_probe"
+      },
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 2769371053301,
+      "pid": 7382,
+      "run_id": "q-a237e2c016ac4373a6899c246de143bf",
+      "source": "probe",
+      "stage": "probe_finished"
+    }
+  ],
+  "experiment": "H46",
+  "outcome": "invalid_probe",
+  "resources": {
+    "grouped_floor_g1": {
+      "block_capacity": 1056,
+      "ctas_per_sm": 8,
+      "dynamic_shared_bytes": 0,
+      "local_bytes": 0,
+      "registers": 32,
+      "static_shared_bytes": 1024
+    }
+  },
+  "run_id": "q-a237e2c016ac4373a6899c246de143bf",
+  "schema": 1,
+  "script_sha256": "521e095ed2d7ac178faa8a869c730e33d955ca53f9e05a6966e83b20fa2530e6",
+  "timings": {}
+}

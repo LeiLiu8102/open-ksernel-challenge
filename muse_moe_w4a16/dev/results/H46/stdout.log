@@ -1,0 +1,30 @@
+OKC_EVENT {"at": "2026-10-29T23:23:56.504323+00:00", "details": {}, "host": "A80027554", "monotonic_ns": 199872478373208, "pid": 38276, "run_id": "q-a237e2c016ac4373a6899c246de143bf", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-29T23:24:06.540238+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2762332699550, "pid": 7375, "run_id": "q-a237e2c016ac4373a6899c246de143bf", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-29T23:24:06.540464+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2762332920924, "pid": 7375, "run_id": "q-a237e2c016ac4373a6899c246de143bf", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-29T23:24:07.522465+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2763314930372, "pid": 7382, "run_id": "q-a237e2c016ac4373a6899c246de143bf", "source": "probe", "stage": "preparing"}
+OKC| torch 2.14.1+cu130 cupy 14.2.0 NVIDIA H100 80GB HBM3 sms 132
+OKC| sgl prepared 4.9s
+OKC| compiled 56 kernels in 0.0s
+OKC| packed 5.2s
+OKC| quick check bs1: ok 2.51e-03/2.51e-03
+OKC| quick check bs8: ok 2.52e-03/2.65e-03
+OKC| quick check bs16: ok 2.56e-03/2.72e-03
+OKC| quick check bs33: ok 2.54e-03/2.68e-03
+OKC| quick check bs128: ok 2.56e-03/2.74e-03
+OKC| quick check bs257: ok 2.56e-03/2.79e-03
+OKC| prepare done 5.6s mine=True
+OKC_EVENT {"at": "2026-10-29T23:24:13.519701+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2769312166114, "pid": 7382, "run_id": "q-a237e2c016ac4373a6899c246de143bf", "source": "probe", "stage": "compiling"}
+OKC_EVENT {"at": "2026-10-29T23:24:13.576266+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2769368727428, "pid": 7382, "run_id": "q-a237e2c016ac4373a6899c246de143bf", "source": "probe", "stage": "checking"}
+/home/lei1liu/okc-ws/moe-h46-grouped-floor-20261029/muse_moe_w4a16/dev/h46_grouped_gemm_floor.py:127: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  probe.launch(fn, (num_tiles,), (256,), args, shared_mem=0)
+OKC_EVENT {"at": "2026-10-29T23:24:13.578592+00:00", "details": {"outcome": "invalid_probe"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2769371053301, "pid": 7382, "run_id": "q-a237e2c016ac4373a6899c246de143bf", "source": "probe", "stage": "probe_finished"}
+Traceback (most recent call last):
+  File "/home/lei1liu/okc-ws/moe-h46-grouped-floor-20261029/muse_moe_w4a16/dev/h46_grouped_gemm_floor.py", line 169, in <module>
+    main()
+  File "/home/lei1liu/okc-ws/moe-h46-grouped-floor-20261029/muse_moe_w4a16/dev/h46_grouped_gemm_floor.py", line 143, in main
+    probe.check("x_repeat", torch.equal(saved_x, xchk), reason="all per-expert X-gather checksums repeat exactly")
+  File "/home/lei1liu/okc-ws/moe-h46-grouped-floor-20261029/tools/h100/probe.py", line 115, in check
+    raise InvalidProbe(f"{name}: {reason}")
+probe.InvalidProbe: x_repeat: all per-expert X-gather checksums repeat exactly
+OKC_EVENT {"at": "2026-10-29T23:24:14.779513+00:00", "details": {"returncode": 1}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2770571978818, "pid": 7375, "run_id": "q-a237e2c016ac4373a6899c246de143bf", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-29T23:24:14.859120+00:00", "details": {}, "host": "A80027554", "monotonic_ns": 199890833184458, "pid": 38628, "run_id": "q-a237e2c016ac4373a6899c246de143bf", "source": "transport", "stage": "copying_back"}

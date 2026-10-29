@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H46",
+  "id": "q-a237e2c016ac4373a6899c246de143bf",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h46_grouped_gemm_floor.py"
+    ],
+    "experiment": "H46",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Stage A architecture gate: does a single-launch, read-once-per-active-expert grouped-dispatch G1 traffic floor (no compute) beat current optimized production G1 on the real bs256/ep8/seed777 cohort, justifying a Stage B core-math attempt?",
+    "script_sha256": "521e095ed2d7ac178faa8a869c730e33d955ca53f9e05a6966e83b20fa2530e6",
+    "source_sha256": "267a0145f1f95e2a1c055ce9443ab55d0ed9b2ed16c1d8baf6ed4ee28363f7fa",
+    "workspace": "moe-h46-grouped-floor-20261029"
+  },
+  "note": null,
+  "returncode": 1,
+  "revision": "100695e8d3c63dda20338fed9832afa9dc1fd225",
+  "state": "failed"
+}
