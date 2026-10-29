@@ -1,0 +1,24 @@
+{
+  "problem": "muse_bf16_proj",
+  "experiment": "H32",
+  "owner": "bf16 recovery owner",
+  "workspace": "bf16-h32-restart-20261028",
+  "question": "Does exact H16/B1 preserve the H31 restart-calibration gates after the user starts the VM at the newly verified endpoint?",
+  "independent": true,
+  "priority": 100,
+  "argv": [
+    "python",
+    "tools/h100/bench.py",
+    "muse_bf16_proj",
+    "--file",
+    "dev/versions/h16_b1_flat.py",
+    "--tests",
+    "--scored",
+    "--reps",
+    "20",
+    "--seed",
+    "20261024",
+    "--json",
+    "h100_out/bf16_h32_calibration.json"
+  ]
+}
