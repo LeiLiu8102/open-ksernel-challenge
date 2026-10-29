@@ -1,0 +1,63 @@
+{
+  "checks": [
+    {
+      "kind": "validity",
+      "name": "s20261108_nonempty_splits",
+      "observed": null,
+      "passed": true,
+      "reason": "Representative scope requires at least one tile per split; not a generic short-input kernel."
+    }
+  ],
+  "core_source_sha256": "608ef8a0e95b90aeb20883c0fe404d07314f5fff1a2b42865705f1f268754589",
+  "error": {
+    "message": "PassManager::run failed",
+    "type": "RuntimeError"
+  },
+  "events": [
+    {
+      "at": "2026-10-29T22:52:11.563472+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 847355936130,
+      "pid": 3174,
+      "run_id": "q-bf7145f8142c4caebb8ce526a5cb344d",
+      "source": "probe",
+      "stage": "preparing"
+    },
+    {
+      "at": "2026-10-29T22:52:13.964848+00:00",
+      "details": {},
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 849757315316,
+      "pid": 3174,
+      "run_id": "q-bf7145f8142c4caebb8ce526a5cb344d",
+      "source": "probe",
+      "stage": "checking"
+    },
+    {
+      "at": "2026-10-29T22:52:27.894887+00:00",
+      "details": {
+        "outcome": "execution_error"
+      },
+      "host": "computeinstance-e00ptp7a57z5qkc4t7",
+      "monotonic_ns": 863687355901,
+      "pid": 3174,
+      "run_id": "q-bf7145f8142c4caebb8ce526a5cb344d",
+      "source": "probe",
+      "stage": "probe_finished"
+    }
+  ],
+  "experiment": "H36",
+  "outcome": "execution_error",
+  "resources": {},
+  "run_id": "q-bf7145f8142c4caebb8ce526a5cb344d",
+  "schema": 1,
+  "script_sha256": "4325a25addd61047f197c7d3c2ea7352d565fd0baffbcc0c5d5429ffd65eebec",
+  "stack": {
+    "cuda": "13.0",
+    "device": "NVIDIA H100 80GB HBM3",
+    "torch": "2.14.1+cu130",
+    "triton": "3.8.0"
+  },
+  "timings": {}
+}

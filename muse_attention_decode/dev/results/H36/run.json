@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_attention_decode/H36",
+  "id": "q-bf7145f8142c4caebb8ce526a5cb344d",
+  "manifest": {
+    "argv": [
+      "python3",
+      "muse_attention_decode/dev/h36_async_core_live.py"
+    ],
+    "experiment": "H36",
+    "independent": true,
+    "owner": "attention owner",
+    "priority": 10,
+    "problem": "muse_attention_decode",
+    "question": "Does releasing the real native-FP8 QK/wait0 -> softmax -> FP16 PV/wait0 dependency with H35's fixed alternating-group schedule give a positive paired speedup on the matched cached-attention core, with legal numerics and occupancy?",
+    "script_sha256": "4325a25addd61047f197c7d3c2ea7352d565fd0baffbcc0c5d5429ffd65eebec",
+    "source_sha256": "b5b8211e792c701f156fd64636ca954f37d96d8c52ba00da792875ae08a67083",
+    "workspace": "attn-h36-alt-gmma-20261029"
+  },
+  "note": null,
+  "returncode": 1,
+  "revision": "b1b25744d0590fffaf289595457cbc432b6b42a6",
+  "state": "failed"
+}
