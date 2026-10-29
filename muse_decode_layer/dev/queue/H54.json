@@ -1,0 +1,13 @@
+{
+  "problem": "muse_decode_layer",
+  "experiment": "H54",
+  "owner": "decode structural owner",
+  "workspace": "decode-h54-scale-prefetch-retry-20261029",
+  "question": "Mechanical retry of H53 (compile error fixed via retile_D): does moving the native-RS scale load+convert one mainloop iteration earlier change the paired G1 time versus frozen H48, without changing correctness?",
+  "independent": true,
+  "priority": 50,
+  "argv": [
+    "python",
+    "muse_decode_layer/dev/h54_scale_prefetch.py"
+  ]
+}

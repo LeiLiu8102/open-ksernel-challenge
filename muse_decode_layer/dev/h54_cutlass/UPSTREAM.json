@@ -1,0 +1,12 @@
+[
+  {
+    "upstream_path": "cutlass/gemm/collective/sm90_mma_tma_gmma_rs_warpspecialized_mixed_input.hpp",
+    "upstream_sha256": "059e022b0b70ed46674ec023b764e39592217ce0946730efa92900bb2905d002",
+    "source": "copied unchanged from muse_decode_layer/dev/h46_cutlass (H46 vendor snapshot); not modified for H54"
+  },
+  {
+    "upstream_path": "cutlass/detail/collective/mixed_input_utils.hpp",
+    "upstream_sha256": "9437a1dafbe8220ab27d5273e79c71d4d7cc8db95f0a07f68f535eccf6b458dd",
+    "source": "copied from H53's dev/h53_cutlass (itself a H46 vendor snapshot) then corrected for H54: the H53 attempt failed to compile (wrote through a const-propagating owning ArrayEngine tensor); H54 retiles the new scale-convert buffer through smem_thr_copy_S.retile_D, same idiom ConvertAndScaleWithZero already uses for its zero-point tensor, so copy_tensors_MK writes through a pointer-based view instead. See H53/H54 EXPERIMENTS.md entries."
+  }
+]
