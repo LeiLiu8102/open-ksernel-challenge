@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H52",
+  "id": "q-70d8ab6b370246e896a6ef4ce5fbd068",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h52_bps_sweep.py"
+    ],
+    "experiment": "H52",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Coordinator-approved Stage 0: with zero new CUDA, does sweeping the existing gmf_n1_r1 (mf, nt=1, r=1) bs1 plan's bps grid-sizing parameter from production's committed bps=3 up to this exact kernel's true occupancy() ceiling produce real, non-plateaued paired cold-L2 speedup, measured across a few seeds spanning both 2-expert and 3-expert bs1 local-routing cases?",
+    "script_sha256": "44151cc7a2465639aecb1d31b668631d6e516ab09670656bef4f2601fa567ead",
+    "source_sha256": "09f6802b46b06ba75989edf134c1b725cd7821c712e4732fc2895ec581b1db8e",
+    "workspace": "moe-h52-bps-sweep-bs1-20261029"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "657abaa45997c8e63eceddd6c47a3481ff87cd92",
+  "state": "completed"
+}

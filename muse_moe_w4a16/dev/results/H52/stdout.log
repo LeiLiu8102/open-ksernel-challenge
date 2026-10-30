@@ -1,0 +1,28 @@
+OKC_EVENT {"at": "2026-10-30T00:50:42.442872+00:00", "details": {}, "host": "A80027554", "monotonic_ns": 205078420754666, "pid": 33670, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "transport", "stage": "syncing"}
+OKC_EVENT {"at": "2026-10-30T00:50:52.462835+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2907916718020, "pid": 6177, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "gpu_lock", "stage": "waiting_gpu"}
+OKC_EVENT {"at": "2026-10-30T00:50:52.463060+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2907916936847, "pid": 6177, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "gpu_lock", "stage": "acquired"}
+OKC_EVENT {"at": "2026-10-30T00:50:53.461377+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2908915263940, "pid": 6184, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "probe", "stage": "preparing"}
+OKC| torch 2.14.1+cu130 cupy 14.2.0 NVIDIA H100 80GB HBM3 sms 132
+OKC| sgl prepared 5.0s
+OKC| compiled 56 kernels in 0.0s
+OKC| packed 5.3s
+OKC| quick check bs1: ok 2.51e-03/2.51e-03
+OKC| quick check bs8: ok 2.52e-03/2.65e-03
+OKC| quick check bs16: ok 2.56e-03/2.72e-03
+OKC| quick check bs33: ok 2.54e-03/2.68e-03
+OKC| quick check bs128: ok 2.56e-03/2.74e-03
+OKC| quick check bs257: ok 2.56e-03/2.79e-03
+OKC| prepare done 5.7s mine=True
+OKC_EVENT {"at": "2026-10-30T00:50:59.518287+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2914972171717, "pid": 6184, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "probe", "stage": "checking"}
+replay overhead 3.65 us (one 4.86, two 6.08)
+OKC_EVENT {"at": "2026-10-30T00:50:59.680471+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2915134353685, "pid": 6184, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-30T00:50:59.701658+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2915155541020, "pid": 6184, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-30T00:50:59.722981+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2915176863568, "pid": 6184, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-30T00:50:59.744384+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2915198265803, "pid": 6184, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-30T00:50:59.765980+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2915219862328, "pid": 6184, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-30T00:50:59.787382+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2915241263297, "pid": 6184, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-30T00:50:59.808760+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2915262641548, "pid": 6184, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-30T00:50:59.830653+00:00", "details": {}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2915284534645, "pid": 6184, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "probe", "stage": "benchmarking"}
+OKC_EVENT {"at": "2026-10-30T00:50:59.853764+00:00", "details": {"outcome": "diagnostic_complete"}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2915307644826, "pid": 6184, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "probe", "stage": "probe_finished"}
+OKC_EVENT {"at": "2026-10-30T00:51:01.056525+00:00", "details": {"returncode": 0}, "host": "computeinstance-e00ptp7a57z5qkc4t7", "monotonic_ns": 2916510412861, "pid": 6177, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "gpu_lock", "stage": "released"}
+OKC_EVENT {"at": "2026-10-30T00:51:01.117633+00:00", "details": {}, "host": "A80027554", "monotonic_ns": 205097095547125, "pid": 34007, "run_id": "q-70d8ab6b370246e896a6ef4ce5fbd068", "source": "transport", "stage": "copying_back"}
