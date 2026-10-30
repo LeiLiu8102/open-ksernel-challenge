@@ -1,0 +1,23 @@
+{
+  "experiment": "muse_moe_w4a16/H49",
+  "id": "q-a53e96e7cef74f1782a10aedd5cf03a2",
+  "manifest": {
+    "argv": [
+      "python",
+      "muse_moe_w4a16/dev/h49_stage_b_g1_core_retry.py"
+    ],
+    "experiment": "H49",
+    "independent": true,
+    "owner": "moe owner",
+    "priority": 10,
+    "problem": "muse_moe_w4a16",
+    "question": "Mechanical retry of H48 (transport-only SSH timeout, no GPU work ran): does adding real NVFP4 dequant + HMMA accumulate + SiLU*up for G1 (hot/cold dispatch, reusing production's own device functions) still beat current optimized production G1 on bs256/ep8/seed777, and how much of H47's ~48us margin does it consume, while passing the full official correctness checker on bs256 plus bs1/8/16/4/33/257/128-skewed?",
+    "script_sha256": "b7099ded33a8449cf80124d5f3dc0a639cde5651f291ddc7ae0b47964929c578",
+    "source_sha256": "e84258d61c247b6a6f6ba1685f31c8d19f95c9c76ff284cb3ec87accb141d1c8",
+    "workspace": "moe-h49-stage-b-g1-core-retry-20261029"
+  },
+  "note": null,
+  "returncode": 0,
+  "revision": "8c94385c2f72c2e111f2e5f8b9563e2b8b24ed1e",
+  "state": "completed"
+}
