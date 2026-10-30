@@ -1,0 +1,7 @@
+{
+  "problem": "muse_moe_w4a16", "experiment": "H50", "owner": "moe owner",
+  "workspace": "moe-h50-single-n4-dispatch-20261029",
+  "question": "Coordinator-directed bounded retry after H49's loss (0.885871x, occupancy collapsed to 1 CTA/SM from the new NT=8/TM=64 hot kernel): with no new CUDA kernel at all, does a single unmodified call to the existing, already-compiled gb1_n4_r1 kernel (NT=4, TM=32) over the full unsplit cnt/lst for every active expert (hot and cold together, no host-built item list) still beat current optimized production G1 on bs256/ep8/seed777, while passing the full official correctness checker on bs256 plus bs1/8/16/4/33/257/128-skewed?",
+  "independent": true, "priority": 10,
+  "argv": ["python", "muse_moe_w4a16/dev/h50_single_n4_dispatch.py"]
+}
