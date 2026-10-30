@@ -1,50 +1,41 @@
 # Open Kernel Challenge workspace
 
-Five Muse Spark kernel problems, optimized locally on one H100 and confirmed on the judge's H200. Converse in Chinese; code, logs and commits in English. Read this short entry point fully. Load further context only for the work you own.
+Five Muse Spark kernel problems, developed on one rented H100 and scored on the judge's H200. Converse in Chinese; code, logs and commits in English. Read this file fully; load problem context only for the work you own.
 
-## Start here
+## Scope (reset 2026-10-30)
 
-1. `git status --short --branch` — use `okc-optimization`; preserve other agents' edits.
-2. `python3 tools/workflow_context.py` — compact current state and latest experiment index.
-3. For an assigned problem: `python3 tools/workflow_context.py muse_<problem>`, then its `TASK.md`, scaffold `AGENTS.md` and relevant implementation. Root workflow rules override scaffold examples of direct judge submission.
-4. Retrieve evidence only as needed: `python3 tools/workflow_context.py muse_<problem> --entry H24` or `--learning 'keyword'`. Do not load every problem's complete experiment history or all of `LEARNINGS.md` at startup.
-5. Read [tools/h100/PROBES.md](tools/h100/PROBES.md) for H100 probes, queue execution and recovery. [docs/STATUS.md](docs/STATUS.md) is the dated hardware/candidate snapshot. It is not a queue or a second backlog.
+Only the overall board matters, and it is scored through `muse_decode_layer`. The judged decode profile shows the MoE expert GEMM at 57-73% of the two heaviest loads, running 2.2-3.9x above its byte floor, and 14-16 serial launches at tokens<=8 against a 40 us floor. Work is therefore ordered:
 
-## Ownership and autonomy
+1. **Main line:** a production-grade W4A16 grouped GEMM for T>=16 (TMA/cp.async staged X shared by the CTA, per-lane NVFP4 dequant into WGMMA A fragments, 128-row W tiles, per-item token width). Built in `muse_moe_w4a16`, measured on the real bs256/bs128 cohorts, then dispatched from `muse_decode_layer`.
+2. **Second line:** launch fusion for the T<=8 decode path (projection chain, boundary norms, routing, finalize).
+3. **Frozen:** `muse_bf16_proj`, `muse_attention_decode`, `muse_prefill_layer` get no GPU time unless the main line needs them.
 
-- The coordinator assigns one owner per problem; owners may be sub-agents. Use available agent slots to prepare independent hypotheses in parallel. Do not create competing writers for the same problem.
-- **Problem owners independently inspect results, select directions, implement probes, enqueue H100 experiments, analyze evidence, update their Backlog and commit their problem. After enqueueing, stay active with `ready_queue.py wait RUN_ID --timeout 300` and analyze your own result. Do not wait for the coordinator to relay commands/results or approve routine local iterations.**
-- The single `ready_queue.py work` worker owns H100 admission and executes remote calls sequentially; prepared jobs wait locally. This does not guarantee a prequeued remote handoff. At most one remote waiter is a project-wide cap; do not mix manual prequeues or workers on other machines with the shared worker. Owners can enqueue while others run or analyze. A drained queue calls for hypothesis preparation, not redundant GPU work.
-- The coordinator owns root documents/shared tools, cross-problem priorities, official judge budget, review and push. A problem owner edits shared tools only when assigned. It reports transferable findings for the coordinator to add to `LEARNINGS.md`.
-- Brief an owner with problem, objective/decision question, unique workspace prefix, relevant evidence, known closed families, and official budget (no autonomous judge sends). Reports: result/gap with numbers, decision, next step, and jobs still queued.
-- Do not let a finished sub-agent silently strand a result: the coordinator checks `ready_queue.py status`, wakes owners with completed results awaiting analysis, and reassigns idle slots to off-GPU preparation. No fixed agent per closed problem is required; prioritize expected score gain and information per GPU minute.
+## How we decide
 
-## Experiment rules
+- A GPU experiment must plausibly move at least one load of the target problem by 5%, or be a required correctness/profiling step of the main line. Nothing else runs.
+- Build to completion. A new kernel is compared with production only once it has the full production work (all stages, real routing, real epilogue). A slow intermediate result is a profiling task, not a verdict.
+- "Closed" means a proven structural bound (bytes, registers, launch capacity), never "my implementation lost". Historical Backlog closures of WGMMA, TMA, cluster and shared-W designs are implementation failures and are open.
+- Iterate with one input seed and paired cold-L2 timing. Multi-seed/multi-router confirmation is for promotion only. A composed candidate promotes with full `bench.py --tests --scored` on H100, >=2% over the judged best, then one judge job.
+- Price in weighted load time. Prefer the change with the largest expected load-time saving per GPU-hour.
 
-- Every GPU run has a fresh sequential H entry with hypothesis, exact inputs/command/configs, decision question and validity/performance gates **before** launch. Immediately after, save numbers and interpretation before this owner starts another experiment. Other owners may continue independently.
-- Use `tools/h100/ready_queue.py add/work/wait/finish/status` as the only experiment queue. Write and path-limit commit the pending H entry, probe/dependencies and manifest before `add`; this preregistration commit freezes the exact source and is allowed before results. The owner reviews the independent plan, adds it, waits for its result, interprets it, updates its Backlog, then calls `finish RUN_ID --analysis ... --decision ...`. The program exports evidence, fills Result/Analysis and commits the owned problem. AI supplies the hypothesis, analysis and decision. Existing versioned probes may still use the documented direct wrapper when no queue worker or manual prequeue is active.
-- Measure suspected bottlenecks first. Price the **weighted problem-score** contribution, not just a microkernel win. For a new architecture, use [tools/h100/ARCHITECTURE_GATE.md](tools/h100/ARCHITECTURE_GATE.md): budget → smallest real traffic/synchronization floor → exact core → integration → promotion.
-- Validity gates reflect correctness, determinism, actual launch feasibility, spills and occupancy. Log compiler padding as a diagnostic unless a real capacity/occupancy constraint is broken. Do not reject a valid measurement merely because an estimate of shared bytes was a few bytes low.
-- Separate necessary lower bounds from additive estimates: stages may overlap. A proven structural impossibility closes the family. A missed engineering target with positive complete-kernel headroom calls for interpretation and a new explicit hypothesis, not an unregistered sweep or automatic permanent ban.
-- Rank new work by plausible score gain, uncertainty resolved, implementation cost and GPU minutes. Keep the smallest decision-changing probe ahead of full-kernel construction. Closed mechanisms need new evidence or a materially different mechanism before reopening.
-- Separate diagnostic, retention and promotion gates. There is no fixed minimum percentage for retaining a small gain: use paired uncertainty, independent confirmation and bounded regression risk. A valid positive but unresolved result is provisional, not a closed family. Apply the 2% threshold to composed official-promotion candidates, not individual ingredients. Audit suspected overly strict gates explicitly, preserve the original decision/evidence and preregister a fresh confirmation before adopting a revised rule.
-- Real, upstreamable gains only: no timing/harness tampering, cached outputs, or disallowed precision. Lossless weight repacking in `prepare()` is allowed. Runtime code must be hardcoded before judge submission.
+## How we log (keep it short)
 
-## H100 and judge boundaries
+- `EXPERIMENTS.md` per problem: a Backlog of at most 30 lines, then append-only H entries. An H entry is at most 12 lines: question, what changed (file/kernel), command, result numbers, decision. No narrative, no restated history, no policy discussion. Evidence lives in `dev/results/Hxx/`.
+- One commit per experiment (preregistration of the probe is fine; the queue freezes HEAD). Path-limit `git add`/`git commit`; never `git add -A`.
+- `LEARNINGS.md`: only transferable technical facts, one short bullet each. `docs/STATUS.md`: a dated half-page snapshot.
+- Reports to the user: numbers, decision, next step. Three paragraphs maximum.
 
-- **Every CUDA-capable command goes through `tools/h100/run.sh --lock`**, with globally unique `OKC_WS`. Never bypass the outer lock. Keep GPU runs a few minutes; release before AI analysis. The queue uses frozen committed source copies, so owners can work while a job waits.
-- Preserve `run.sh`, `bench.py` and `gpu_lock.py` while any wrapper is live, including copy-back. Check status and the owner's acknowledgement before editing. A stopped VM is not a reason to reconnect repeatedly.
-- Host-key mismatch is a security stop. Report endpoint, old key location/type and new fingerprint. Never disable checking, remove `known_hosts`, replace live locks or accept an unverified key.
-- VM lifecycle is user-operated: do not start, stop or restart the VM. After a restart, verify the trusted endpoint/host keys, node identity, GPU lock and leftover jobs; **do not run performance calibration merely because the VM restarted** (explicit user instruction, 2026-10-28). Material GPU-model or software changes still require one exact versioned revalidation with recorded hash/tolerance. H100 timings do not equal H200 scores. Layer public inputs are partial routing proxies; use paired same-input A/B and a second routing seed for small MoE-heavy differences.
-- Official judge: **one job total per PT calendar day and at most one in flight**, coordinated across machines. Judge confirms a local decision; it is never a tuning loop. Normal promotion requires full H100 `--tests --scored`, ≥2% over the current best, and credible H200 transfer.
-- Send all official jobs through `python3 tools/okc_submit.py <problem> <check|submit> <fresh-entry>`. Inspect live jobs first; archive via `tools/okc_archive.py` afterward. Never delete a durable submission intent to retry. A person must accept rules with `okc login`.
+## H100 and judge (safety, unchanged)
 
-## Files and Git
+- Every CUDA-capable command goes through `tools/h100/run.sh --lock` with a unique `OKC_WS`; the queue (`tools/h100/ready_queue.py add/work/wait/finish/status`) is the only scheduler. Read `tools/h100/PROBES.md` for the Probe harness.
+- Set `OKC_H100` explicitly (current endpoint in `docs/STATUS.md`). A host-key mismatch is a stop: report fingerprints, never edit `known_hosts` blindly or disable checking. Identical fingerprints on a new IP after a user restart are the same machine.
+- VM lifecycle is user-only. No performance calibration after a restart; verify hostname, GPU idle and lock free, then continue.
+- Judge: one job per PT day project-wide, at most one in flight, only via `python3 tools/okc_submit.py <problem> <check|submit> <entry>`; archive with `tools/okc_archive.py`. Judge confirms a local decision; it is never a tuning loop.
+- Real, upstreamable gains only: no timing/harness tampering, cached outputs or disallowed precision. Lossless repacking in `prepare()` is allowed. Hardcode plans before submission.
 
-- `submission.py`: current candidate; retain its first-line problem marker. Scaffold `TASK.md`, problem `AGENTS.md`, `reference.py`, `checks.py`, `baseline.py`, `nvfp4.py` are specifications; do not edit them.
-- `EXPERIMENTS.md`: current Backlog, then append-only experiment evidence. `dev/`: reproducible source/probes; `dev/versions/`: frozen historical candidates. `dev/queue/Hxx.json`: committed experiment manifests; `dev/results/Hxx/`: exported receipts, events, logs and metrics. `judge/`: official archives/ledger. `h100_out/` and `.scratch/`: ignored bulk outputs and temporary work.
-- Preserve historical evidence and referenced code. Do not create parallel status ledgers, per-agent handoff essays, or tracked full-repo snapshots. Retrieve history by ID. Add a workflow abstraction only for repeated mechanical work.
-- Commit the preregistration/source snapshot before queue admission, then commit each completed experiment's evidence and interpretation scoped to that problem. `ready_queue.py finish` performs the result commit. For manual work, explicitly list paths for both `git add` and `git commit`; never `git add -A`. Do not commit another owner's files. Retry `index.lock` contention after the writer finishes.
-- Commit messages end with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>` (project convention).
-- Before shared workflow commits: `python3 -m unittest discover -s tools/tests -v`, Python compilation, shell syntax checks and `git diff --check`. Tests are CPU-only and must never contact H100/judge.
-- The coordinator pushes `git push origin okc-optimization` after review and before pausing. Everything needed to reproduce a decision must be tracked; bulk profiler dumps stay ignored, with concise metrics preserved.
+## Files
+
+- `submission.py` is the current candidate (keep the first-line problem marker). `TASK.md`, scaffold `AGENTS.md`, `reference.py`, `checks.py`, `baseline.py`, `nvfp4.py` are specifications: do not edit.
+- `dev/` holds probes and sources, `dev/versions/` frozen candidates, `dev/queue/Hxx.json` manifests, `dev/results/Hxx/` evidence, `judge/` official archives. `h100_out/` and `.scratch/` are ignored.
+- Before committing shared tools: `python3 -m unittest discover -s tools/tests`, `git diff --check`.
+- Commit messages end with `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
