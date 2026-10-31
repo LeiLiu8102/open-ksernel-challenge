@@ -1,0 +1,222 @@
+{
+  "schema_version": 1,
+  "problem": "muse_moe_w4a16",
+  "candidate_sha256": "f362c7bfad73bad1d58fd4cbec01d9efbb7db6aa0640662a9920af74f8b04e4c",
+  "seed": 20261023,
+  "reps": 40,
+  "args": {
+    "problem_dir": "muse_moe_w4a16",
+    "file": "dev/versions/wt_candidate.py",
+    "baseline": "baseline.py",
+    "case": [],
+    "scored": true,
+    "tests": true,
+    "no_time": false,
+    "reps": 40,
+    "seed": 20261023,
+    "json": "h100_out/wt_candidate128_bench.json"
+  },
+  "tests_requested": true,
+  "scored_requested": true,
+  "routing": "public-cases",
+  "records": [
+    {
+      "kind": "test",
+      "case": {
+        "bs": 4,
+        "sharding": "ep8"
+      },
+      "seed": 20261023,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 2.561e-03 (worst row 2.597e-03)"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "bs": 33,
+        "sharding": "ep8"
+      },
+      "seed": 20261024,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 2.529e-03 (worst row 2.706e-03)"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "bs": 257,
+        "sharding": "ep8"
+      },
+      "seed": 20261025,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 2.544e-03 (worst row 2.755e-03)"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "bs": 128,
+        "sharding": "ep8",
+        "dist": "skewed"
+      },
+      "seed": 20261026,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 2.529e-03 (worst row 2.709e-03)"
+    },
+    {
+      "kind": "test",
+      "case": {
+        "bs": 1,
+        "sharding": "ep8"
+      },
+      "seed": 20261027,
+      "load": null,
+      "weight": 1,
+      "passed": true,
+      "timing_requested": false,
+      "message": "relative L2 error 2.675e-03 (worst row 2.675e-03)"
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "bs": 1,
+        "sharding": "ep8"
+      },
+      "seed": 20261028,
+      "load": "decode 1",
+      "weight": 60,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.545e-03 (worst row 2.545e-03)",
+      "ours_us": 35.936001455411315,
+      "baseline_us": 83.85600126348436,
+      "paired_speedup": 2.328058768562594
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "bs": 16,
+        "sharding": "ep8"
+      },
+      "seed": 20261029,
+      "load": "decode 16",
+      "weight": 60,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.578e-03 (worst row 2.718e-03)",
+      "ours_us": 143.4240040834993,
+      "baseline_us": 216.06399840675294,
+      "paired_speedup": 1.5076990726443298
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "bs": 32,
+        "sharding": "ep8"
+      },
+      "seed": 20261030,
+      "load": "decode 32",
+      "weight": 60,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.551e-03 (worst row 2.696e-03)",
+      "ours_us": 120.17600215040147,
+      "baseline_us": 163.00799674354494,
+      "paired_speedup": 1.3556629337213515
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "bs": 8,
+        "sharding": "ep8"
+      },
+      "seed": 20261031,
+      "load": "verify 1",
+      "weight": 60,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.555e-03 (worst row 2.605e-03)",
+      "ours_us": 125.76000369153917,
+      "baseline_us": 188.36799985729158,
+      "paired_speedup": 1.5028704829508792
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "bs": 128,
+        "sharding": "ep8"
+      },
+      "seed": 20261032,
+      "load": "verify 16",
+      "weight": 60,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.556e-03 (worst row 2.723e-03)",
+      "ours_us": 293.6960083898157,
+      "baseline_us": 474.3679983075708,
+      "paired_speedup": 1.6165111426197611
+    },
+    {
+      "kind": "scored",
+      "case": {
+        "bs": 256,
+        "sharding": "ep8"
+      },
+      "seed": 20261033,
+      "load": "verify 32",
+      "weight": 60,
+      "passed": true,
+      "timing_requested": true,
+      "message": "relative L2 error 2.539e-03 (worst row 2.753e-03)",
+      "ours_us": 316.1760044749826,
+      "baseline_us": 536.463983124122,
+      "paired_speedup": 1.6989830371666992
+    }
+  ],
+  "loads": {
+    "decode 1": {
+      "ours_us": 2156.160087324679,
+      "baseline_us": 5031.3600758090615,
+      "speedup": 2.333481685978092
+    },
+    "decode 16": {
+      "ours_us": 8605.440245009959,
+      "baseline_us": 12963.839904405177,
+      "speedup": 1.506470271747285
+    },
+    "decode 32": {
+      "ours_us": 7210.560129024088,
+      "baseline_us": 9780.479804612696,
+      "speedup": 1.3564105464212297
+    },
+    "verify 1": {
+      "ours_us": 7545.60022149235,
+      "baseline_us": 11302.079991437495,
+      "speedup": 1.4978371050251849
+    },
+    "verify 16": {
+      "ours_us": 17621.76050338894,
+      "baseline_us": 28462.07989845425,
+      "speedup": 1.6151666510835023
+    },
+    "verify 32": {
+      "ours_us": 18970.560268498957,
+      "baseline_us": 32187.83898744732,
+      "speedup": 1.6967257968071694
+    }
+  },
+  "complete": true,
+  "checks_passed": true,
+  "geomean_speedup": 1.6416287570330004,
+  "elapsed_seconds": 8.743759148999743
+}
