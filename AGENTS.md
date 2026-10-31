@@ -30,7 +30,7 @@ Only the overall board matters, and it is scored through `muse_decode_layer`. Th
 - Every CUDA-capable command goes through `tools/h100/run.sh --lock` with a unique `OKC_WS`; the queue (`tools/h100/ready_queue.py add/work/wait/finish/status`) is the only scheduler. Read `tools/h100/PROBES.md` for the Probe harness.
 - Set `OKC_H100` explicitly (current endpoint in `docs/STATUS.md`). A host-key mismatch is a stop: report fingerprints, never edit `known_hosts` blindly or disable checking. Identical fingerprints on a new IP after a user restart are the same machine.
 - VM lifecycle is user-only. No performance calibration after a restart; verify hostname, GPU idle and lock free, then continue.
-- Judge: one job per PT day project-wide, at most one in flight, only via `python3 tools/okc_submit.py <problem> <check|submit> <entry>`; archive with `tools/okc_archive.py`. Judge confirms a local decision; it is never a tuning loop.
+- Judge (real limits: 10 scored runs and 20 checks per problem per day; kernel submissions close 2026-11-04 23:59 PT): `okc check` is our only H200 measurement and may be used as such, at most one job in flight per problem, each with a pending H/E entry, sent only via `python3 tools/okc_submit.py <problem> <check|submit> <entry>`; archive with `tools/okc_archive.py`. Scored `submit` only for a candidate that passed full H100 tests and is expected to beat the judged best.
 - Real, upstreamable gains only: no timing/harness tampering, cached outputs or disallowed precision. Lossless repacking in `prepare()` is allowed. Hardcode plans before submission.
 
 ## Files

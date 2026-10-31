@@ -624,7 +624,7 @@ Retained facts (details by H id): H15/H17/H19-H22/H26-H30 were first-draft WGMMA
 
 ## E05 — Judge check of the WT candidate (WT at bs>=128, production elsewhere)
 
-- Date: 2026-10-30 PT. File: `dev/versions/wt_candidate.py` (H53). Mode: check (off board).
+- Date: 2026-10-30 PT. File: `dev/versions/wt_candidate.py` (H53), snapshot `dev/versions/E05.py`. Mode: check (off board), job `f83251d8b72b498f`.
 - Question: on H200, do bs128/bs256 move from production's ~245/338 us (S02) toward the WT model (~110-130 us G1 floor-bound) or stay at parity as on H100?
 - Decision rule: bs256 faster by >=10% -> extend WT to bs16/32 and merge G1/G2 (M-WT2); parity -> profile-first before more work.
 - Result: pending.
