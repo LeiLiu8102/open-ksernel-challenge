@@ -1,0 +1,9 @@
+g17 (0, 64, 4, 4, 2): regs 168 local 0 smem 132224
+g17 (1, 64, 4, 4, 2): regs 168 local 0 smem 132224
+g17 (1, 64, 2, 2, 4): regs 168 local 0 smem 132160
+g17 (0, 64, 8, 4, 2): regs 168 local 0 smem 197824
+cal T256 seed1 act 19 max 76 routes 316 | MoE prod 285.7us | WT 309.5us err 2.3e-05 | g17 i0 w4 x4 g2: 319.1us (+11.7%) err 2.5e-05 | g17 i1 w4 x4 g2: 314.8us (+10.2%) err 2.4e-05 | g17 i1 w2 x2 g4: 317.8us (+11.2%) err 2.2e-05 | g17 i0 w8 x4 g2: 321.2us (+12.4%) err 3.1e-05
+cal T256 seed0 act 23 max 80 routes 334 | MoE prod 322.0us | WT 324.3us err 2.8e-05 | g17 i0 w4 x4 g2: 335.7us (+4.2%) err 1.7e-05 | g17 i1 w4 x4 g2: 331.1us (+2.8%) err 2.8e-05 | g17 i1 w2 x2 g4: 334.3us (+3.8%) err 2.2e-05 | g17 i0 w8 x4 g2: 338.7us (+5.2%) err 2.3e-05
+cal T128 seed1 act 20 max 27 routes 158 | MoE prod 235.7us | WT 255.4us err 4.5e-05 | g17 i0 w4 x4 g2: 267.9us (+13.6%) err 1.9e-05 | g17 i1 w4 x4 g2: 263.6us (+11.8%) err 2.1e-05 | g17 i1 w2 x2 g4: 280.7us (+19.1%) err 4.9e-06 | g17 i0 w8 x4 g2: 272.9us (+15.8%) err 7.0e-06
+cal T128 seed0 act 17 max 47 routes 157 | MoE prod 215.5us | WT 252.9us err 3.1e-05 | g17 i0 w4 x4 g2: 264.3us (+22.6%) err 2.5e-05 | g17 i1 w4 x4 g2: 257.9us (+19.7%) err 1.2e-05 | g17 i1 w2 x2 g4: 269.4us (+25.0%) err 2.3e-05 | g17 i0 w8 x4 g2: 267.4us (+24.1%) err 2.3e-05
+hot T256 seed0 act 4 max 64 routes 256 | MoE prod 157.7us | WT 139.6us err 1.6e-05 | g17 i0 w4 x4 g2: 109.7us (-30.5%) err 2.0e-05 | g17 i1 w4 x4 g2: 111.1us (-29.5%) err 1.5e-05 | g17 i1 w2 x2 g4: 112.8us (-28.5%) err 1.5e-05 | g17 i0 w8 x4 g2: 110.8us (-29.7%) err 2.2e-05
