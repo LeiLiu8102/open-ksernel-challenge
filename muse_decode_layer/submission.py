@@ -176,9 +176,10 @@ D19_T1 = True            # H74: the T=1 bucket only, with constructed routing of
 D19_BUDGET_S = 150.0
 TUNE_ATTN_PLANS = False  # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
 ATTN_TUNE_BUDGET_S = 150.0
-TUNE_ATTN_WIDE = True    # H75: wide attention plan sweep (v3 splits x BLOCK_N x warps x merge x stages x hpc x qk_fp8 on
+TUNE_ATTN_WIDE = False   # H75: wide attention plan sweep (v3 splits x BLOCK_N x warps x merge x stages x hpc x qk_fp8 on
 ATTN_WIDE_BUDGET_S = 175.0  # d16f/d32f/v16f/v32f; slide BLOCK_N x warps x stages on d16s/d32s)
-BENCH_D14S3 = True       # H76: MoE-entry glue critical path (main: pooler + pre-expert norm; side: router, routing, route)
+BENCH_B1T16 = False      # H77: what limits gemv_mma (B1) at T=16: x re-reads, 12-bit decode or MMA issue
+BENCH_D14S3 = False      # H76: MoE-entry glue critical path (main: pooler + pre-expert norm; side: router, routing, route)
 FUSE_BOUNDARY = False    # D14 step 2 (H65: structural negative on the H100, kept for the record): attention/ffn boundary norms as the o/unpooler gemv_mma epilogue (T <= 16)
 FUSE_MAX_TOKENS = 16
 # D15 (H58/H66): programmatic dependent launch on the layer's own kernels. Every PDL-launched kernel reads its
@@ -1347,8 +1348,8 @@ AT_PLANS = {
     (16, 1, 16, 2, True, 1): ("slide", (256, 8, 1)),
     (32, 1, 16, 2, True, 1): ("v3", (1, 8, 128, 4, 3, False, 0)),
     (1, 1, 16, 2, False, 1): ("v3", (2, 256, 32, 2, 6, False, 0)),
-    (16, 1, 16, 2, False, 1): ("v3", (2, 32, 32, 2, 6, False, 8)),
-    (32, 1, 16, 2, False, 1): ("v3", (2, 16, 32, 2, 6, False, 4)),
+    (16, 1, 16, 2, False, 1): ("v3", (2, 32, 64, 2, 6, False, 8)),     # H75 (H200): 109.3 vs 114.8 us
+    (32, 1, 16, 2, False, 1): ("v3", (2, 16, 64, 2, 6, False, 4)),     # H75 (H200): 192.2 vs 208.6 us
     (1, 8, 16, 2, True, 1): ("v3", (1, 64, 32, 8, 3, False, 0)),
     (16, 8, 16, 2, True, 1): ("v3", (1, 8, 64, 8, 3, False, 0)),
     (32, 8, 16, 2, True, 1): ("v3", (1, 4, 64, 8, 4, False, 0)),
@@ -4973,7 +4974,7 @@ def prepare(weights):
                          ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
                          ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
-                         ("attn-wide", _tune_attn_wide), ("d14s3", _bench_d14s3)):
+                         ("attn-wide", _tune_attn_wide), ("d14s3", _bench_d14s3), ("b1t16", _bench_b1t16)):
             try:
                 fn(state, weights, t0)
             except Exception as exc:  # noqa: BLE001
@@ -6685,6 +6686,90 @@ def _bench_d14s3(state, weights, t0):
                  + f" | side - main {t['side'] - t['main']:+.1f}")
     finally:
         _PDL_TOKENS_OK = pdl_saved
+    del flush
+
+
+def _bench_b1t16(state, weights, t0):
+    """H77: per T=16 dense GEMM, isolated (cold L2, CUDA graph, net of replay): production B1 plan; the same geometry
+    at NTOK=8 on 8 tokens (half the x traffic and MMAs); the same geometry on uncompressed BF16 weights (no 12-bit
+    decode, 4/3 the bytes); larger row groups per CTA (x re-read ~ NTOK*2 / (16*R*RW*1.5) of the weight bytes)."""
+    if not BENCH_B1T16 or cp is None or not state.get("bp"):
+        return
+    device = weights["qkv_gate"].device
+    bp = state["bp"]
+    gen = torch.Generator(device=device).manual_seed(77)
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
+    tiny = torch.zeros(64, dtype=torch.int32, device=device)
+    ovh = _bench_us(lambda: _d18_launch("rd1", 1, (np.uint64(tiny.data_ptr()), np.int64(0), np.uint64(tiny.data_ptr()))),
+                    flush, reps=15)
+    net = lambda f: _bench_us(f, flush, reps=15) - ovh  # noqa: E731
+    floor = lambda mb: 1.41 + mb / 3.94  # noqa: E731
+    t_start = time.time()
+    _log("H77 B1 at T=16, us net of replay; cfg (ntok,R,RW,KW,U,S)c; MB = streamed W; xW = x bytes re-read / W bytes")
+    for layer, n, k in (("qkv_gate", 2304, HIDDEN), ("o", HIDDEN, 1024), ("pooler", D_EXPERT, HIDDEN), ("unpooler", HIDDEN, D_EXPERT)):
+        plan = bp["b1_plans"].get((layer, n, 16))
+        if plan is None:
+            continue
+        (ntok, R, RW, KW, U, S), cl = plan
+        hi = bp["b1_packed"][(layer, n)]
+        w = state["dense"][layer][:n]
+        unc_key = ("unc", layer, n)
+        if unc_key not in bp:
+            bp[unc_key] = _bp_b1_Packed(w.contiguous(), comp=False, kperm=True)
+        unc = bp[unc_key]
+        x16 = torch.randn((16, k), generator=gen, device=device).to(torch.bfloat16)
+        x8 = x16[:8].contiguous()
+        ref16, ref8 = _gemm(x16, w), _gemm(x8, w)
+        mb_c, mb_u = hi.nbytes / 1e6, unc.nbytes / 1e6
+        xw = lambda nt, r, rw, wb: nt * 2 / (16 * r * rw * wb)  # noqa: E731
+        cells = []
+
+        def time_cfg(cfg, packed, x, ref, clus):
+            out = torch.empty((x.shape[0], n), dtype=torch.bfloat16, device=device)
+            run = lambda: _bp_b1_launch(x, packed, out, bp["cuda_ws"], bp["cuda_cnt"], cfg, None, cluster=clus, pdl=False)  # noqa: E731
+            run()
+            torch.cuda.synchronize()
+            if _rel(out, ref) > 2e-2:
+                return None
+            return net(run)
+
+        fmt = lambda cfg, clus: "".join(str(v) for v in cfg) + ("c" if clus else "")  # noqa: E731
+        u_prod = time_cfg(plan[0], hi, x16, ref16, cl)
+        cells.append(f"prod {fmt(*plan)} {u_prod:.1f} ({mb_c / u_prod:.2f}TB/s x{u_prod / floor(mb_c):.2f} xW{xw(16, R, RW, 1.5):.2f})")
+        c8 = (8, R, RW, KW, U, S)
+        u8 = time_cfg(c8, hi, x8, ref8, cl) if _bp_b1_valid(c8, 8, n, k) else None
+        cells.append(f"ntok8 {u8:.1f}" if u8 else "ntok8 -")
+        try:
+            uu = time_cfg(plan[0], unc, x16, ref16, cl)
+            cells.append(f"bf16W {uu:.1f} ({mb_u / uu:.2f}TB/s x{uu / floor(mb_u):.2f})" if uu else "bf16W err")
+        except Exception as exc:  # noqa: BLE001
+            torch.cuda.synchronize()
+            cells.append(f"bf16W {type(exc).__name__}")
+        best = []
+        for r, rw in ((2, 2), (4, 1), (1, 4), (2, 1), (1, 2), (1, 1)):
+            for kw in (2, 4, 8):
+                for u in (2, 4, 8):
+                    if u * 2 * 4 + u * rw * 6 + rw * 2 * 4 > 160:
+                        continue
+                    for s_ in (1, 2, 4):
+                        cfg = (16, r, rw, kw, u, s_)
+                        if not _bp_b1_valid(cfg, 16, n, k) or time.time() - t_start > 120:
+                            continue
+                        try:
+                            uv = time_cfg(cfg, hi, x16, ref16, False)
+                        except Exception:  # noqa: BLE001
+                            torch.cuda.synchronize()
+                            continue
+                        if uv:
+                            best.append((uv, cfg))
+        best.sort()
+        by_rows = {}
+        for uv, cfg in best:
+            by_rows.setdefault((cfg[1], cfg[2]), (uv, cfg))
+        cells.append("rows: " + " ".join(f"{r}x{rw}={uv:.1f}({fmt(cfg, False)},xW{xw(16, r, rw, 1.5):.2f})"
+                                         for (r, rw), (uv, cfg) in sorted(by_rows.items())))
+        _log(f"H77 {layer[:4]} n{n} {mb_c:.1f}MB floor {floor(mb_c):.1f}: " + " | ".join(cells))
+        del x16, x8, ref16, ref8
     del flush
 
 
