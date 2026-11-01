@@ -1190,3 +1190,12 @@ no production code change; no judge job.
 - Result (isolated MoE vs production): T256 seed0 +3.1..+21.8%, seed1 -0.6..+21.1% (th16 conc best); T128 +11.8..+33.6%.
 - Analysis: g17's gain per hot expert is small in absolute terms: at N=64 its pass runs at ~1 TB/s / ~240 TFLOP/s (25% of tensor peak), so a 64-route expert costs ~27 us in g17 vs ~41 us in production (4 chunk passes); the gather, an extra pair of launches and the partition cost more than that for the 2-4 hot experts of a calibrated set. The ideal hot path (tensor-bound at ~60% of peak) would cost ~11 us per 64-route expert, i.e. -30% of the T>=128 MoE (+~6% geomean).
 - Decision: the hybrid is gated on g17's hot-expert efficiency, not on scheduling. Next: ablate g17's hot pass (no scales / no dequant / no MMA) to find what holds it at 25% of tensor peak.
+
+## H108 — Ablating g17's pass: what holds the hot experts at 25% of tensor peak (H100)
+
+- Date: 2026-11-01 PT. Question: is g17's hot-expert G1 bound by the tensor pipe, the dequant, the scale loads or the W smem reads?
+- Change: `dev/h108_ablate.py` (`G17_ABL` 1 constant scales, 2 no dequant, 3 no wgmma, 4 no W lds; G1 alone, best g17 variant).
+- Command: `OKC_WS=decode-h108 tools/h100/run.sh --lock python muse_decode_layer/dev/h108_ablate.py`.
+- Result (G1 us): hot 4x64 routes 45.5 / no scales 41.6 / no dequant 46.9 / no wgmma 45.7 / no lds 42.4; hot 2x64 41.3 (half the work, same time) / 37.4 / 39.3 / 36.5 / 34.5; cold 16x2 125.2 / 102.9 / 118.8 / 119.0 / 115.4.
+- Analysis: removing the MMA or the dequant changes nothing: g17 is bound by its per-CTA stream (one CTA/SM, one TMA producer), ~25 GB/s per CTA of W + X on the H100 (the H200 ceiling is ~32 GB/s/SM, H84). At N=64 X costs as many bytes as W (256 rows x 64 tokens), so a hot expert pass moves 2x the W bytes; hot 2x64 shows that with 64 items for 132 SMs half the GPU idles. On the H200 g17's hot G1 (H94, 10.5 us per expert for 38 MB of W + X) is already at that per-SM ceiling; its G2 (16 items of 256 rows per expert) is item-starved: ~57 of the 107 us hot256 path.
+- Decision: the hot path's lever is G2 parallelism (128-row G2 tiles: 2x items) and X bytes per W byte, not tensor efficiency. Next: g20 = 1 tile per consumer warp, 128-row CTA tiles (TPG 8, WT's 8-tile repack) for G2, then the hybrid again.
