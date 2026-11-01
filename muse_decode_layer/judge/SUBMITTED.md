@@ -17,3 +17,4 @@ Written by `tools/okc_submit.py`; results are archived by `tools/okc_archive.py`
 | H70 | check | `b703b0d26bee45b6` | 2026-10-31 19:57 PDT | `dev/versions/H70.py` | `df6d871220880f8e` |
 | H71 | check | `aee6d06a98804d48` | 2026-10-31 20:18 PDT | `dev/versions/H71.py` | `c3d0e47c6da44aa8` |
 | H72 | check | `1d066b7af9844448` | 2026-10-31 20:42 PDT | `dev/versions/H72.py` | `c359d6a0670dcc13` |
+| H73 | check | `350f1b4cfbbf461a` | 2026-10-31 21:02 PDT | `dev/versions/H73.py` | `04dd61c33bf250d6` |
