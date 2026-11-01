@@ -1,4 +1,6 @@
-# Current state — 2026-10-31 PT (final for the D18/D19/finishing round; no new items opened)
+# Current state — 2026-10-31 PT (new scope: staged architecture work; H78 routing calibration first)
+
+Scope reset by the user: the deadline rule against new kernels is gone; work runs in staged items with H200-measured gates (AGENTS.md Scope). Order: H78 routing calibration (judge-like routing in the harness, re-measured component table), then D20 (hot-expert large-N-tile MoE, gates H79+) if H78 confirms its premise; parallel CPU task: `docs/moe_design_notes.md` (Marlin/Machete/TRT-LLM vs ours/WT). Any check not below S04 is submitted before 2026-11-04 23:59 PT.
 
 **Judged best: S04 `1.6610x` [1.636, 1.686]** (job `b69c2e6b68814fcb`, `dev/versions/S04.py` == `submission.py`), rank 599; top-10 cutoff `2.380x` (gap 1.43x), first `2.484x`. Loads: d1 1.781, d16 1.696, d32 1.551, v1 1.843, v16 1.550, v32 1.569. S04 = H70 + H75's decode full-attention plans (BLOCK_N 64: d16f 254 -> 242 us, d32f 369 -> 323 us).
 
