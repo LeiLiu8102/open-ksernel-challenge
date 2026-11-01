@@ -31,6 +31,29 @@ Bar: time x 0.698 on every load (ln gap 0.360).
 ## What we do not understand yet
 
 - Leaders at 2.38-2.48x need every component near these targets at once; no single lever closes it. The MoE share (50%) is the only one large enough to be decisive; without it the other four give at most ~1.95x.
-- T<=8 layer (d1 94 us): all bytes stream in ~50 us at 3.94 TB/s; the other ~44 us is ~12 kernels x ~3.7 us of dependent-chain latency (H95 shows the same chain inside attention). PDL alone bought 1-2% (D15) because no kernel except the GEMV does useful work before `griddepcontrol.wait`. A leader at ~2.4x needs d1 ~66 us, i.e. most of that chain hidden: either kernels that preload weights/KV before the wait, or fewer kernels.
 - The H200 runs the production MoE no faster than the H100 at T>=128 (H89): the instruction stream, not bandwidth, sets MoE time there. H94 tests whether g17 (0.64x instructions) converts that into time on the H200.
 - Verify full attention at 2x floor is the second-largest unexplained piece (not yet diagnosed beyond its exp/MMA budget).
+
+## T<=8 critical-path accounting resolved (H97+H101+H110 cross-read, 2026-11-01; H100 proportions, not new GPU time)
+
+H97's d1s link trace (H100, span 102.2 us) partitions the whole span across exactly 9 kernels with no
+residual: qkv 15.3, attention 8.3, o 7.4, attn boundary 4.4, pooler 25.3, pre-expert rmsnorm 3.1, MoE gmf 28.4,
+unpooler 5.2, ffn boundary 4.8 us. This resolves the apparent H101-vs-gap-theory conflict the user flagged
+(does "9 kernels x 1.5-2 us switch cost" = 14-18 us sit on top of the 44 us gap, or is it already counted?):
+it is already counted, and it is the smallest piece. H101's post-attention chain (o -> pooler+router -> G1 ->
+G2 -> unpooler) gives a transport floor of 56.8-61.1 us for separate kernel launches vs 50.0-50.9 us for one
+fused stream -> the pure launch/sync tax across all 5 phases is ~7-10 us total, not 9 x 1.5-2 us = 14-18 us (that
+multiplies the per-transition number by a kernel count from a different partition: H97's 9 links include 3 full
+glue kernels and the MoE split, which H101 counts as real work, not transition tax). The real chain measures
+78.6 us against that 56.8-61.1 us floor; H101 attributes essentially all of the remaining ~21 us to the 3 glue
+kernels' own compute (~12 us, matches H110's 1-5 us/kernel removal bound) and the MoE G1->G2 wait (~9 us,
+H111's target), not to launch overhead.
+Reading of the full 102.2 us d1s span: ~50 us pure byte transport + ~7-10 us launch/sync tax (closed, H101: not
+worth a megakernel) + ~12 us glue compute (H110: ~2-4 us realistically recoverable after fold-in barrier costs)
++ ~9 us MoE G1->G2 wait (open, H111) + ~24 us attention+qkv before the chain (already close to their own
+floors). None of the glue/MoE pieces can be hidden by `griddepcontrol.wait`-time prefetch the way the GEMV
+hides its own loads, because each needs its predecessor's actual output, not just a known address; H111's
+smem-resident-G2 (prefetch W while waiting on G1's counter) is the one design that fits the pattern, and
+PDL KV prefetch for attention (H96) was closed because KV addresses are not resolvable that early. Conclusion:
+the T<=8 lever is not kernel count (closed) but G1->G2 latency (H111, ~9 us bound) and glue folding (H110,
+~2-4 us bound); a leader needing d1 ~66 us from 94-102 us cannot get there from launch-tax reduction alone.
