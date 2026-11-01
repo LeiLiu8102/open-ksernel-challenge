@@ -838,3 +838,10 @@ no production code change; no judge job.
 - Command: `python3 tools/okc_submit.py muse_decode_layer submit S03`: job `11654538038a4634`, snapshot `dev/versions/S03.py`.
 - Result: passed 13/13, **1.6465x** [1.622, 1.671]; loads d1 1.769 d16 1.659 d32 1.515 v1 1.850 v16 1.569 v32 1.543. New board best (S02 1.623x), rank 603; top-10 cutoff 2.379x.
 - Analysis: +1.4% over S02, in line with the per-shape reductions seen in checks H62/H64 (verify full attention -4-5%, dense -0.5%). Judge checks of the same file read 1.631-1.634x: the scored run's baseline draw was kinder, so treat the true gain as 0.5-1.5%.
+
+## H66 — D15 bisect: the PDL chain's correctness bug is `.nc` activation loads (fixed)
+
+- Date: 2026-10-31 PT. Question: which H58 group breaks `batch 8, ctx 2047, sliding` (residual rel-L2 0.19) when the layer's own kernels are launched with programmatic dependent launch?
+- Change: `dev/versions/h58_pdl_chain_wip.py` gains env flags `PDL_GEMV/PDL_MOE/PDL_TRITON/PDL_ATTN`; the probe variables must be passed as `run.sh --lock env VAR=.. python ..` (the SSH wrapper forwards no environment).
+- Runs (`bench.py --file dev/versions/h58_pdl_chain_wip.py --tests`): GEMV only -> the same deterministic failure (1.904e-01), so group (1). Cause: `gemv_mma` (and the MoE kernels) read activations x with `ld.global.nc` (read-only/texture path); under PDL the kernel starts while its predecessor is still writing x, `griddepcontrol.wait` makes the writes visible at L2 but `.nc` may hit stale L1/texture lines (the same buffer addresses recur every graph replay). GEMV only with `ld.global.cg` for x -> 13/13. All four groups on with `.cg` in `gemv_mma` and the MoE `ldg_x128` -> 13/13.
+- Decision: D15 is correct; port the PDL chain (with `.cg` activation loads) into `submission.py` on top of S03 and measure (H58 had -3.3% d1s, -2.7% d1f, -1.8% v1s, -1.1% v1f on the H100). Rule: no `.nc`/`__ldg` on any buffer a PDL predecessor writes.

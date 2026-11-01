@@ -2192,7 +2192,7 @@ __device__ __forceinline__ u32 ldg32s(const void* p) {
 }
 __device__ __forceinline__ u32 ldg_x(const bf16_t* p) {
     u32 r;
-    asm volatile("ld.global.nc.u32 %0, [%1];" : "=r"(r) : "l"(p));
+    asm volatile("ld.global.cg.u32 %0, [%1];" : "=r"(r) : "l"(p));  // x: written by the PDL predecessor -> no .nc
     return r;
 }
 __device__ __forceinline__ int ld_pin(const int* p) {
@@ -2216,7 +2216,7 @@ __device__ __forceinline__ void ldsm_x2(u32 addr, u32& r0, u32& r1) {
 }
 __device__ __forceinline__ uint4 ldg_x128(const bf16_t* p) {
     uint4 r;
-    asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+    asm volatile("ld.global.cg.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));  // x: .cg, not .nc (PDL)
     return r;
 }
 __device__ __forceinline__ u32 prmt(u32 a, u32 b, u32 sel) {
@@ -2729,7 +2729,7 @@ __device__ __forceinline__ U4 ld_stream(const U4* p) {
 }
 __device__ __forceinline__ U4 ld_nc(const void* p) {
   U4 r;
-  asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];"
+  asm volatile("ld.global.cg.v4.u32 {%0,%1,%2,%3}, [%4];"  /* activations: .cg not .nc under PDL */
                : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
   return r;
 }
