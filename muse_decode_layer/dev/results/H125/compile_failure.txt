@@ -1,0 +1,1 @@
+ptxas error: 'cvt with .e2m1x2' not supported on .target 'sm_90a' -- norm_fp4_quant requires Blackwell FP4 cvt instructions, does not compile on Hopper (H100 or H200)
