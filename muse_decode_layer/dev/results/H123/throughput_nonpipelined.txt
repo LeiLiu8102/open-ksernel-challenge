@@ -1,0 +1,7 @@
+PTX ok, 8773 bytes
+/home/lei1liu/okc-ws/decode-h123/muse_decode_layer/dev/h123_gate2_throughput.py:206: UserWarning: The given buffer is not writable, and PyTorch does not support non-writable tensors. This means you can write to the underlying (supposedly non-writable) buffer using the tensor. You may want to copy the buffer to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_new.cpp:1556.)
+  return torch.frombuffer(bytes(host), dtype=torch.uint8).clone().cuda()
+CTAs/SM=1 grid=132: 1040.9 us/5-iter-batch | 0.53 TB/s-equiv | 4.1 values/clk/SM (production ceiling ~26-32 cold, ~240 TFLOP/s hot per H94)
+CTAs/SM=2 grid=264: 1409.8 us/5-iter-batch | 0.79 TB/s-equiv | 6.0 values/clk/SM (production ceiling ~26-32 cold, ~240 TFLOP/s hot per H94)
+CTAs/SM=3 grid=396: 1526.5 us/5-iter-batch | 1.09 TB/s-equiv | 8.3 values/clk/SM (production ceiling ~26-32 cold, ~240 TFLOP/s hot per H94)
+CTAs/SM=4 grid=528: 1837.2 us/5-iter-batch | 1.21 TB/s-equiv | 9.2 values/clk/SM (production ceiling ~26-32 cold, ~240 TFLOP/s hot per H94)
