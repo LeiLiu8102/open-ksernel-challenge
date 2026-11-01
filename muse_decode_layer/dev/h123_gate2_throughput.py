@@ -99,7 +99,7 @@ __device__ __forceinline__ void wgmma_ss_m64n64k16(float* acc, u64 desc_a, u64 d
 // -- one lane's U4 word covers one row's full 64-wide K per group, matching production's per-lane
 // dequant granularity from H89/group_mma, reused here) dequantized and written with H122's swizzle,
 // then consumed via 4 K16-step wgmma SS calls against the static X tile.
-extern "C" __global__ void __launch_bounds__(160) g2_throughput(
+extern "C" __global__ void __launch_bounds__(192) g2_throughput(
     const U4* __restrict__ wq, const void* __restrict__ tmap_x, float* __restrict__ sink, int ITERS) {
   extern __shared__ __align__(1024) char smem[];
   const u32 x_addr = smem_u32(smem);
@@ -184,8 +184,8 @@ def main():
     # Quantized W source: 64 "slots", each 64 rows x 2 U4-words (= 64x64 bf16-equivalent after dequant,
     # using the production bit pattern so the dequant math is representative, not just random bits).
     wq = torch.randint(0, 1 << 31, (64 * 32 * 2,), dtype=torch.int32, device=dev).view(torch.uint8)
-    wq4 = torch.empty(64 * 64 * 16, dtype=torch.uint8, device=dev)
-    wq4.copy_(torch.randint(0, 256, (64 * 64 * 16,), dtype=torch.uint8, device=dev))
+    wq4 = torch.empty(64 * 64 * 2 * 16, dtype=torch.uint8, device=dev)
+    wq4.copy_(torch.randint(0, 256, (64 * 64 * 2 * 16,), dtype=torch.uint8, device=dev))
     X = (torch.randn((64, 64), device=dev) * 0.1).to(torch.bfloat16).contiguous()
 
     import ctypes
@@ -230,7 +230,7 @@ def main():
         arg_ptrs = np.array([a.ctypes.data for a in arg_bufs], dtype=np.uint64)
         err, stream = cu.cuStreamCreate(0)
         check(err, "stream")
-        (err,) = cu.cuLaunchKernel(fn, grid, 1, 1, 160, 1, 1, smem, stream, arg_ptrs.ctypes.data, 0)
+        (err,) = cu.cuLaunchKernel(fn, grid, 1, 1, 192, 1, 1, smem, stream, arg_ptrs.ctypes.data, 0)
         check(err, "launch warmup")
         (err,) = cu.cuStreamSynchronize(stream)
         check(err, "sync warmup")
@@ -239,7 +239,7 @@ def main():
         torch.cuda.synchronize()
         a.record()
         for _ in range(5):
-            (err,) = cu.cuLaunchKernel(fn, grid, 1, 1, 160, 1, 1, smem, stream, arg_ptrs.ctypes.data, 0)
+            (err,) = cu.cuLaunchKernel(fn, grid, 1, 1, 192, 1, 1, smem, stream, arg_ptrs.ctypes.data, 0)
             check(err, "launch")
         e.record()
         torch.cuda.synchronize()
@@ -247,7 +247,7 @@ def main():
 
         # Per item: 32 lanes (dequant warp) x 2 U4 words x 32 E2M1 values/word = 2048 values dequantized
         # (only 32 of 64 rows covered in this demo scope -- halve the "full tile" claim accordingly).
-        values_per_item = 32 * 2 * 32
+        values_per_item = 64 * 2 * 32   # 64 dequant threads (full tile row coverage) x 2 halves x 32 E2M1/word
         total_values = grid * ITERS * values_per_item
         tb_equiv = total_values * 0.5 / (us * 1e-6) / 1e12   # 0.5 B/value (E2M1 quantized-equivalent)
         clk = 1.98e9
