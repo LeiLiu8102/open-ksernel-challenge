@@ -1234,3 +1234,12 @@ no production code change; no judge job.
 - Result: throughput saturates at >=4 warps/SM regardless of warp/CTA split: 15.1 values/clk/SM (7.87 TB/s bf16-out, 1.97 TB/s quant-in equivalent); more warps only add time, not throughput (WARPS=2 CTA=3: 14.9, WARPS=4 CTA=2/3: 15.1, time scales linearly past the ceiling).
 - Analysis: target was 26-32 values/clk/SM (3.4-4.2 TB/s, H89). 15.1 is *below* what production's mixed dequant+MMA warps already sustain today (26 values/clk/SM at 51% ALU) while also issuing MMA. The extra smem store (and the wgmma-SS consumer's later smem read, not even built yet) that SS mode requires is itself the bottleneck, not ALU dequant capacity -- production's RS-mode path avoids this entirely by keeping the dequantized value in registers as a direct MMA operand.
 - Decision: closed at gate 1. Dequant/MMA warp specialization via wgmma SS mode does not clear the bar before a single consumer warp is even built; building gate 2 is not justified. The MoE T>=128 consumer-bound ceiling (H88/H94, ~2.0-2.65 TB/s) stays without an open design.
+
+## H113 — Vendor router_gemm (sglang.kernels.ops.muse_spark_v12) vs our router GEMV at T<=8 (H100)
+
+- Date: 2026-11-01 PT. Question: the AGENTS.md backlog flags unused vendor kernels in `sglang.kernels.ops.muse_spark_v12` (LEARNINGS.md 2026-10-23) worth one cheap timing check; router is 6% of the ln gap (gap_theory), 8.5-12.6 us vs a 3.5 us floor at T<=8. `router_gemm.py`'s own comment ("K=8192, N=256, T=8") matches our shapes exactly.
+- Change: `dev/h113_router_gemm.py`: isolated timing of `router_gemm.router_gemm(x, w)` (w repacked [K,N] from our [N,K] `state["router"]`) vs `_router_fp32` at T=1/8, cold-L2 paired, vs a `x@w` fp32 reference for error.
+- Command: `OKC_WS=decode-h113 tools/h100/run.sh --lock python muse_decode_layer/dev/h113_router_gemm.py`.
+- Result: T1 ours 11.46 us vendor 11.01 us (-3.9%, err 1.5e-7 both); T8 ours 14.24 us vendor 13.04 us (-8.4%, err 3.4-3.6e-7).
+- Analysis: real but small (8.4% of router's 6% gap share ~= 0.5% geomean upper bound; 0.7-1.1 us absolute on a 94-150 us layer, under the 2% per-load bar alone).
+- Decision: parked, not integrated this session (full integration needs the weight repack in `prepare()`, rewiring 3+ call sites, a T>8 fallback, and a fresh 13/13) for a sub-1%-per-load gain. Candidate ingredient for a future composed promotion alongside other small items (LEARNINGS.md "retain small credible ingredients"); not worth its own check.
