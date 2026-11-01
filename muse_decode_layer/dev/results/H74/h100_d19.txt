@@ -1,0 +1,6 @@
+OKC| D19 MB/expert G1 18.87 G2 9.44; times us net of replay 4.35; floor(MB)=1.41+MB/3.94; bt = merged - (G1+G2+fin); L2x = sum ceil(routes_e/TM) / active; fly = KB/SM in flight (W ring + x ring)
+OKC| D19 T1: L2 A2 ch2 Mmf113 | route 0.1 G1 20.6 (38MB 1.83TB/s x1.87) G2 14.0 (19MB 1.35 x2.25) fin 1.7 | total 38.6 sum 36.2 bt 2.4 (6%) x2.45 floor | L2x 1.00 | fly W48K x48K (3/SM occ5)
+OKC| D19d T1: prod 38.6 (same-module 39.5) | [11w8x4 r95s0o5] c2=36.3 c3=39.5 c4=38.9 c5=38.9 [11w16x4 r126s0o4] c2=36.3 c3=38.3 c4=37.8 [11w8x8 r95s0o2] c1=40.3 c2=44.7 [11w8x2 r119s0o8] c4=35.6 c6=38.6 c8=38.4 [11w16x2 r157s0o6] c4=35.1 c6=37.5 Mm113=39.8 Sb113/b113=40.7 Sb114/b114=40.3 Sc123/c123=44.4 Sc124/c124=40.6 Sc143/c143=42.0 Sc144/c144=47.6 Sa1003/a1003=56.9 Sa1004/a1004=57.6 Sa1113/a1113=49.5 Sa1114/a1114=46.6
+OKC| D19 T1: L1 A1 ch1 Mmf113 | route 0.3 G1 13.2 (19MB 1.42TB/s x2.14) G2 10.4 (9MB 0.90 x2.74) fin 1.0 | total 28.8 sum 24.7 bt 4.2 (14%) x3.35 floor | L2x 1.00 | fly W48K x48K (3/SM occ5)
+OKC| D19 T1: L3 A3 ch3 Mmf113 | route 0.3 G1 27.5 (57MB 2.06TB/s x1.74) G2 18.6 (28MB 1.53 x2.16) fin 2.0 | total 46.4 sum 48.0 bt -1.7 (-4%) x2.02 floor | L2x 1.00 | fly W48K x48K (3/SM occ5)
+OKC| D19 compiles 5 (3s); d19 4s
