@@ -128,8 +128,9 @@ def calib(batch, q_len, seed):
 
 p = lambda t: int(t.data_ptr())  # noqa: E731
 
+SEED = int(sys.argv[2]) if len(sys.argv) > 2 else 0
 for T, (batch, q_len) in ((1, (1, 1)), (8, (1, 8))):
-    ids, start, st = calib(batch, q_len, 0)
+    ids, start, st = calib(batch, q_len, SEED)
     m = ids.shape[0]
     x = torch.randn((m, 4096), device=dev)
     x = (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-5)).to(torch.bfloat16)
