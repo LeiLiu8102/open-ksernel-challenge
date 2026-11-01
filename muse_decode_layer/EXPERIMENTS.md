@@ -924,5 +924,5 @@ no production code change; no judge job.
 ## H74b — D19 rule 1: T=1 MoE plan with 2 warps per CTA (check; submit if not below S03)
 
 - Date: 2026-10-31 PT. Change: `HARD["mw_plans"][1]` gains `geo` = (W ring depth 8, warps 2), 4 CTAs/SM; `_KernelsD19(..., pdl=True)` builds the plain and `.cg` (PDL) modules for it in `_tune_cuda_moe` (2.3 s), `_moe_mw` selects it in `_cuda_moe`/`_cuda_moe_route`; production family B/M source parametrized by `MOE_WD`/`MOE_WARPS` (defaults unchanged, H73 same-module = prod). Benches off.
-- Command: `OKC_WS=decode-d19 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (13/13; cuda moe check worst 7.06e-3 vs Marlin incl. the new plan with/without PDL; H100 scored 1.6359x vs H70 1.6353x), then `python3 tools/okc_submit.py muse_decode_layer check H74b`.
+- Command: `OKC_WS=decode-d19 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (13/13; cuda moe check worst 7.06e-3 vs Marlin incl. the new plan with/without PDL; H100 scored 1.6359x vs H70 1.6353x), then `python3 tools/okc_submit.py muse_decode_layer check H74b`: job `6be841c80de14c40`, snapshot `dev/versions/H74b.py`.
 - Result: pending.
