@@ -835,5 +835,5 @@ no production code change; no judge job.
 
 - Date: 2026-10-31 PT. File: `submission.py` == `dev/versions/H64.py` (seven H59 `BP_B1_PLANS`, three H62 verify `AT_PLANS`, d1 full `attn_mode` = `at`; all sweeps off; H100 13/13, H100 scored 1.5707x).
 - Question: does the judged score move with the H200-chosen plans? Check H64 gave 1.6307x [1.606, 1.655] vs S02 1.623x; our per-shape times fell 4-5% at v1f/v16f/v32f. A scored run cannot lower the board best; user rule from here on: submit whenever a check is not below the judged best and the file is submit-ready.
-- Command: `python3 tools/okc_submit.py muse_decode_layer submit S03`.
+- Command: `python3 tools/okc_submit.py muse_decode_layer submit S03`: job `11654538038a4634`, snapshot `dev/versions/S03.py`.
 - Result: pending.
