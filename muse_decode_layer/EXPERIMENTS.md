@@ -965,5 +965,5 @@ no production code change; no judge job.
 
 - Date: 2026-10-31 PT. Question: H71 put B1 at T=16 at 1.25-1.44x floor (22 us/step, the largest dense gap). Per T=16 GEMM, isolated on the H200: production; same geometry with NTOK=8 on 8 tokens (half the x traffic and MMAs); same geometry on uncompressed BF16 weights (no decode, 4/3 the bytes); best cfg per row group (R x RW in 1x1..4x1, 1x4, 2x2: x re-read / W bytes 1.33 -> 0.33).
 - Change: `BENCH_B1T16`/`_bench_b1t16` (prints `H77`); kernel_fn = S04 file (H75b).
-- Command: `OKC_WS=decode-d19 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests` (13/13; H100: NTOK=8 only 5-15% faster, larger row groups slower, uncompressed W higher TB/s but more time), then `python3 tools/okc_submit.py muse_decode_layer check H77`.
+- Command: `OKC_WS=decode-d19 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests` (13/13; H100: NTOK=8 only 5-15% faster, larger row groups slower, uncompressed W higher TB/s but more time), then `python3 tools/okc_submit.py muse_decode_layer check H77`: job `a375e05ff42c40c1`, snapshot `dev/versions/H77.py`.
 - Result: pending.
