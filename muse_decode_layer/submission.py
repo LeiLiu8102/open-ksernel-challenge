@@ -166,6 +166,8 @@ ROUTER_TUNE = False      # H01: time router GEMV plans in prepare()
 TUNE_DENSE = False       # D17(a): time dense GEMV plan candidates per (layer, n, bucket) in prepare(), print tables
 DENSE_TUNE_BUDGET_S = 200.0
 DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
+BENCH_D18 = True         # H71 (D18 diagnostic): H200 read-floor curve, production dense GEMMs vs floor, W-ring prototypes
+D18_BUDGET_S = 170.0
 TUNE_ATTN_PLANS = False  # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
 ATTN_TUNE_BUDGET_S = 150.0
 FUSE_BOUNDARY = False    # D14 step 2 (H65: structural negative on the H100, kept for the record): attention/ffn boundary norms as the o/unpooler gemv_mma epilogue (T <= 16)
@@ -4919,7 +4921,8 @@ def prepare(weights):
     torch.cuda.synchronize()
     _log(f"base prepare {time.time() - t0:.1f}s")
     if DEV:
-        for name, fn in (("dense", _check_dense), ("dense-tune", _tune_dense), ("fuse", _check_fused_boundary),
+        for name, fn in (("dense", _check_dense), ("dense-tune", _tune_dense), ("d18", _bench_d18),
+                         ("fuse", _check_fused_boundary),
                          ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
                          ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("attn-tune", _tune_attn_plans)):
@@ -5313,6 +5316,282 @@ def _tune_dense(state, weights, t0):
             best[g] = (win, round(win_u, 1), round(prod_u, 1))
     _log(f"D17 BEST (>=3% over prod) {best}")
     del flush
+    torch.cuda.empty_cache()
+
+
+# D18 diagnostic (H71): measurement kernels only; kernel_fn never calls them.
+_D18_SRC = r"""
+typedef unsigned int u32;
+typedef unsigned long long u64;
+struct __align__(16) V { u32 x, y, z, w; };
+extern __shared__ __align__(128) unsigned char d18_ring[];
+
+__device__ __forceinline__ V ldnc(const V* p) {
+    V r;
+    asm("ld.global.nc.L1::no_allocate.v4.u32 {%0,%1,%2,%3}, [%4];"
+        : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+    return r;
+}
+__device__ __forceinline__ u32 saddr(const void* p) {
+    u32 a;
+    asm("{ .reg .u64 t; cvta.to.shared.u64 t, %1; cvt.u32.u64 %0, t; }" : "=r"(a) : "l"(p));
+    return a;
+}
+__device__ __forceinline__ void block_sum(u32 acc, u32* out) {   // wrapping u32 sum of the CTA -> out[blockIdx.x]
+    __shared__ u32 part[32];
+    for (int o = 16; o; o >>= 1) acc += __shfl_xor_sync(0xffffffffu, acc, o);
+    if ((threadIdx.x & 31) == 0) part[threadIdx.x >> 5] = acc;
+    __syncthreads();
+    if (threadIdx.x == 0) {
+        u32 s = 0;
+        for (int w = 0; w < (int)(blockDim.x >> 5); ++w) s += part[w];
+        out[blockIdx.x] = s;
+    }
+}
+
+// (a) streaming read: grid-stride, INFL independent 16 B loads per thread in flight.
+template <int INFL> __device__ __forceinline__ void rd(const V* __restrict__ p, long n16, u32* out) {
+    u32 acc = 0;
+    const long step = (long)gridDim.x * blockDim.x * INFL;
+    for (long i = (long)blockIdx.x * blockDim.x * INFL + threadIdx.x; i < n16; i += step) {
+        V v[INFL];
+#pragma unroll
+        for (int j = 0; j < INFL; ++j) {
+            const long q = i + (long)j * blockDim.x;
+            v[j] = q < n16 ? ldnc(p + q) : V{0u, 0u, 0u, 0u};
+        }
+#pragma unroll
+        for (int j = 0; j < INFL; ++j) acc += v[j].x + v[j].y + v[j].z + v[j].w;
+    }
+    block_sum(acc, out);
+}
+extern "C" __global__ void __launch_bounds__(256) rd1(const V* p, long n16, u32* out) { rd<1>(p, n16, out); }
+extern "C" __global__ void __launch_bounds__(256) rd2(const V* p, long n16, u32* out) { rd<2>(p, n16, out); }
+extern "C" __global__ void __launch_bounds__(256) rd4(const V* p, long n16, u32* out) { rd<4>(p, n16, out); }
+extern "C" __global__ void __launch_bounds__(256) rd8(const V* p, long n16, u32* out) { rd<8>(p, n16, out); }
+
+// (c) W transport only: each CTA streams `per` consecutive SB-byte stages through an S-deep shared ring
+// (lane-issued 16 B cp.async, or one cp.async.bulk per stage), completion on one mbarrier per slot.
+__device__ __forceinline__ bool try_wait(u32 bar, u32 ph) {
+    u32 ok;
+    asm volatile("{ .reg .pred p; mbarrier.try_wait.parity.shared::cta.b64 p, [%1], %2; selp.u32 %0, 1, 0, p; }"
+                 : "=r"(ok) : "r"(bar), "r"(ph) : "memory");
+    return ok;
+}
+template <bool BULK> __device__ __forceinline__ void issue(const char* src, u32 dst, int SB, u32 bar) {
+    if (BULK) {
+        if (threadIdx.x == 0) {
+            asm volatile("mbarrier.arrive.expect_tx.shared::cta.b64 _, [%0], %1;" :: "r"(bar), "r"(SB) : "memory");
+            asm volatile("cp.async.bulk.shared::cluster.global.mbarrier::complete_tx::bytes [%0], [%1], %2, [%3];"
+                         :: "r"(dst), "l"(src), "r"(SB), "r"(bar) : "memory");
+        }
+    } else {
+        for (int q = threadIdx.x; q < SB / 16; q += blockDim.x)
+            asm volatile("cp.async.cg.shared.global [%0], [%1], 16;" :: "r"(dst + q * 16), "l"(src + q * 16) : "memory");
+        asm volatile("cp.async.mbarrier.arrive.noinc.shared.b64 [%0];" :: "r"(bar) : "memory");
+    }
+}
+template <bool BULK> __device__ __forceinline__ void ring(const char* __restrict__ w, int nst, int per, int S, int SB,
+                                                         u32* out) {
+    __shared__ __align__(8) u64 bars[8];
+    const int s0 = blockIdx.x * per;
+    const int cnt = max(0, min(per, nst - s0));
+    if ((int)threadIdx.x < S)
+        asm volatile("mbarrier.init.shared::cta.b64 [%0], %1;" :: "r"(saddr(&bars[threadIdx.x])), "r"(BULK ? 1 : (int)blockDim.x)
+                     : "memory");
+    __syncthreads();
+    asm volatile("fence.proxy.async.shared::cta;" ::: "memory");
+    const u32 base = saddr(d18_ring);
+    for (int p = 0; p < min(S, cnt); ++p) issue<BULK>(w + (long)(s0 + p) * SB, base + p * SB, SB, saddr(&bars[p]));
+    u32 acc = 0;
+    for (int p = 0; p < cnt; ++p) {
+        const int slot = p % S;
+        const u32 bar = saddr(&bars[slot]);
+        while (!try_wait(bar, (p / S) & 1)) {}
+        const V* buf = (const V*)(d18_ring + slot * SB);
+        for (int q = threadIdx.x; q < SB / 16; q += blockDim.x) {
+            const V v = buf[q];
+            acc += v.x + v.y + v.z + v.w;
+        }
+        __syncthreads();
+        if (p + S < cnt) issue<BULK>(w + (long)(s0 + p + S) * SB, base + slot * SB, SB, bar);
+    }
+    block_sum(acc, out);
+}
+extern "C" __global__ void __launch_bounds__(256) ring_lane(const char* w, int nst, int per, int S, int SB, u32* out) {
+    ring<false>(w, nst, per, S, SB, out);
+}
+extern "C" __global__ void __launch_bounds__(256) ring_bulk(const char* w, int nst, int per, int S, int SB, u32* out) {
+    ring<true>(w, nst, per, S, SB, out);
+}
+"""
+_D18 = {}
+
+
+def _d18_launch(name, grid, args, smem=0):
+    if "mod" not in _D18:
+        _D18["mod"] = cp.RawModule(code=_D18_SRC, options=("--std=c++17", "-arch=sm_90"))
+    fn = _D18["mod"].get_function(name)
+    if smem > 48 * 1024:
+        fn.max_dynamic_shared_size_bytes = smem
+    fn((grid,), (256,), args, shared_mem=smem, stream=cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream))
+
+
+def _d18_path(state, layer, n, m, k):
+    """(label, weight bytes actually streamed) of the production _dense path for this (layer, n, m)."""
+    bp, b = state["bp"], _bp_bucket(m)
+    if state["use_bp_b1"] and (layer, n, b) in bp["b1_plans"]:
+        return "B1", bp["b1_packed"][(layer, n)].nbytes
+    plan = bp["plans"].get((layer, n, b)) if state["use_bp"] and m <= BP_MAX_TRITON_M else None
+    if plan is not None and plan[0] == "c":
+        return "c", bp["compressed"][(layer, n)].nbytes
+    return (plan[0] if plan is not None else "cublas"), n * k * 2
+
+
+def _bench_d18(state, weights, t0):
+    """H71 (D18 diagnostic, prints only): (a) streaming-read floor vs bytes, CTAs and 16 B loads in flight per
+    thread; (b) every production dense GEMM per bucket vs the floor at its byte count (plus existing Triton
+    tl.dot plans at T >= 128); (c) W-transport-only shared rings, lane cp.async vs cp.async.bulk, at B1 sizes.
+    Cold L2 (512 MB flush), CUDA graph replay; TB/s use net time (raw minus the replay overhead of an empty launch)."""
+    if not BENCH_D18 or cp is None or not state.get("bp"):
+        return
+    device = weights["qkv_gate"].device
+    t_start = time.time()
+    sms = state["sms"]
+    bp = state["bp"]
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
+    gen = torch.Generator(device=device).manual_seed(71)
+    buf = torch.randint(-2 ** 31, 2 ** 31 - 1, ((256 << 20) // 4,), generator=gen, dtype=torch.int32, device=device)
+    out = torch.zeros(8 * sms, dtype=torch.int32, device=device)
+    ptr = lambda t: np.uint64(t.data_ptr())  # noqa: E731
+    left = lambda: D18_BUDGET_S - (time.time() - t_start)  # noqa: E731
+    cfgs = [(c, i) for c in (1, 2, 4, 8) for i in (1, 2, 4, 8)]   # (CTAs per SM, 16 B loads per thread)
+
+    def rd_us(nb, c, i, reps=15):
+        args = (ptr(buf), np.int64(nb // 16), ptr(out))
+        return _bench_us(lambda: _d18_launch(f"rd{i}", c * sms, args), flush, reps=reps)
+
+    def sums_ok(nb, grid):
+        torch.cuda.synchronize()
+        want = int(buf[: nb // 4].to(torch.int64).sum()) & 0xFFFFFFFF
+        return (int(out[:grid].to(torch.int64).sum()) & 0xFFFFFFFF) == want
+
+    ovh = _bench_us(lambda: _d18_launch("rd1", 1, (ptr(buf), np.int64(0), ptr(out))), flush, reps=15)
+    tbs = lambda nb, u: nb / max(u - ovh, 1e-3) / 1e6  # noqa: E731
+    ok_rd = 0
+    for i in (1, 2, 4, 8):
+        out.zero_()
+        _d18_launch(f"rd{i}", 8 * sms, (ptr(buf), np.int64((16 << 20) // 16), ptr(out)))
+        ok_rd += sums_ok(16 << 20, 8 * sms)
+
+    # (a) read floor curve
+    _log(f"D18a read floor, cold L2, net of replay overhead {ovh:.2f} us (empty launch), sums ok {ok_rd}/4; "
+         f"cell = us/TBps for (CTAs/SM {{1,2,4,8}} x {sms}) x (16B loads/thread {{1,2,4,8}}), 256 thr/CTA")
+    best_by_size, fits = {}, {}
+    for mib in (16, 32, 64, 128, 256):
+        nb = mib << 20
+        cells = []
+        for c, i in cfgs:
+            u = rd_us(nb, c, i)
+            cells.append((u, c, i))
+        best_by_size[nb] = cells
+        top = min(cells)
+        need = [c * i * 4 for u, c, i in cells if tbs(nb, u) >= 4.0]
+        _log(f"D18a {mib}MiB: " + " ".join(f"{u:.1f}/{tbs(nb, u):.2f}" for u, _, _ in cells)
+             + f" | best {top[0]:.1f}us {tbs(nb, top[0]):.2f}TB/s at {top[1]}x{top[2]}"
+             + f" | >=4TB/s min {min(need) if need else '-'}KB/SM in flight")
+    sizes = sorted(best_by_size)
+    for label, sel in (("best", lambda c: True), ("1/SM", lambda c: c == 1), ("2/SM", lambda c: c == 2),
+                       ("4/SM", lambda c: c == 4), ("8/SM", lambda c: c == 8)):
+        ys = [min(u for u, c, _ in best_by_size[nb] if sel(c)) - ovh for nb in sizes]
+        xs = [nb / 1e6 for nb in sizes]
+        mx, my = sum(xs) / len(xs), sum(ys) / len(ys)
+        slope = sum((a - mx) * (b - my) for a, b in zip(xs, ys)) / sum((a - mx) ** 2 for a in xs)
+        fits[label] = (my - slope * mx, 1.0 / slope)
+    _log("D18a fit t_net = t0 + MB/BW (best over loads/thread): "
+         + " ".join(f"{lab} t0={a:.2f}us BW={b:.2f}TB/s;" for lab, (a, b) in fits.items()))
+
+    # (b) production dense GEMMs vs the floor at the same byte count
+    ks = {"qkv_gate": HIDDEN, "o": 1024, "pooler": HIDDEN, "unpooler": D_EXPERT}
+    floors, prod_tbs = {}, {}
+    _log("D18b production dense: path, MB (W+x+out), us raw, TB/s net, floor us (CTAs/SM x loads), prod/floor; "
+         "T>=128: best existing Triton tl.dot plan (kind,BN,BM,BK,SK,warps)")
+    for T in (1, 8, 16, 32, 128, 256):
+        for layer in ("qkv_gate", "o", "pooler", "unpooler"):
+            if left() < 20:
+                _log("D18b out of time")
+                break
+            n = UNPOOL_SLICE if layer == "unpooler" and T <= SLICED_UNPOOL_MAX_TOKENS else \
+                {"qkv_gate": 2304, "o": HIDDEN, "pooler": D_EXPERT, "unpooler": HIDDEN}[layer]
+            k = ks[layer]
+            x = torch.randn((T, k), generator=gen, device=device).to(torch.bfloat16)
+            path, wb = _d18_path(state, layer, n, T, k)
+            nb = (wb + T * k * 2 + T * n * 2) // 16 * 16
+            u = _bench_us(lambda: _dense(x, layer, n, state), flush, reps=15)
+            if nb not in floors:
+                floors[nb] = min((rd_us(nb, c, i, reps=10), c, i) for c, i in cfgs)
+            fu, fc, fi = floors[nb]
+            prod_tbs[(layer, T)] = (path, tbs(nb, u))
+            tri = ""
+            if T >= 128 and left() > 60:
+                ref = _gemm(x, state["dense"][layer][:n])
+                res = []
+                for plan in _bp_candidates(T, n, k, layer):
+                    if left() < 60:
+                        break
+                    try:
+                        o_t = torch.empty((T, n), dtype=torch.bfloat16, device=device)
+                        _bp_launch(x, bp[layer], o_t, plan, bp, False)
+                        torch.cuda.synchronize()
+                        if _rel(o_t, ref) > 2e-2:
+                            continue
+                        res.append((_bench_us(lambda: _bp_launch(x, bp[layer], o_t, plan, bp, False), flush, reps=10),
+                                    plan))
+                    except Exception:  # noqa: BLE001
+                        torch.cuda.synchronize()
+                if res:
+                    tu, tp = min(res)
+                    tri = f" | tri {tu:.1f} {','.join(str(v) for v in tp[:6])} ({len(res)} ok)"
+            _log(f"D18b T{T} {layer[:4]} n{n} {path} {nb / 1e6:.1f}MB: {u:.1f}us {tbs(nb, u):.2f}TB/s "
+                 f"floor {fu:.1f} ({fc}x{fi}) x{u / fu:.2f}{tri}")
+            del x
+
+    # (c) W-transport prototypes at the B1 (12-bit) weight sizes
+    geos = [(4, 16, 2), (4, 16, 3), (6, 16, 2), (8, 16, 1), (3, 32, 2), (4, 32, 1), (6, 32, 1), (8, 8, 3)]
+    _log("D18c W-only rings (cell S stages x SB KB x CTAs/SM = TB/s net), 256 thr; vs read floor and prod B1 TB/s")
+    ok_ring, n_ring = 0, 0
+    for layer, n in (("o", HIDDEN), ("qkv_gate", 2304), ("pooler", D_EXPERT)):
+        if (layer, n) not in bp["b1_packed"]:
+            continue
+        nb = bp["b1_packed"][(layer, n)].nbytes // (32 << 10) * (32 << 10)
+        floor_u = min(rd_us(nb, c, i, reps=10) for c, i in cfgs) if left() > 15 else float("nan")
+        prod = " ".join(f"T{T}:{pt[0]}={pt[1]:.2f}" for T in (1, 8, 16) if (pt := prod_tbs.get((layer, T))))
+        for mech in ("lane", "bulk"):
+            if left() < 8:
+                _log("D18c out of time")
+                break
+            cells = []
+            for S, kb, c in geos:
+                SB = kb << 10
+                nst = nb // SB
+                grid = c * sms
+                per = -(-nst // grid)
+                args = (ptr(buf), np.int32(nst), np.int32(per), np.int32(S), np.int32(SB), ptr(out))
+                try:
+                    if layer == "o":
+                        out.zero_()
+                        _d18_launch(f"ring_{mech}", grid, args, smem=S * SB)
+                        n_ring += 1
+                        ok_ring += sums_ok(nst * SB, grid)
+                    u = _bench_us(lambda: _d18_launch(f"ring_{mech}", grid, args, smem=S * SB), flush, reps=15)
+                    cells.append(f"{S}x{kb}x{c}={tbs(nst * SB, u):.2f}")
+                except Exception as exc:  # noqa: BLE001
+                    torch.cuda.synchronize()
+                    cells.append(f"{S}x{kb}x{c}=ERR:{type(exc).__name__}")
+            _log(f"D18c {layer[:4]} {nb / 1e6:.1f}MB {mech}: " + " ".join(cells)
+                 + f" | floor {tbs(nb, floor_u):.2f} | prod {prod}")
+    _log(f"D18 ring sums ok {ok_ring}/{n_ring}; d18 {time.time() - t_start:.0f}s")
+    del flush, buf
     torch.cuda.empty_cache()
 
 
