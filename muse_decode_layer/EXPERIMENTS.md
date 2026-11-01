@@ -1098,3 +1098,10 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-h93 tools/h100/run.sh --lock python muse_decode_layer/dev/h93_g17full.py`.
 - Result (us, err vs production 1e-5..3e-5): T256 seed1 prod 285.7, WT 309.5, g17 314.8-321.2 (+10..+12%); T256 seed0 prod 322.0, g17 331-339 (+3..+5%); T128 seed1 prod 235.7, g17 264-281 (+12..+19%); T128 seed0 prod 215.5, g17 258-269 (+20..+25%); hot T256 (4 x 64) prod 157.7, g17 109.7-112.8 (-29..-31%). ILP=1 is 1-2% better than ILP=0; ring depth does not matter.
 - Decision: correct and complete; on the H100 it wins only when routes concentrate (hot -30%) and loses on calibrated sets, where most experts are cold and every design is capped by the H100's DRAM (H92), plus the extra gather and G2's 2-wave tail (16 tile groups per expert). Adoption needs the H200 value: queued for the next check together with H88's g16 numbers.
+
+## H94 — H200: complete g17 MoE path vs production at calibrated T=256/128 and hot/cold T=256 (check)
+
+- Date: 2026-11-01 PT. Question: on the H200, does the large-N g17 path (0.64x production's instructions on calibrated T=256, H92) beat production's MoE where the H100 cannot tell (DRAM cap), and by how much per bucket? Adopt for a bucket if the complete path is >= 10% faster (then in-layer A/B on the H100 + composed check).
+- Change: `dev/h94_wip.py` = `dev/h79_wip.py` with the stage-D benches off and `BENCH_G17` (`_bench_g17`: route -> WT gather -> g17 G1 -> g17 G2 -> finalize and G1 alone vs the bucket's production plan, PDL off, three g17 variants; err vs production); kernel_fn = S04.
+- Command: `OKC_WS=decode-h94 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --file dev/h94_wip.py --tests` (13/13; H100: cal256 prod 286.1 vs g17 312.5 (+9%), cal128 212.6 vs 262.3 (+23%), hot 164.0 vs 107.5 (-34%), cold 198.0 vs 196.6), then `python3 tools/okc_submit.py muse_decode_layer check H94 --file dev/h94_wip.py`.
+- Result: pending.
