@@ -1,0 +1,23 @@
+EXIT=124
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| cuda moe packed at 1.4s
+OKC| cuda moe check T1: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.01e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('at', None), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 1.8s
+compiling PTX via nvrtc...
+PTX ok, 355053 bytes
+total SMs: 132
+G1 group sms=80 G2 group (remainder) sms=52
+G1 partition 80 SMs, G2 partition 52 SMs
+  GRAPH CAPTURE OK, replay correctness err=2.27e+03
+T1 m=1 active=2 routes=2: correctness err=3.71e-08 (G1 80SM x2CTA, G2 52SM x1CTA) | prod 125.1 us | green 90.4 us (-27.8%)
+
+[exited with code 0]
