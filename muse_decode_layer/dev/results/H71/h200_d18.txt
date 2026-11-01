@@ -1,0 +1,43 @@
+1.6271516746821166 [1.6027443995618849, 1.6515589498023482]
+OKC| base prepare 0.2s
+OKC| D18a read floor, cold L2, net of replay overhead 4.67 us (empty launch), sums ok 4/4; cell = us/TBps for (CTAs/SM {1,2,4,8} x 132) x (16B loads/thread {1,2,4,8}), 256 thr/CTA
+OKC| D18a 16MiB: 19.1/1.16 14.4/1.73 11.6/2.43 11.7/2.39 13.7/1.87 11.5/2.45 10.6/2.82 10.8/2.76 11.3/2.55 10.4/2.93 10.5/2.90 11.0/2.66 10.6/2.85 10.4/2.91 10.4/2.91 10.9/2.67 | best 10.4us 2.93TB/s at 4x2 | >=4TB/s min -KB/SM in flight
+OKC| D18a 32MiB: 32.2/1.22 22.3/1.90 16.7/2.79 16.9/2.75 20.4/2.13 16.6/2.81 15.0/3.26 15.4/3.14 16.1/2.93 14.9/3.28 14.9/3.29 15.1/3.22 14.9/3.29 14.6/3.38 14.9/3.29 15.5/3.10 | best 14.6us 3.38TB/s at 8x2 | >=4TB/s min -KB/SM in flight
+OKC| D18a 64MiB: 57.7/1.26 38.4/1.99 27.1/3.00 27.4/2.95 34.6/2.25 26.4/3.08 24.0/3.47 24.4/3.39 25.0/3.30 24.1/3.45 23.2/3.62 24.3/3.42 23.4/3.58 23.2/3.62 23.2/3.62 23.9/3.48 | best 23.2us 3.62TB/s at 8x4 | >=4TB/s min -KB/SM in flight
+OKC| D18a 128MiB: 107.6/1.30 69.9/2.06 47.4/3.14 46.8/3.18 61.6/2.36 45.4/3.29 41.4/3.65 43.1/3.50 43.5/3.46 42.8/3.52 40.6/3.73 42.3/3.57 39.9/3.81 41.3/3.66 40.3/3.77 41.9/3.61 | best 39.9us 3.81TB/s at 8x1 | >=4TB/s min -KB/SM in flight
+OKC| D18a 256MiB: 207.9/1.32 132.7/2.10 87.5/3.24 86.2/3.29 116.7/2.40 83.6/3.40 76.5/3.73 76.9/3.72 78.9/3.62 78.8/3.62 76.0/3.76 76.6/3.73 74.3/3.86 76.8/3.72 74.8/3.83 76.2/3.75 | best 74.3us 3.86TB/s at 8x1 | >=4TB/s min -KB/SM in flight
+OKC| D18a fit t_net = t0 + MB/BW (best over loads/thread): best t0=1.41us BW=3.94TB/s; 1/SM t0=2.20us BW=3.38TB/s; 2/SM t0=1.60us BW=3.82TB/s; 4/SM t0=1.25us BW=3.84TB/s; 8/SM t0=1.42us BW=3.94TB/s;
+OKC| D18b production dense: path, MB (W+x+out), us raw, TB/s net, floor us (CTAs/SM x loads), prod/floor; T>=128: best existing Triton tl.dot plan (kind,BN,BM,BK,SK,warps)
+OKC| D18b T1 qkv_ n2304 B1 28.3MB: 16.7us 2.35TB/s floor 13.5 (4x4) x1.24
+OKC| D18b T1 o n8192 B1 12.6MB: 10.5us 2.15TB/s floor 9.4 (8x2) x1.12
+OKC| D18b T1 pool n4096 c 50.4MB: 21.1us 3.07TB/s floor 18.9 (8x4) x1.11
+OKC| D18b T1 unpo n1024 B1 6.3MB: 10.1us 1.15TB/s floor 7.7 (8x2) x1.32
+OKC| D18b T8 qkv_ n2304 B1 28.5MB: 16.2us 2.47TB/s floor 13.4 (8x2) x1.21
+OKC| D18b T8 o n8192 B1 12.7MB: 10.6us 2.15TB/s floor 9.4 (8x2) x1.12
+OKC| D18b T8 pool n4096 B1 50.5MB: 21.8us 2.95TB/s floor 18.8 (8x4) x1.16
+OKC| D18b T8 unpo n1024 B1 6.4MB: 10.5us 1.09TB/s floor 8.0 (8x4) x1.32
+OKC| D18b T16 qkv_ n2304 B1 28.6MB: 17.6us 2.21TB/s floor 13.3 (8x2) x1.32
+OKC| D18b T16 o n8192 B1 12.9MB: 11.7us 1.83TB/s floor 9.4 (8x2) x1.25
+OKC| D18b T16 pool n4096 B1 50.7MB: 26.3us 2.34TB/s floor 19.1 (8x4) x1.38
+OKC| D18b T16 unpo n8192 B1 50.7MB: 27.6us 2.22TB/s floor 19.1 (8x4) x1.44
+OKC| D18b T32 qkv_ n2304 t 38.4MB: 20.5us 2.43TB/s floor 15.9 (8x2) x1.29
+OKC| D18b T32 o n8192 p 17.4MB: 11.2us 2.65TB/s floor 10.6 (4x4) x1.06
+OKC| D18b T32 pool n4096 q 67.9MB: 29.6us 2.73TB/s floor 23.5 (8x1) x1.26
+OKC| D18b T32 unpo n8192 cublas 67.9MB: 28.2us 2.89TB/s floor 23.5 (8x1) x1.20
+OKC| D18b T128 qkv_ n2304 cublas 40.4MB: 24.8us 2.01TB/s floor 16.5 (8x2) x1.51 | tri 28.6 u,128,64,64,4,4 (14 ok)
+OKC| D18b T128 o n8192 cublas 19.1MB: 12.4us 2.48TB/s floor 10.8 (8x2) x1.14 | tri 13.6 u,128,64,64,1,4 (13 ok)
+OKC| D18b T128 pool n4096 cublas 70.3MB: 31.4us 2.63TB/s floor 24.2 (8x2) x1.30 | tri 36.3 t,128,128,64,4,8 (14 ok)
+OKC| D18b T128 unpo n8192 cublas 70.3MB: 29.2us 2.86TB/s floor 24.2 (8x2) x1.21 | tri 37.3 u,256,64,64,2,8 (13 ok)
+OKC| D18b T256 qkv_ n2304 cublas 43.1MB: 28.4us 1.82TB/s floor 17.0 (8x4) x1.67 | tri 38.0 u,128,64,64,2,4 (14 ok)
+OKC| D18b T256 o n8192 cublas 21.5MB: 13.4us 2.45TB/s floor 11.7 (8x4) x1.15 | tri 14.3 u,128,64,64,1,4 (10 ok)
+OKC| D18b T256 pool n4096 cublas 73.4MB: 38.5us 2.17TB/s floor 24.8 (8x1) x1.55 | tri 46.8 u,128,128,64,2,8 (13 ok)
+OKC| D18b T256 unpo n8192 cublas 73.4MB: 32.8us 2.61TB/s floor 24.8 (8x1) x1.32 | tri 39.0 u,128,64,64,1,4 (10 ok)
+OKC| D18c W-only rings (cell S stages x SB KB x CTAs/SM = TB/s net), 256 thr; vs read floor and prod B1 TB/s
+OKC| D18c o 12.6MB lane: 4x16x2=2.17 4x16x3=2.16 6x16x2=2.17 8x16x1=2.10 3x32x2=2.11 4x32x1=2.11 6x32x1=2.11 8x8x3=2.10 | floor 2.56 | prod T1:B1=2.15 T8:B1=2.15 T16:B1=1.83
+OKC| D18c o 12.6MB bulk: 4x16x2=2.17 4x16x3=2.21 6x16x2=2.18 8x16x1=2.09 3x32x2=2.16 4x32x1=2.16 6x32x1=2.17 8x8x3=2.10 | floor 2.56 | prod T1:B1=2.15 T8:B1=2.15 T16:B1=1.83
+OKC| D18c qkv_ 28.3MB lane: 4x16x2=2.58 4x16x3=2.55 6x16x2=2.57 8x16x1=2.45 3x32x2=2.61 4x32x1=2.57 6x32x1=2.54 8x8x3=2.51 | floor 3.21 | prod T1:B1=2.35 T8:B1=2.47 T16:B1=2.21
+OKC| D18c qkv_ 28.3MB bulk: 4x16x2=2.59 4x16x3=2.53 6x16x2=2.52 8x16x1=2.44 3x32x2=2.56 4x32x1=2.56 6x32x1=2.53 8x8x3=2.43 | floor 3.21 | prod T1:B1=2.35 T8:B1=2.47 T16:B1=2.21
+OKC| D18c pool 50.3MB lane: 4x16x2=2.83 4x16x3=2.88 6x16x2=2.81 8x16x1=2.64 3x32x2=2.85 4x32x1=2.73 6x32x1=2.72 8x8x3=2.82 | floor 3.50 | prod T1:c=3.07 T8:B1=2.95 T16:B1=2.34
+OKC| D18c pool 50.3MB bulk: 4x16x2=2.80 4x16x3=2.83 6x16x2=2.81 8x16x1=2.64 3x32x2=2.84 4x32x1=2.73 6x32x1=2.73 8x8x3=2.74 | floor 3.50 | prod T1:c=3.07 T8:B1=2.95 T16:B1=2.34
+OKC| D18 ring sums ok 16/16; d18 12s
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 76.5s
