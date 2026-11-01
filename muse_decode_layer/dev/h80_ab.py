@@ -22,7 +22,8 @@ def load(path, name):
 
 
 ref = load("muse_decode_layer/reference.py", "reference")
-sub = load("muse_decode_layer/dev/h79_wip.py", "submission")
+import os
+sub = load(os.environ.get("H80_FILE", "muse_decode_layer/dev/h79_wip.py"), "submission")
 sub.BENCH_H79 = sub.BENCH_D19 = sub.CALIB_ROUTING = False
 state = sub.prepare(ref.generate_weights(ref.WEIGHTS_SEED))
 dev = "cuda"
