@@ -2,7 +2,7 @@
 
 Endpoint: `lei1liu@89.169.103.238` (ED25519 `SHA256:lNbGYAezgw3IylY3st5Nb7mbUwnmjy1ud2pbqGDmPxs`, RSA `SHA256:zjzTVBZqhfol32462Q/6aYceQ7yfsR+cV6m63HVIgXU`, hostname `computeinstance-e00ptp7a57z5qkc4t7`; verified this session, GPU idle, lock free). The H100 is ours and unlimited; the judge H200 allows 10 scored runs and 20 checks per problem per day (reset 00:00 UTC); submissions close 2026-11-04 23:59 PT.
 
-Scope (`AGENTS.md`, reset 2026-10-31): P0 choose every hardcoded plan on the H200 via `okc check` sweeps (D17), P1 glue fusion (D14), P3 PDL chain (D15); no from-scratch kernels before the deadline.
+Scope (`AGENTS.md`, reset 2026-10-31): P0 choose every hardcoded plan on the H200 via `okc check` sweeps (D17), P1 glue fusion (D14), P3 PDL chain (D15); no from-scratch kernels before the deadline. Realistic target revised to `1.70-1.75x`: D17 proved the plans near-optimal on the H200; the remaining levers are D14 step 2 (boundary norms as GEMV epilogues) and D15 (PDL chain).
 
 | Problem | Judged best | Board 2026-10-31 (ours / top-10 cutoff / first) | Local candidate |
 |---|---|---|---|
