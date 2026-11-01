@@ -270,9 +270,10 @@ def main():
         return statistics.median(ts)
 
     empty = timed(graph(lambda: torch.cuda._sleep(0)))
+    profile = "--child" in sys.argv
     e1 = (mw["w13q"].nbytes + mw["w13s"].nbytes) / 32
-    for T, (batch, q_len) in ((256, (32, 8)), (128, (16, 8))):
-        for seed in (1, 0):
+    for T, (batch, q_len) in (((256, (32, 8)),) if profile else ((256, (32, 8)), (128, (16, 8)))):
+        for seed in ((1,) if profile else (1, 0)):
             ids, start, st = calib(batch, q_len, seed)
             m = ids.shape[0]
             x = torch.randn((m, 4096), device=dev)
@@ -287,6 +288,22 @@ def main():
             torch.cuda.synchronize()
             ref_hs = wk.hs.clone()
             cells = []
+            if profile:
+                pspec = ("b",) + tuple(sub.HARD["mw_plans"][T]["g1"][1:])
+                for geo, fn in fns.items():   # warm
+                    pass
+                torch.cuda.synchronize()
+                torch.cuda.cudart().cudaProfilerStart()
+                sub._launch_gemm(mw, 1, pspec, inp, b)
+                wk.gemm(1, mw, b, m, "n32_b3")
+                for geo, fn in fns.items():
+                    args = (p(wk.w13r if geo[4] == 8 else w13r16), p(mw["w13s"]), p(mw["g13"]), p(wk.tmap_x), p(b["cnt"]),
+                            p(wk.xoff), p(b["lst"]), np.int32(m), p(wk.hs))
+                    with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
+                        fn((sms * geo[3],), (128 + 32 * geo[4],), args, shared_mem=g16_smem(*geo))
+                torch.cuda.synchronize()
+                torch.cuda.cudart().cudaProfilerStop()
+                return
             for geo, fn in fns.items():
                 wk.hs.zero_()
                 args = (p(wk.w13r if geo[4] == 8 else w13r16), p(mw["w13s"]), p(mw["g13"]), p(wk.tmap_x), p(b["cnt"]), p(wk.xoff), p(b["lst"]),
@@ -309,5 +326,39 @@ def main():
                   + " | ".join(cells), flush=True)
 
 
+METRICS = ["gpu__time_duration.sum", "sm__inst_issued.sum", "sm__issue_active.avg.pct_of_peak_sustained_active",
+           "sm__pipe_tensor_op_hmma_cycles_active.avg.pct_of_peak_sustained_active",
+           "sm__pipe_alu_cycles_active.avg.pct_of_peak_sustained_active", "sm__warps_active.avg.pct_of_peak_sustained_active",
+           "dram__bytes_read.sum.per_second", "lts__t_bytes.sum.per_second", "lts__throughput.avg.pct_of_peak_sustained_elapsed"]
+
+
+def ncu_parent():
+    import csv
+    import io
+    import subprocess
+    from pathlib import Path
+    out = Path("h100_out/h87")
+    out.mkdir(parents=True, exist_ok=True)
+    log = out / "ncu.csv"
+    cmd = ["/usr/local/cuda/bin/ncu", "--profile-from-start", "off", "--target-processes", "all",
+           "--kernel-name", "regex:gb1_|gt1_|g16_", "--launch-count", str(2 + len(GEOS)), "--cache-control", "all",
+           "--metrics", ",".join(METRICS), "--csv", "--page", "raw", "--log-file", str(log),
+           sys.executable, __file__, "--child"]
+    run = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
+    print(run.stdout[-800:])
+    lines = [ln for ln in log.read_text().splitlines() if ln.startswith('"')]
+    rows = list(csv.reader(io.StringIO("\n".join(lines))))
+    header, units, data = rows[0], rows[1], rows[2:]
+    k = header.index("Kernel Name")
+    print(f"{'metric':66s} " + " ".join(f"{r[k][:22]:>22s}" for r in data))
+    for mname in METRICS:
+        if mname in header:
+            i = header.index(mname)
+            print(f"{mname:66s} " + " ".join(f"{r[i]:>22s}" for r in data) + f" [{units[i]}]")
+
+
 if __name__ == "__main__":
-    main()
+    if "--ncu" in sys.argv:
+        ncu_parent()
+    else:
+        main()
