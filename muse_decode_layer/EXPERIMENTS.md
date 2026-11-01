@@ -1141,3 +1141,10 @@ no production code change; no judge job.
 - Result (err vs production 3e-6..1.6e-4): T1 4 warps x 1 CTA/SM 44.6 vs prod 41.9 (+4%), 8 warps 41.7-42.4 (0..-2%; -9% in the H94 file run), 16-deep ring same, L2 prefetch +12..+21%; T8 +5..+30%; T16 +16..+53%; T32 +36..+50%.
 - Analysis: with the boundary gone the T1 item still streams its 384 KB (256 KB W13, then 128 KB W2) serially at the per-CTA in-flight rate, and only 128 items exist for 132 SMs, so the boundary's 31% wait turns into a longer per-item stream; at T>=8 the fp32 red.add traffic (64 groups x 4096 rows x local routes: 4.5 M atomics at T8, 12.8 M at T32) and per-chunk W2 re-reads cost more than the boundary they remove.
 - Decision: T>=8 closed by the atomic count; T1 parity on the H100, the H200 value rides in H94 (adopt only at >= 10% in-layer).
+
+## H100 — In-layer A/B of T<=16 MoE geometry plans on the H200 (check, after 17:00 PT)
+
+- Date: 2026-11-01 PT. Question: the H200 isolated tables put 16-deep-ring / 2-warp geometries 8-13% under production at T1 and 4-5% at T8 (H78 D19d, H88 H80v); do they survive in the layer (H74c: the (8,2)x4 T1 win turned into +0.6-1.2 us in-layer)? Adopt a bucket's plan at >= 2% of the layer (two shapes).
+- Change: `dev/h100_wip.py` = `dev/h79_wip.py` with the stage-D benches off and `BENCH_LAYER_MOE` (`_bench_layer_moe`: kernel_fn graphs on the calibrated inputs, all variants alternated over 20 rounds, cold L2; T1: (16,4)c2, (16,2)c4, (8,2)c4, (16,2)c6; T8: (16,4)c3, (8,2)c6, (16,2)c6; T16: (16,4)c4, (8,2)c6).
+- Command: `OKC_WS=decode-h100 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --file dev/h100_wip.py --tests` (13/13; H100 in-layer: T1 -0.9..+1.1%, T8 -1.0..-2.1% (w8x2c6), T16 +0.3..+3.9%), then `python3 tools/okc_submit.py muse_decode_layer check H100 --file dev/h100_wip.py`.
+- Result: pending.
