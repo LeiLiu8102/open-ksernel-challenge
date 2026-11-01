@@ -5195,7 +5195,7 @@ def prepare(weights):
                          ("fuse", _check_fused_boundary),
                          ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
-                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("calib", _calibrate_routing), ("layer-moe", _bench_layer_moe), ("layer-attn", _bench_layer_attn), ("chain", _bench_chain), ("h79", _bench_h79), ("h84", _bench_h84), ("c2", _bench_c2), ("h80v", _bench_h80v), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
+                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("calib", _calibrate_routing), ("layer-moe", _bench_layer_moe), ("layer-attn", _bench_layer_attn), ("moe-cands", _bench_moe_cands_calib), ("chain", _bench_chain), ("h79", _bench_h79), ("h84", _bench_h84), ("c2", _bench_c2), ("h80v", _bench_h80v), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
                          ("attn-wide", _tune_attn_wide), ("d14s3", _bench_d14s3), ("b1t16", _bench_b1t16)):
             try:
                 fn(state, weights, t0)
@@ -7716,6 +7716,48 @@ def _bench_layer_attn(state, weights, t0):
             torch.cuda.synchronize()
             _log(f"H100b {key} failed: {type(exc).__name__}: {str(exc)[:200]}")
         del graphs, data
+
+
+
+def _bench_moe_cands_calib(state, weights, t0):
+    """H100c: isolated MoE (route + experts, PDL off, cold L2) for every D17 mw_plans candidate on the calibrated
+    T=16/32/128/256 routing (D17 used flat routing); prints the production plan and the 6 fastest."""
+    if not BENCH_LAYER_MOE or "mw" not in state or not state.get("calib"):
+        return
+    device = weights["qkv_gate"].device
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
+    gen = torch.Generator(device=device).manual_seed(1003)
+    t_start = time.time()
+    for T, key in ((16, (16, 1, True)), (32, (32, 1, True)), (128, (16, 8, True)), (256, (32, 8, True))):
+        c = state["calib"].get(key)
+        if c is None or time.time() - t_start > 100:
+            continue
+        ids, start = c["ids"], c["start"]
+        m = ids.shape[0]
+        x = torch.randn((m, 4096), generator=gen, device=device)
+        x = (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-5)).to(torch.bfloat16)
+        w = torch.full((m, 8), 0.125, dtype=torch.float32, device=device)
+        prod = dict(state["cuda_plans"][T], pdl=False)
+
+        def run(plan):
+            b = _cuda_moe_route(x, ids, w, start, plan, state)
+            return _cuda_moe(x, w, ids, start, b, plan, state)
+        ref = run(prod).clone()
+        res = []
+        for cand in [prod] + [cc for cc in _d17_moe_cands(T) if not cc["pdl"]]:
+            try:
+                out = run(cand)
+                torch.cuda.synchronize()
+                if _rel(out, ref) > 1e-2:
+                    continue
+                res.append((_bench_us(lambda cand=cand: run(cand), flush, reps=8), cand))
+            except Exception:  # noqa: BLE001
+                torch.cuda.synchronize()
+        p_us = res[0][0]
+        best = sorted(res[1:], key=lambda r: r[0])[:6]
+        _log(f"H100c T{T}: prod {prod} {p_us:.1f} | " + " | ".join(
+            f"{ {k: v for k, v in b.items() if k != 'pdl'} } {u:.1f} ({100 * (u / p_us - 1):+.1f}%)" for u, b in best))
+    _log(f"H100c {time.time() - t_start:.0f}s")
 
 
 def _bench_d19(state, weights, t0):
