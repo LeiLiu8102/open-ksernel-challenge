@@ -1,6 +1,6 @@
 # Current state — 2026-10-30 PT
 
-Endpoint: `lei1liu@89.169.126.201` (user restarted the VM; ED25519 `SHA256:lNbGYAezgw3IylY3st5Nb7mbUwnmjy1ud2pbqGDmPxs` and RSA `SHA256:zjzTVBZqhfol32462Q/6aYceQ7yfsR+cV6m63HVIgXU` identical to the prior trusted machine, hostname `computeinstance-e00ptp7a57z5qkc4t7`, GPU idle, lock free).
+Endpoint: `lei1liu@89.169.103.238` (user restarted the VM; ED25519 `SHA256:lNbGYAezgw3IylY3st5Nb7mbUwnmjy1ud2pbqGDmPxs` and RSA `SHA256:zjzTVBZqhfol32462Q/6aYceQ7yfsR+cV6m63HVIgXU` identical to the prior trusted machine, hostname `computeinstance-e00ptp7a57z5qkc4t7`, GPU idle, lock free).
 
 Scope was reset on 2026-10-30 (see `AGENTS.md`): main line is the W4A16 grouped GEMM for T>=16 in `muse_moe_w4a16`, transferred into `muse_decode_layer`; second line is T<=8 launch fusion in decode; the other three problems are frozen.
 
