@@ -869,3 +869,10 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (1.6245x; loads d1 1.897 d16 1.512 d32 1.535 v1 1.850 v16 1.523 v32 1.481), then `python3 tools/okc_submit.py muse_decode_layer check H68`: job `e586e3c9834645e2`, snapshot `dev/versions/H68.py`.
 - Result: passed 13/13, 1.6235x [1.599, 1.648] (S03 1.6465x). Ours vs S03 (us): d1s 93.1 vs 95.4 (-2.4%), d1f 103.8 vs 106.5 (-2.5%), v1s 142.6 vs 145.0 (-1.7%), v1f 150.7 vs 145.3 (+3.7%), d16s 172.4 vs 162.9 (+5.8%), d16f 267.1 vs 253.8 (+5.2%), v16s 338.3 vs 327.2 (+3.4%), v16f 460.7 vs 455.5, d32s/d32f/v32s/v32f within 0.5%.
 - Analysis: on the H200 the chain gains 2-2.5% at T = 1 and 1.7% at v1s, but loses 3-6% on every T = 16 shape and on v1f, where the H100 gained 1-3%: the gemv_mma/MoE/glue PDL launches cost more than the gap they hide once the predecessor is long (merged MoE at bucket 16, full attention before the o GEMV). Decision: restrict PDL to T <= 8 (`PDL_MAX_TOKENS = 8`) and launch the o GEMV plainly (`PDL_GEMV_O = False`) -> H69; T >= 16 shapes then run exactly S03's launches.
+
+## H69 — D15 PDL chain restricted to T <= 8, o GEMV launched plainly (check; submit if not below S03)
+
+- Date: 2026-10-31 PT. Question: keeping only the part of the chain that gained on the H200 in H68 (T = 1/8 shapes; the o GEMV after attention excluded because v1f lost 3.7%), does the judge read >= S03's 1.6465x? T >= 16 shapes run S03's launches unchanged.
+- Change: `PDL_MAX_TOKENS = 8` (set per kernel_fn call through `_pdl_on()`), `PDL_GEMV_O = False`; `PDL_ATTN = False`; gemv_mma (qkv/pooler/unpooler/router), merged MoE and Triton glue PDL at T <= 8.
+- Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (13/13; H100 1.6184x: d1 1.870 d16 1.512 d32 1.543 v1 1.833 v16 1.515 v32 1.484; H64 was 1.5707x), then `python3 tools/okc_submit.py muse_decode_layer check H69`.
+- Result: pending.
