@@ -1,0 +1,3 @@
+  correctness NB=4 P=4 COLD=1: max|diff|=1.208e-13 ref max 1.025e-07 -> PASS
+  correctness NB=3 P=2 COLD=0: max|diff|=1.066e-13 ref max 1.025e-07 -> PASS
+  correctness NB=4 P=8 COLD=1: max|diff|=1.208e-13 ref max 1.025e-07 -> PASS

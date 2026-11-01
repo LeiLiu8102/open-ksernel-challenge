@@ -1,0 +1,39 @@
+NB=4 P=4 COLD=1 CTAs/SM=2 WDEQ=1 XREG=1: 1427.3 us | 1.55 TB/s-equiv | 11.9 v/clk/SM @1.98GHz | 13.5 v/clk/SM by in-kernel clock64 (sm clk 1.74 GHz)
+NB=4 P=4 COLD=0 CTAs/SM=2 WDEQ=1 XREG=1: 1442.3 us | 1.54 TB/s-equiv | 11.7 v/clk/SM @1.98GHz | 13.3 v/clk/SM by in-kernel clock64 (sm clk 1.75 GHz)
+NB=3 P=2 COLD=1 CTAs/SM=2 WDEQ=1 XREG=1: 1500.8 us | 1.48 TB/s-equiv | 11.3 v/clk/SM @1.98GHz | 12.8 v/clk/SM by in-kernel clock64 (sm clk 1.75 GHz)
+NB=4 P=4 COLD=1 CTAs/SM=3 WDEQ=1 XREG=1: 1836.2 us | 1.81 TB/s-equiv | 13.8 v/clk/SM @1.98GHz | 16.5 v/clk/SM by in-kernel clock64 (sm clk 1.66 GHz)
+NB=4 P=4 COLD=1 CTAs/SM=2 WDEQ=1 XREG=1 NOWRITE=1: 1470.8 us | 1.51 TB/s-equiv | 11.5 v/clk/SM @1.98GHz | 13.2 v/clk/SM by in-kernel clock64 (sm clk 1.73 GHz)
+NB=4 P=4 COLD=1 CTAs/SM=2 WDEQ=1 NOMMA=1 XREG=1: 840.4 us | 2.64 TB/s-equiv | 20.2 v/clk/SM @1.98GHz | 21.0 v/clk/SM by in-kernel clock64 (sm clk 1.90 GHz)
+
+ncu 4 4 1 2 1 XREG=1
+  gpu__time_duration.sum                                                                               450304 [ns]
+  smsp__issue_active.avg.pct_of_peak_sustained_active                                                   47.00 [%]
+  sm__inst_executed.sum                                                                             156931392 [inst]
+  sm__pipe_tensor_cycles_active.avg.pct_of_peak_sustained_active                                        41.44 [%]
+  sm__pipe_alu_cycles_active.avg.pct_of_peak_sustained_active                                           33.38 [%]
+  sm__pipe_fma_cycles_active.avg.pct_of_peak_sustained_active                                           24.69 [%]
+  l1tex__throughput.avg.pct_of_peak_sustained_elapsed                                                   50.79 [%]
+  l1tex__data_pipe_lsu_wavefronts_mem_shared.avg.pct_of_peak_sustained_elapsed                          44.41 [%]
+  l1tex__data_pipe_lsu_wavefronts_mem_shared.sum                                                     37439139 []
+  l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum                                             897079 []
+  l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum                                                  0 []
+  smsp__inst_executed_op_shared_st.sum                                                                4325376 [inst]
+  smsp__inst_executed_op_shared_ld.sum                                                                      0 [inst]
+  smsp__average_warps_issue_stalled_barrier_per_issue_active.ratio                                       1.57 [inst]
+  smsp__average_warps_issue_stalled_long_scoreboard_per_issue_active.ratio                               3.08 [inst]
+  smsp__average_warps_issue_stalled_short_scoreboard_per_issue_active.ratio                              0.00 [inst]
+  smsp__average_warps_issue_stalled_wait_per_issue_active.ratio                                          1.08 [inst]
+  smsp__average_warps_issue_stalled_mio_throttle_per_issue_active.ratio                                  0.00 [inst]
+  smsp__average_warps_issue_stalled_gmma_per_issue_active.ratio                                          0.31 [inst]
+  smsp__average_warps_issue_stalled_math_pipe_throttle_per_issue_active.ratio                            0.34 [inst]
+  smsp__average_warps_issue_stalled_branch_resolving_per_issue_active.ratio                              0.03 [inst]
+  smsp__average_warps_issue_stalled_selected_per_issue_active.ratio                                      1.00 [inst]
+  smsp__average_warps_issue_stalled_not_selected_per_issue_active.ratio                                  0.65 [inst]
+  smsp__average_warps_issue_stalled_lg_throttle_per_issue_active.ratio                                      0 [inst]
+  smsp__average_warps_issue_stalled_membar_per_issue_active.ratio                                           0 [inst]
+  smsp__average_warps_issue_stalled_sleeping_per_issue_active.ratio                                         0 [inst]
+  smsp__average_warps_issue_stalled_dispatch_stall_per_issue_active.ratio                                0.26 [inst]
+  smsp__average_warps_issue_stalled_no_instruction_per_issue_active.ratio                                0.07 [inst]
+  smsp__average_warps_issue_stalled_misc_per_issue_active.ratio                                          0.00 [inst]
+  dram__bytes_read.sum                                                                              553684992 [byte]
+  launch__registers_per_thread                                                                            115 [register/thread]

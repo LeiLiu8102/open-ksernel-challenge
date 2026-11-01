@@ -1,0 +1,7 @@
+NB=4 P=4 COLD=1 CTAs/SM=2 WDEQ=1 : 1244.9 us | 1.78 TB/s-equiv | 13.6 v/clk/SM @1.98GHz | 15.7 v/clk/SM by in-kernel clock64 (sm clk 1.71 GHz)
+NB=4 P=4 COLD=1 CTAs/SM=2 WDEQ=1 NOMMA=1: 840.2 us | 2.64 TB/s-equiv | 20.2 v/clk/SM @1.98GHz | 21.0 v/clk/SM by in-kernel clock64 (sm clk 1.90 GHz)
+NB=4 P=4 COLD=1 CTAs/SM=2 WDEQ=1 NOWRITE=1: 1114.1 us | 1.99 TB/s-equiv | 15.2 v/clk/SM @1.98GHz | 18.3 v/clk/SM by in-kernel clock64 (sm clk 1.64 GHz)
+NB=4 P=4 COLD=1 CTAs/SM=2 WDEQ=1 NOMMA=1 NOWRITE=1: 862.3 us | 2.57 TB/s-equiv | 19.7 v/clk/SM @1.98GHz | 20.5 v/clk/SM by in-kernel clock64 (sm clk 1.90 GHz)
+NB=4 P=4 COLD=1 CTAs/SM=2 WDEQ=1 NOPROD=1: 606.7 us | 3.65 TB/s-equiv | 27.9 v/clk/SM @1.98GHz | 31.9 v/clk/SM by in-kernel clock64 (sm clk 1.73 GHz)
+NB=4 P=4 COLD=1 CTAs/SM=2 WDEQ=0 NOMMA=1: 816.8 us | 2.71 TB/s-equiv | 20.7 v/clk/SM @1.98GHz | 21.5 v/clk/SM by in-kernel clock64 (sm clk 1.91 GHz)
+NB=4 P=4 COLD=1 CTAs/SM=2 WDEQ=0 NOWRITE=1: 608.4 us | 3.64 TB/s-equiv | 27.9 v/clk/SM @1.98GHz | 31.9 v/clk/SM by in-kernel clock64 (sm clk 1.73 GHz)
