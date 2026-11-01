@@ -1,4 +1,6 @@
-# Current state — 2026-10-31 PT (late: D18 dense-projection exception, closed H71/H72)
+# Current state — 2026-10-31 PT (late: D18 and D19 exceptions, both closed)
+
+D19 (MoE expert GEMMs, changes inside the production kernels only) closed by H73, rule branch 4: no compile-time variant >= 5%, merged faster than its phases at T <= 8, T=256 L2 re-read 1.33x; experts at 1.26-1.54x the streaming floor. Final expectation: judged best S03 `1.6465x`; the remaining finishing work (B1 at T=16, at most 22 us / 2.2%; D14 step 3 glue merges; attention wide sweep) is worth about 1-2% together, so the end state is about `1.65-1.68x`, `1.42-1.44x` short of the 2.379x top-10 cutoff. submission.py = H72-closure state (kernel_fn = H70, all benches off).
 
 Late session: the user opened D18 (new dense-projection kernel family, AGENTS.md Scope item 5) and raised `okc_submit.py` to 20 jobs per day; checks now return in about 5 minutes. H71 measured the H200 read floor (1.41 us + MB/3.94 TB/s), every dense GEMM vs floor (B1 1.11-1.44x, cuBLAS T128/256 1.14-1.67x; all gaps closed would be +8.3%, about 1.78x) and smem-ring transports (no better than register loads, direction 2 rejected). H72: Triton and quack GEMMs reach only 0.90-1.06x cuBLAS at T=128/256 on the H200, so direction 1 is closed under the 15% gate. `submission.py` kernel_fn = H70 (D18 benches off); judged best S03 1.6465x; checks H71 1.627x, H72 1.646x (same code). Largest uncovered dense gap: B1 at T=16 (22 us, 2.2% geomean upper bound).
 
