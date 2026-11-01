@@ -6,7 +6,7 @@ import re
 import sys
 
 PROF = sys.argv[1] if len(sys.argv) > 1 else "muse_decode_layer/judge/b69c2e6b68814fcb.profile.txt"
-CUTOFF = 2.380
+CUTOFF = 2.407   # top-10 cutoff, updated 2026-11-01 (was 2.380 at session start)
 
 
 def comp(name):
