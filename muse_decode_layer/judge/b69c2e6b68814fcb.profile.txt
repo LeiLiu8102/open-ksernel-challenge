@@ -1,0 +1,211 @@
+okc run b69c2e6b68814fcb on muse_decode_layer
+submission  /Users/lei1.liu/ll-workspace/open-ksernel-challenge/muse_decode_layer/dev/versions/S04.py
+status      ok
+passed      true
+speedup     1.660999159654536
+speedup_ci  [1.636084172259718 1.6859141470493537]
+score_us    13618.489731629183
+tests       13/13 passed
+
+scored shapes (µs; speed of light is the reference's bound)
+case                                                         sglang      yours  speedup        sol  
+batch=1 ctx=80000 dist=soft layer=sliding load=decode 1 page=1     169.76      94.10   1.804x      40.02  
+batch=1 ctx=80000 dist=soft layer=full load=decode 1 page=1     180.18     104.68   1.721x      44.18  
+batch=16 ctx=80000 dist=soft layer=sliding load=decode 16 page=1 spread=agentic     257.34     155.96   1.650x      76.72  
+batch=16 ctx=80000 dist=soft layer=full load=decode 16 page=1 spread=agentic     432.70     242.85   1.782x     137.46  
+batch=32 ctx=80000 dist=soft layer=sliding load=decode 32 page=1 spread=agentic     254.62     180.92   1.407x      84.51  
+batch=32 ctx=80000 dist=soft layer=full load=decode 32 page=1 spread=agentic     614.56     348.16   1.765x     208.10  
+batch=1 ctx=80000 dist=soft layer=sliding load=verify 1 page=1 q_len=8     270.00     145.59   1.855x      62.29  
+batch=1 ctx=80000 dist=soft layer=full load=verify 1 page=1 q_len=8     270.86     149.62   1.810x      66.44  
+batch=16 ctx=80000 dist=soft layer=sliding load=verify 16 page=1 q_len=8 spread=agentic     535.10     340.21   1.573x     126.61  
+batch=16 ctx=80000 dist=soft layer=full load=verify 16 page=1 q_len=8 spread=agentic     713.34     474.43   1.504x     188.68  
+batch=32 ctx=80000 dist=soft layer=sliding load=verify 32 page=1 q_len=8 spread=agentic     700.58     434.97   1.611x     143.81  
+batch=32 ctx=80000 dist=soft layer=full load=verify 32 page=1 q_len=8 spread=agentic    1086.48     725.77   1.497x     267.18  
+
+profile 0: batch=1 ctx=80000 dist=soft layer=sliding load=decode 1 page=1
+kernel                                                           GPU time  share  calls
+gemv_mma                                                          39.7 µs  40.8%      4
+gmf_n1_r1                                                         30.5 µs  31.3%      1
+_at_slide_kernel                                                   7.8 µs   8.0%      1
+_router_gemv_kernel                                                4.7 µs   4.8%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       4.0 µs   4.1%      1
+_ffn_boundary_kernel                                               3.8 µs   3.9%      1
+void sglang::muse_spark::routing_kernel<sglang::muse_spar...       2.6 µs   2.7%      1
+_rmsnorm_rows_kernel                                               2.1 µs   2.2%      1
+route_kernel                                                       1.2 µs   1.2%      1
+void at::native::vectorized_elementwise_kernel<4, at::nat...       0.9 µs   0.9%      1
+total                                                             97.4 µs
+
+profile 1: batch=1 ctx=80000 dist=soft layer=full load=decode 1 page=1
+kernel                                                           GPU time  share  calls
+gemv_mma                                                          40.1 µs  35.6%      4
+gmf_n1_r1                                                         32.5 µs  28.9%      1
+_at_attn_kernel                                                   18.7 µs  16.6%      1
+_router_gemv_kernel                                                5.0 µs   4.5%      1
+_ffn_boundary_kernel                                               4.7 µs   4.1%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       4.5 µs   4.0%      1
+void sglang::muse_spark::routing_kernel<sglang::muse_spar...       2.6 µs   2.3%      1
+_rmsnorm_rows_kernel                                               2.5 µs   2.2%      1
+route_kernel                                                       1.2 µs   1.1%      1
+void at::native::vectorized_elementwise_kernel<4, at::nat...       0.8 µs   0.7%      1
+total                                                            112.6 µs
+
+profile 2: batch=16 ctx=80000 dist=soft layer=sliding load=decode 16 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+gm_n1_r1                                                          70.7 µs  43.8%      1
+gemv_mma                                                          59.8 µs  37.0%      5
+_at_slide_kernel                                                  13.2 µs   8.2%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       4.3 µs   2.6%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       3.7 µs   2.3%      1
+finalize_kernel                                                    3.3 µs   2.1%      1
+void sglang::muse_spark::routing_kernel<sglang::muse_spar...       2.7 µs   1.6%      1
+_rmsnorm_rows_kernel                                               2.5 µs   1.5%      1
+route_kernel                                                       1.3 µs   0.8%      1
+total                                                            161.3 µs
+
+profile 3: batch=16 ctx=80000 dist=soft layer=full load=decode 16 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+_at_attn_kernel                                                  102.4 µs  41.5%      1
+gm_n1_r1                                                          66.7 µs  27.0%      1
+gemv_mma                                                          60.7 µs  24.6%      5
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       3.9 µs   1.6%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       3.7 µs   1.5%      1
+finalize_kernel                                                    3.1 µs   1.3%      1
+void sglang::muse_spark::routing_kernel<sglang::muse_spar...       2.7 µs   1.1%      1
+_rmsnorm_rows_kernel                                               2.3 µs   0.9%      1
+route_kernel                                                       1.3 µs   0.5%      1
+total                                                            246.7 µs
+
+profile 4: batch=32 ctx=80000 dist=soft layer=sliding load=decode 32 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+gm_n2_r1                                                          95.2 µs  48.5%      1
+_bp_proj_kernel                                                   27.3 µs  13.9%      2
+nvjet_sm90_tst_64x32_64x16_2x1_v_bz_TNT                           19.3 µs   9.8%      1
+_bp_proj_tma_kernel                                               13.6 µs   6.9%      1
+_attn_bd_kernel                                                   13.0 µs   6.6%      1
+_router_dot_kernel                                                 5.2 µs   2.7%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       4.3 µs   2.2%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       3.7 µs   1.9%      1
+finalize_kernel                                                    3.2 µs   1.6%      1
+void sglang::muse_spark::routing_kernel<sglang::muse_spar...       2.8 µs   1.4%      1
+_rmsnorm_rows_kernel                                               2.3 µs   1.2%      1
+_qk_prep_kernel                                                    2.2 µs   1.1%      1
+... 3 more
+total                                                            196.2 µs
+
+profile 5: batch=32 ctx=80000 dist=soft layer=full load=decode 32 page=1 spread=agentic
+kernel                                                           GPU time  share  calls
+_at_attn_kernel                                                  179.2 µs  52.8%      1
+gm_n2_r1                                                          74.8 µs  22.0%      1
+_bp_proj_kernel                                                   27.6 µs   8.1%      2
+nvjet_sm90_tst_64x32_64x16_2x1_v_bz_TNT                           20.4 µs   6.0%      1
+_bp_proj_tma_kernel                                               13.8 µs   4.1%      1
+_router_dot_kernel                                                 5.1 µs   1.5%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       4.3 µs   1.3%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       3.8 µs   1.1%      1
+finalize_kernel                                                    3.4 µs   1.0%      1
+void sglang::muse_spark::routing_kernel<sglang::muse_spar...       2.8 µs   0.8%      1
+_rmsnorm_rows_kernel                                               2.5 µs   0.7%      1
+route_kernel                                                       1.2 µs   0.3%      1
+... 1 more
+total                                                            339.5 µs
+
+profile 6: batch=1 ctx=80000 dist=soft layer=sliding load=verify 1 page=1 q_len=8
+kernel                                                           GPU time  share  calls
+gmf_n1_r1                                                         66.7 µs  46.0%      1
+gemv_mma                                                          39.2 µs  27.0%      4
+_at_attn_kernel                                                   13.8 µs   9.5%      1
+_router_gemv_kernel                                                8.8 µs   6.1%      1
+_ffn_boundary_kernel                                               4.8 µs   3.3%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       4.7 µs   3.2%      1
+void sglang::muse_spark::routing_kernel<sglang::muse_spar...       2.6 µs   1.8%      1
+_rmsnorm_rows_kernel                                               2.4 µs   1.7%      1
+route_kernel                                                       1.2 µs   0.8%      1
+void at::native::vectorized_elementwise_kernel<4, at::nat...       0.8 µs   0.6%      1
+total                                                            144.9 µs
+
+profile 7: batch=1 ctx=80000 dist=soft layer=full load=verify 1 page=1 q_len=8
+kernel                                                           GPU time  share  calls
+gmf_n1_r1                                                         61.7 µs  41.3%      1
+gemv_mma                                                          39.3 µs  26.3%      4
+_at_attn_kernel                                                   22.8 µs  15.3%      1
+_router_gemv_kernel                                                8.7 µs   5.8%      1
+_ffn_boundary_kernel                                               4.8 µs   3.2%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       4.7 µs   3.1%      1
+void sglang::muse_spark::routing_kernel<sglang::muse_spar...       2.8 µs   1.9%      1
+_rmsnorm_rows_kernel                                               2.5 µs   1.7%      1
+route_kernel                                                       1.2 µs   0.8%      1
+void at::native::vectorized_elementwise_kernel<4, at::nat...       0.9 µs   0.6%      1
+total                                                            149.3 µs
+
+profile 8: batch=16 ctx=80000 dist=soft layer=sliding load=verify 16 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+gm_n2_r1                                                         228.9 µs  64.9%      1
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_TNT                           28.5 µs   8.1%      2
+nvjet_sm90_tst_64x64_64x13_2x1_v_bz_TNT                           24.9 µs   7.1%      1
+_gated_attn_kernel                                                23.3 µs   6.6%      1
+nvjet_sm90_tst_96x64_64x10_4x2_h_bz_splitK_TNN                    15.4 µs   4.4%      1
+_bp_proj_tma_kernel                                                8.0 µs   2.3%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       5.0 µs   1.4%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       4.6 µs   1.3%      1
+finalize_kernel                                                    3.9 µs   1.1%      1
+void cublasLt::splitKreduce_kernel<32, 16, int, float, __...       3.1 µs   0.9%      1
+void sglang::muse_spark::routing_kernel<sglang::muse_spar...       3.1 µs   0.9%      1
+_rmsnorm_rows_kernel                                               2.6 µs   0.7%      1
+... 1 more
+total                                                            352.6 µs
+
+profile 9: batch=16 ctx=80000 dist=soft layer=full load=verify 16 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+gm_n2_r1                                                         191.4 µs  42.6%      1
+_at_attn_kernel                                                  155.9 µs  34.7%      1
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_TNT                           28.9 µs   6.4%      2
+nvjet_sm90_tst_64x64_64x13_2x1_v_bz_TNT                           25.6 µs   5.7%      1
+nvjet_sm90_tst_96x64_64x10_4x2_h_bz_splitK_TNN                    16.0 µs   3.6%      1
+_bp_proj_tma_kernel                                                8.0 µs   1.8%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       5.1 µs   1.1%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 256, ...       4.4 µs   1.0%      1
+finalize_kernel                                                    3.6 µs   0.8%      1
+void cublasLt::splitKreduce_kernel<32, 16, int, float, __...       3.1 µs   0.7%      1
+void sglang::muse_spark::routing_kernel<sglang::muse_spar...       3.0 µs   0.7%      1
+_rmsnorm_rows_kernel                                               2.7 µs   0.6%      1
+... 1 more
+total                                                            449.0 µs
+
+profile 10: batch=32 ctx=80000 dist=soft layer=sliding load=verify 32 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+gb1_n2_r2                                                        211.3 µs  38.4%      1
+gb2_n2_r2                                                        145.0 µs  26.3%      1
+finalize_kernel                                                   39.0 µs   7.1%      1
+nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT                          35.3 µs   6.4%      2
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_TNT                           32.3 µs   5.9%      1
+nvjet_sm90_tst_96x64_64x10_2x4_h_bz_TNN                           23.2 µs   4.2%      1
+void cutlass::device_kernel<flash::enable_sm90_or_later<f...      19.9 µs   3.6%      1
+_bp_proj_tma_kernel                                               10.3 µs   1.9%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 512, ...       8.9 µs   1.6%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 512, ...       7.2 µs   1.3%      1
+void cutlass::device_kernel<flash::FlashAttnFwdCombine<cu...       4.4 µs   0.8%      1
+void sglang::muse_spark::routing_kernel<sglang::muse_spar...       3.1 µs   0.6%      1
+... 5 more
+total                                                            550.8 µs
+GPU busy (kernels overlap: PDL or streams)                       482.9 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more
+
+profile 11: batch=32 ctx=80000 dist=soft layer=full load=verify 32 page=1 q_len=8 spread=agentic
+kernel                                                           GPU time  share  calls
+_at_attn_kernel                                                  299.7 µs  37.9%      1
+gb1_n2_r2                                                        191.1 µs  24.2%      1
+gb2_n2_r2                                                        139.2 µs  17.6%      1
+finalize_kernel                                                   35.5 µs   4.5%      1
+nvjet_sm90_tst_128x128_64x6_2x1_v_bz_TNT                          34.4 µs   4.4%      2
+nvjet_sm90_tst_128x64_64x8_1x2_h_bz_TNT                           32.2 µs   4.1%      1
+nvjet_sm90_tst_96x64_64x10_2x4_h_bz_TNN                           23.2 µs   2.9%      1
+_bp_proj_tma_kernel                                               10.5 µs   1.3%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 512, ...       9.3 µs   1.2%      1
+void sglang::muse_spark_norm_residual_kernel<8192l, 512, ...       7.2 µs   0.9%      1
+void sglang::muse_spark::routing_kernel<sglang::muse_spar...       3.1 µs   0.4%      1
+_rmsnorm_rows_kernel                                               3.0 µs   0.4%      1
+... 1 more
+total                                                            790.0 µs
+GPU busy (kernels overlap: PDL or streams)                       716.4 µs
+an overlapping kernel's time includes any wait for the one before it, so the rows add up to more

@@ -959,7 +959,7 @@ no production code change; no judge job.
 
 - Date: 2026-10-31 PT. File: `submission.py` == `dev/versions/H75b.py` (H70 + H75's two `AT_PLANS`; benches off; H100 13/13, scored 1.6376x). Check H75b 1.6733x vs S03 1.6465x.
 - Command: `python3 tools/okc_submit.py muse_decode_layer submit S04`: job `b69c2e6b68814fcb`, snapshot `dev/versions/S04.py`.
-- Result: pending.
+- Result: passed 13/13, **1.6610x** [1.636, 1.686]; loads d1 1.781 d16 1.696 d32 1.551 v1 1.843 v16 1.550 v32 1.569. New board best (S03 1.6465x, +0.9%); top-10 cutoff 2.380x.
 
 ## H77 — What limits gemv_mma (B1) at T=16: x re-reads, 12-bit decode or MMA issue (check)
 
