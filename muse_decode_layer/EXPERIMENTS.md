@@ -866,5 +866,5 @@ no production code change; no judge job.
 
 - Date: 2026-10-31 PT. Question: with `PDL_ATTN = False` (attention kernels launched plainly; gemv_mma, MoE and Triton glue still PDL), does the judge show the H100 gain (scored 1.6245x vs H64 1.5707x, +3.4%; d1 1.897, v1 1.850) instead of H67's regressions?
 - Change: `PDL_ATTN = False`, `PDL_GEMV_O` knob (on); otherwise H67. 13/13 tests.
-- Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (1.6245x; loads d1 1.897 d16 1.512 d32 1.535 v1 1.850 v16 1.523 v32 1.481), then `python3 tools/okc_submit.py muse_decode_layer check H68`.
+- Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (1.6245x; loads d1 1.897 d16 1.512 d32 1.535 v1 1.850 v16 1.523 v32 1.481), then `python3 tools/okc_submit.py muse_decode_layer check H68`: job `e586e3c9834645e2`, snapshot `dev/versions/H68.py`.
 - Result: pending.
