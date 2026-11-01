@@ -207,34 +207,45 @@ for T, (batch, q_len) in ((1, (1, 1)), (8, (1, 8))):
     print(f"  eager correctness err={err_val:.2e}", flush=True)
 
     # The real gate: wrap it in torch.cuda.graph() the way the judge would, and check replay.
+    # Both sides graph-captured (symmetric: no eager-vs-replay bias) and cold-L2 flushed before
+    # every timed call (matching tools/h100/bench.py's methodology -- H117's original version did
+    # neither, which inflated the apparent win; see H119's follow-up).
     try:
-        s = torch.cuda.Stream()
-        s.wait_stream(torch.cuda.current_stream())
-        with torch.cuda.stream(s):
-            run_graphexec(); run_graphexec()
-        torch.cuda.current_stream().wait_stream(s)
-        g = torch.cuda.CUDAGraph()
-        with torch.cuda.graph(g):
-            out_cap = run_graphexec()
+        flush = torch.empty(512 << 20, dtype=torch.uint8, device=dev)
+
+        def graph_of(fn):
+            s = torch.cuda.Stream()
+            s.wait_stream(torch.cuda.current_stream())
+            with torch.cuda.stream(s):
+                fn(); fn()
+            torch.cuda.current_stream().wait_stream(s)
+            gr = torch.cuda.CUDAGraph()
+            with torch.cuda.graph(gr):
+                out = fn()
+            return gr, out
+
+        g, out_cap = graph_of(run_graphexec)
+        g_prod, out_cap_prod = graph_of(run_prod)
         g.replay()
         torch.cuda.synchronize()
         cap_err = sub._rel(out_cap, out_p)
         print(f"  OUTER torch.cuda.graph() capture OK, replay err={cap_err:.2e}", flush=True)
 
-        def t(fn, n=20):
-            fn()
+        def t(gr, n=20):
+            gr.replay()
             torch.cuda.synchronize()
             ts = []
             for _ in range(n):
+                flush.zero_()
                 a, e = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
-                a.record(); fn(); e.record()
+                a.record(); gr.replay(); e.record()
                 torch.cuda.synchronize()
                 ts.append(1000 * a.elapsed_time(e))
             return statistics.median(ts)
 
-        us_p = t(run_prod)
-        us_cap = t(g.replay)
-        print(f"  timing (captured replay): prod {us_p:.1f} us | green-graph {us_cap:.1f} us "
+        us_p = t(g_prod)
+        us_cap = t(g)
+        print(f"  timing (cold-L2, both graph-captured): prod {us_p:.1f} us | green-graph {us_cap:.1f} us "
               f"({100 * (us_cap / us_p - 1):+.1f}%)", flush=True)
     except Exception as exc:  # noqa: BLE001
         print(f"  OUTER CAPTURE FAILED: {type(exc).__name__}: {exc}", flush=True)
