@@ -874,5 +874,5 @@ no production code change; no judge job.
 
 - Date: 2026-10-31 PT. Question: keeping only the part of the chain that gained on the H200 in H68 (T = 1/8 shapes; the o GEMV after attention excluded because v1f lost 3.7%), does the judge read >= S03's 1.6465x? T >= 16 shapes run S03's launches unchanged.
 - Change: `PDL_MAX_TOKENS = 8` (set per kernel_fn call through `_pdl_on()`), `PDL_GEMV_O = False`; `PDL_ATTN = False`; gemv_mma (qkv/pooler/unpooler/router), merged MoE and Triton glue PDL at T <= 8.
-- Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (13/13; H100 1.6184x: d1 1.870 d16 1.512 d32 1.543 v1 1.833 v16 1.515 v32 1.484; H64 was 1.5707x), then `python3 tools/okc_submit.py muse_decode_layer check H69`.
+- Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (13/13; H100 1.6184x: d1 1.870 d16 1.512 d32 1.543 v1 1.833 v16 1.515 v32 1.484; H64 was 1.5707x), then `python3 tools/okc_submit.py muse_decode_layer check H69`: job `9cf926a0d3394f9a`, snapshot `dev/versions/H69.py`.
 - Result: pending.
