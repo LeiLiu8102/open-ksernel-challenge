@@ -1,0 +1,3 @@
+eager (uncaptured) graph launch: buf = 1 (expect 1)
+after capture+replay: buf = 1 (expect 1 if captured correctly)
+after a SECOND replay: buf = 2 (expect 2 if the node truly reran)
