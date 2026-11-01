@@ -6,7 +6,7 @@ Scope was reset on 2026-10-30 (see `AGENTS.md`): main line is the W4A16 grouped 
 
 | Problem | Judged best | Local candidate | Known leader |
 |---|---|---|---|
-| muse_decode_layer | S01 `1.6059x` (H23) | H33 composition, `1.012x` over S01 on H100, not submitted | `2.10x` (2026-10-25) |
+| muse_decode_layer | S02 `1.623x` (H33, 2026-10-31) | = judged | `2.10x` (2026-10-25) |
 | muse_moe_w4a16 | S02 `1.8059x` (E04) | H40 static, `1.018x` over E04 on H100, not submitted | `2.55x` (2026-10-25) |
 | muse_attention_decode | S03 `1.5875x` (H29) | = judged | unknown |
 | muse_bf16_proj | S01 `1.2426x` (H16) | = judged | `1.51x` (2026-10-23) |

@@ -789,4 +789,5 @@ no production code change; no judge job.
 
 - Date: 2026-10-31 PT. File: `submission.py` = `dev/versions/submission_h33_fp8_attention.py` (SHA-256 `0d09529a...`), H34 measured `1.012243x` versus judged S01/H23 on H100 (13 tests, 12 scored shapes, two routers).
 - Question: does the composed candidate (BF16 B1 plans, conditional finalize, FP8 verify attention) hold its H100 gain on the board? The judge allows 10 scored runs per day; a worse run does not replace the best. Job `0cb48a0a63864e51`, snapshot `dev/versions/S02.py`.
-- Result: pending.
+- Result: passed 13/13, **`1.623x`** [1.598, 1.647] (S01: 1.6059x). New board best. Per-shape details in `judge/0cb48a0a63864e51.json`.
+- Analysis: the composed H33 gain transferred (+1.06% on H200 vs +1.22% measured on H100). Next: PDL chain and glue fusion on the T<=8 path (H58).
