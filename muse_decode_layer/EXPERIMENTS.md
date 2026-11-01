@@ -1181,3 +1181,12 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-h105|h106 tools/h100/run.sh --lock python muse_decode_layer/dev/h105_attn_ncu.py|h106_attn_sweep.py`.
 - Result: v32f 370 us: issue 35%, tensor 24%, MUFU (xu) 33%, DRAM 55%, 192 regs/thread -> 2 CTAs x 4 warps per SM (12% warps active), stalls wait 1.0 / short-scoreboard 0.97 / barrier 0.88 / long-scoreboard 0.80 per issue; v16f the same; d1f 23.5 us (issue 29%, 6% warps active), v1s 18.4 us (tensor 1%). Sweep: no plan beats production at v32f (best other +11%); v16f best 206.4 vs 220.2 (-6%, the H200 already chose its plan in H62).
 - Decision: verify-full attention is latency-bound at 8 warps/SM by register pressure in one Triton program doing QK, softmax and PV serially; plan space exhausted on both GPUs. The fix is structural (FA3-style producer/consumer warp groups, ping-pong softmax/MMA, FP8 PV): bound ~ -110 us at v32f and -60 us at v16f on the H200 (+1.7% geomean). Ranked after the T>=128 hot-expert hybrid (H107).
+
+## H107 — Hybrid MoE at T=128/256: hot experts (> TH routes) through g17, the rest through production (H100)
+
+- Date: 2026-11-01 PT. Question: g17 is ~2x production on hot experts (H94: hot256 G1 42 vs 95 us on the H200) but loses on cold ones; does routing only the hot experts through g17 (sequential, or concurrent with production's cold-only kernels on a second stream) beat production on calibrated sets?
+- Change: `dev/h107_hybrid.py` (g17 with `G17_MINC` expert filter; production split kernels with `MOE_FILTER=2`, `MOE_HOTTH` from `dev/h102_wip.py`; complete path with WT gather and production finalize).
+- Command: `OKC_WS=decode-h107 tools/h100/run.sh --lock python muse_decode_layer/dev/h107_hybrid.py`.
+- Result (isolated MoE vs production): T256 seed0 +3.1..+21.8%, seed1 -0.6..+21.1% (th16 conc best); T128 +11.8..+33.6%.
+- Analysis: g17's gain per hot expert is small in absolute terms: at N=64 its pass runs at ~1 TB/s / ~240 TFLOP/s (25% of tensor peak), so a 64-route expert costs ~27 us in g17 vs ~41 us in production (4 chunk passes); the gather, an extra pair of launches and the partition cost more than that for the 2-4 hot experts of a calibrated set. The ideal hot path (tensor-bound at ~60% of peak) would cost ~11 us per 64-route expert, i.e. -30% of the T>=128 MoE (+~6% geomean).
+- Decision: the hybrid is gated on g17's hot-expert efficiency, not on scheduling. Next: ablate g17's hot pass (no scales / no dequant / no MMA) to find what holds it at 25% of tensor peak.
