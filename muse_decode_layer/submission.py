@@ -163,6 +163,9 @@ HARD = {
 }
 TUNE_BUDGET_S = 120.0
 ROUTER_TUNE = False      # H01: time router GEMV plans in prepare()
+TUNE_DENSE = True        # D17(a): time dense GEMV plan candidates per (layer, n, bucket) in prepare(), print tables
+DENSE_TUNE_BUDGET_S = 200.0
+DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
 
 
 def _log(msg):
@@ -4456,8 +4459,8 @@ def prepare(weights):
     torch.cuda.synchronize()
     _log(f"base prepare {time.time() - t0:.1f}s")
     if DEV:
-        for name, fn in (("dense", _check_dense), ("qk", _check_qk), ("ffn", _check_ffn), ("router", _check_router),
-                         ("moe", _check_marlin_side),
+        for name, fn in (("dense", _check_dense), ("dense-tune", _tune_dense), ("qk", _check_qk), ("ffn", _check_ffn),
+                         ("router", _check_router), ("moe", _check_marlin_side),
                          ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer)):
             try:
                 fn(state, weights, t0)
@@ -4643,6 +4646,114 @@ def _check_dense(state, weights, t0):
     _log(f"bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo {worst_r:.2f}")
     _log(f"dense plans ({len(state['bp']['plans'])}, cupy {cp is not None}): worst err vs cuBLAS {worst:.2e} at "
          f"{worst_key}; use={state['use_bp']}")
+
+
+def _d17_b1_cands(bucket, n, k, wide=False):
+    """gemv_mma (B1) cfgs for one (n, bucket): more bytes in flight per SM than the H100 winners
+    (deeper U, more K-slice warps, split-K CTAs, RW/R row grouping); register guard against spills.
+    wide: the second pass (U 16, KW 2, S 8, clusters on every row grouping)."""
+    ntok = 8 if bucket <= 8 else bucket
+    nt = ntok // 8
+    out = []
+    for R, RW in ((1, 1), (1, 2), (2, 1)):
+        for KW in ((2, 4, 8) if wide else (4, 8)):
+            for U in ((2, 4, 8, 16) if wide else (2, 4, 8)):
+                if U * nt * 4 + U * RW * 6 + RW * nt * 4 > 160:
+                    continue
+                for S in ((1, 2, 4, 8) if wide else (1, 2, 4)):
+                    if S > 1 and (n // 16 // (R * RW)) * S > 1152:
+                        continue
+                    clusters = (False,) if S == 1 else (False, True) if wide or (R == 1 and RW == 1) else (False,)
+                    for cluster in clusters:
+                        cfg = (ntok, R, RW, KW, U, S)
+                        if _bp_b1_valid(cfg, bucket, n, k):
+                            out.append((cfg, cluster))
+    return out
+
+
+def _tune_dense(state, weights, t0):
+    """D17(a): per (layer, n, bucket), time cuBLAS, the production path and B1 candidates on this GPU
+    (CUDA graph, cold L2) and print one compact line per group plus a BEST summary to hardcode."""
+    if not TUNE_DENSE or cp is None or not state.get("bp"):
+        return
+    device = weights["qkv_gate"].device
+    bp = state["bp"]
+    gen = torch.Generator(device=device).manual_seed(21)
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
+    t_start = time.time()
+    best = {}
+    ks = {"qkv_gate": HIDDEN, "o": 1024, "pooler": HIDDEN, "unpooler": D_EXPERT}
+    groups = []
+    for bucket in DENSE_TUNE_BUCKETS:
+        for layer in ("qkv_gate", "o", "pooler", "unpooler"):
+            n = {"qkv_gate": 2304, "o": HIDDEN, "pooler": D_EXPERT,
+                 "unpooler": UNPOOL_SLICE if bucket <= SLICED_UNPOOL_MAX_TOKENS else HIDDEN}[layer]
+            groups.append((layer, n, bucket))
+    results = {g: [] for g in groups}
+    fmt = lambda lab: lab if isinstance(lab, str) else "".join(str(v) for v in lab[0]) + ("c" if lab[1] else "")
+    for wide in (False, True):
+        for layer, n, bucket in groups:
+            if time.time() - t_start > DENSE_TUNE_BUDGET_S:
+                _log(f"D17 out of time (wide={wide})")
+                break
+            k = ks[layer]
+            if (layer, n) not in bp["b1_packed"]:
+                bp["b1_packed"][(layer, n)] = _bp_b1_Packed(bp[layer][:n].contiguous(), comp=True, kperm=True)
+            hi = bp["b1_packed"][(layer, n)]
+            m = bucket
+            gen.manual_seed(21 + bucket)
+            x = torch.randn((m, k), generator=gen, device=device).to(torch.bfloat16)
+            x_odd = torch.randn((max(1, bucket // 2 + 1), k), generator=gen, device=device).to(torch.bfloat16)
+            w = state["dense"][layer][:n]
+            ref, ref_odd = _gemm(x, w), _gemm(x_odd, w)
+            res = results[(layer, n, bucket)]
+            if not wide:
+                try:
+                    res.append((_bench_us(lambda: _gemm(x, w), flush, reps=15), "cublas"))
+                    res.append((_bench_us(lambda: _dense(x, layer, n, state), flush, reps=15), "prod"))
+                except Exception as exc:  # noqa: BLE001
+                    _log(f"D17 {layer} {n} b{bucket}: baseline failed {type(exc).__name__}: {str(exc)[:120]}")
+            prod_b1 = bp["b1_plans"].get((layer, n, bucket))
+            done = {lab for _, lab in res}
+            skipped = 0
+            for cfg, cluster in _d17_b1_cands(bucket, n, k, wide):
+                if time.time() - t_start > DENSE_TUNE_BUDGET_S:
+                    break
+                if (cfg, cluster) == prod_b1 or (cfg, cluster) in done:
+                    continue
+                try:
+                    out = torch.empty((m, n), dtype=torch.bfloat16, device=device)
+                    run = lambda xx, oo: _bp_b1_launch(xx, hi, oo, bp["cuda_ws"], bp["cuda_cnt"], cfg, None, cluster=cluster)
+                    run(x, out)
+                    out_odd = run(x_odd, torch.empty((x_odd.shape[0], n), dtype=torch.bfloat16, device=device))
+                    torch.cuda.synchronize()
+                    if max(_rel(out, ref), _rel(out_odd, ref_odd)) > 2e-2:
+                        skipped += 1
+                        continue
+                    res.append((_bench_us(lambda: run(x, out), flush, reps=15), (cfg, cluster)))
+                except Exception:  # noqa: BLE001
+                    skipped += 1
+                    torch.cuda.synchronize()
+            if not res:
+                continue
+            res.sort(key=lambda r: r[0])
+            base = {lab: u for u, lab in res if isinstance(lab, str)}
+            top = [r for r in res if not isinstance(r[1], str)][:5]
+            _log(f"D17{'w' if wide else ''} {layer[:4]} n{n} b{bucket}: " + " ".join(f"{lab}={u:.1f}" for lab, u in base.items())
+                 + (f" prodb1={fmt(prod_b1)}" if prod_b1 else "") + " | "
+                 + " ".join(f"{fmt(lab)}={u:.1f}" for u, lab in top) + f" | n{len(res)} skip{skipped} {time.time() - t_start:.0f}s")
+            del x, x_odd, ref, ref_odd
+    for g, res in results.items():
+        if not res:
+            continue
+        base = {lab: u for u, lab in res if isinstance(lab, str)}
+        win_u, win = res[0]
+        prod_u = base.get("prod", float("inf"))
+        if win_u < 0.97 * prod_u:
+            best[g] = (win, round(win_u, 1), round(prod_u, 1))
+    _log(f"D17 BEST (>=3% over prod) {best}")
+    del flush
+    torch.cuda.empty_cache()
 
 
 def _check_router(state, weights, t0):
