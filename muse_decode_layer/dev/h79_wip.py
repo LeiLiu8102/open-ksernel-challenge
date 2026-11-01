@@ -3110,6 +3110,12 @@ struct alignas(16) F4 { float x, y, z, w; };
 #define MOE_WARPS 4
 #endif
 #define MOE_NTH (32 * MOE_WARPS)
+#ifndef MOE_LPT
+#define MOE_LPT 0      // B1: items expert by expert in descending route count (hot experts first)
+#endif
+#ifndef MOE_SGREL
+#define MOE_SGREL 0    // B2: a G2 item waits per 512-column K block of its chunk, not for the whole chunk
+#endif
 extern __shared__ U4 dsmem[];
 // H79: per-item timeline (thread 0 of the CTA): start, dependency ready, end (%globaltimer ns), SM and item id.
 #ifndef MOE_TRACE
@@ -3542,6 +3548,9 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
   if (dep != nullptr) {
     if (tid == 0) {
       while (ld_acquire(dep) < need) asm volatile("nanosleep.u32 128;");
+      if (MOE_SGREL && MODE == 2) {
+        while (ld_acquire(dep + 1) < need) asm volatile("nanosleep.u32 128;");
+      }
     }
     TRACE_DEP
   }
@@ -3585,6 +3594,9 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
 #pragma unroll
   for (int s = 0; s < SPW; ++s) {
     const int sg = sg0 + s;
+    if (MOE_SGREL && MODE == 2 && dep != nullptr && tid == 0 && sg + 2 < 8) {
+      while (ld_acquire(dep + sg + 2) < need) asm volatile("nanosleep.u32 64;");
+    }
     cp_wait<1>();
     __syncthreads();
     if (sg + 2 < 8) {
@@ -3635,6 +3647,23 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
     epilogue<MODE, NT>(acc[r], ntl, col0, ce, lst, tile0 + r, gs, g, t, inter, yout, ss, nw1);
 }
 
+// B1: lane p gets the expert at sorted position p (routes descending, ties by index) and its count.
+__device__ __forceinline__ void lpt_sort(int c, int lane, int& cs, int& perm) {
+  int rank = 0;
+#pragma unroll
+  for (int j = 0; j < 32; ++j) {
+    const int cj = __shfl_sync(FULL, c, j);
+    rank += (cj > c) || (cj == c && j < lane);
+  }
+  int who = 0;
+#pragma unroll
+  for (int j = 0; j < 32; ++j) {
+    if (__shfl_sync(FULL, rank, j) == lane) who = j;
+  }
+  perm = who;
+  cs = __shfl_sync(FULL, c, who);
+}
+
 // Per-expert item prefix over the 32 local experts: lane e holds the inclusive prefix.
 __device__ __forceinline__ void item_prefix(int c, int tm, int units, int lane, int& nch, int& items, int& pre,
                                             int& total) {
@@ -3656,14 +3685,19 @@ __device__ __forceinline__ void gemm_b(GEMM_PARAMS) {
   const int lane = threadIdx.x & 31;
   griddep_wait();
   griddep_launch();
-  const int c = ld_cg(cnt + lane);
+  const int c_raw = ld_cg(cnt + lane);
+  int c = c_raw, perm = lane;
+#if MOE_LPT
+  lpt_sort(c_raw, lane, c, perm);
+#endif
   int nch, items, pre, total;
   item_prefix(c, TM, ntiles / TPC, lane, nch, items, pre, total);
   for (int item = blockIdx.x; item < total; item += gridDim.x) {
-    const int e = __popc(__ballot_sync(FULL, pre <= item));
-    const int local = item - __shfl_sync(FULL, pre - items, e);
-    const int ne = __shfl_sync(FULL, nch, e);
-    const int ce = __shfl_sync(FULL, c, e);
+    const int es = __popc(__ballot_sync(FULL, pre <= item));
+    const int e = __shfl_sync(FULL, perm, es);
+    const int local = item - __shfl_sync(FULL, pre - items, es);
+    const int ne = __shfl_sync(FULL, nch, es);
+    const int ce = __shfl_sync(FULL, c, es);
     const int tgi = local / ne;
     const int col0 = (local - tgi * ne) * TM;
     TRACE_BEGIN
@@ -3704,11 +3738,16 @@ __device__ __forceinline__ void gemm_m(const U4* __restrict__ w1q, const U4* __r
   const int lane = tid & 31;
   griddep_wait();
   griddep_launch();
-  const int c = ld_cg(cnt + lane);
+  const int c_raw = ld_cg(cnt + lane);
+  int c = c_raw, perm = lane;
+#if MOE_LPT
+  lpt_sort(c_raw, lane, c, perm);
+#endif
   int nch, items1, pre1, total1, items2, pre2, total2;
   item_prefix(c, TM, 512 / TPC, lane, nch, items1, pre1, total1);
   item_prefix(c, TM, 256 / TPC, lane, nch, items2, pre2, total2);
   int* done2 = done + 32 * maxch;
+  int* done3 = done + 64 * maxch;   // B2: [expert][chunk][8 K blocks of 64 G1 tiles]
   const int total12 = total1 + total2;
   const int total = total12 + (FIN ? M * QP : 0);
   for (int item = blockIdx.x; item < total; item += gridDim.x) {
@@ -3753,10 +3792,11 @@ __device__ __forceinline__ void gemm_m(const U4* __restrict__ w1q, const U4* __r
     const int it = first ? item : item - total1;
     const int pre = first ? pre1 : pre2;
     const int items = first ? items1 : items2;
-    const int e = __popc(__ballot_sync(FULL, pre <= it));
-    const int local = it - __shfl_sync(FULL, pre - items, e);
-    const int ne = __shfl_sync(FULL, nch, e);
-    const int ce = __shfl_sync(FULL, c, e);
+    const int es = __popc(__ballot_sync(FULL, pre <= it));
+    const int e = __shfl_sync(FULL, perm, es);
+    const int local = it - __shfl_sync(FULL, pre - items, es);
+    const int ne = __shfl_sync(FULL, nch, es);
+    const int ce = __shfl_sync(FULL, c, es);
     const int tgi = local / ne;
     const int chunk = local - tgi * ne;
     const int col0 = chunk * TM;
@@ -3766,10 +3806,17 @@ __device__ __forceinline__ void gemm_m(const U4* __restrict__ w1q, const U4* __r
       b_item<1, NT, R>(w1q, w1s, g1s[e], x, 512, e, tgi, col0, ce, lst, inter, yout, ss, nw1, nullptr, 0);
       __threadfence();
       __syncthreads();
-      if (tid == 0) atomicAdd(dp, 1);
+      if (tid == 0) {
+        atomicAdd(dp, 1);
+        if (MOE_SGREL) atomicAdd(done3 + (e * maxch + chunk) * 8 + (tgi * TPC) / 64, 1);
+      }
       TRACE_END(1, e, chunk, tgi)
     } else {
-      b_item<2, NT, R>(w2q, w2s, g2s[e], inter, 256, e, tgi, col0, ce, lst, inter, yout, ss, nw1, dp, 512 / TPC);
+      if (MOE_SGREL)
+        b_item<2, NT, R>(w2q, w2s, g2s[e], inter, 256, e, tgi, col0, ce, lst, inter, yout, ss, nw1,
+                         done3 + (e * maxch + chunk) * 8, 64 / TPC);
+      else
+        b_item<2, NT, R>(w2q, w2s, g2s[e], inter, 256, e, tgi, col0, ce, lst, inter, yout, ss, nw1, dp, 512 / TPC);
       if (FIN) {
         __threadfence();
         __syncthreads();
@@ -4343,7 +4390,7 @@ def _launch_merged(state, spec, inp, b):
     name = "gmf" if kind == "mf" else "gm"
     x, ids, tw, start = inp
     m = x.shape[0]
-    maxch = b["ndone"] // (2 * N_LOCAL)
+    maxch = (m + 8 * nt - 1) // (8 * nt)
     state["k"].launch(f"{name}_n{nt}_r{r}", _merged_grid(state, nt, r, bps, name), state.get("nth", 128),
                       (_p(state["w13q"]), _p(state["w13s"]), _p(state["g13"]), _p(state["w2q"]), _p(state["w2s"]),
                        _p(state["g2"]), _p(x), _p(b["cnt"]), _p(b["lst"]), _i(m), _p(b["inter"]), _p(b["y"]),
@@ -4730,7 +4777,24 @@ def _moe_mw(state, plan):
     if "geo" not in plan:
         return state["mw"]
     spec = plan["m"] if "m" in plan else plan["g1"]
-    return state["mw"]["geo"][(spec[1], spec[2]) + tuple(plan["geo"])]
+    return state["mw"]["geo"][_moe_geo_key(plan)]
+
+
+def _moe_geo_key(plan):
+    spec = plan["m"] if "m" in plan else plan["g1"]
+    geo = tuple(plan["geo"])
+    return (spec[1], spec[2]) + geo[:2] + (tuple(geo[2]) if len(geo) > 2 else (),)
+
+
+def _moe_geo_build(mw, plan, pdl=True, trace=False):
+    """Compile (once) the D19 build for a plan's geometry/options and register it in mw["geo"]."""
+    key = _moe_geo_key(plan)
+    if key not in mw["geo"]:
+        kg = _KernelsD19(key[0], key[1], key[2], key[3], pdl=pdl, trace=trace, defs=key[4])
+        # no "geo" in the copy: a reference cycle breaks the judge's recursive state-size count (H74b)
+        mw["geo"][key] = dict({k: v for k, v in mw.items() if k != "geo"}, k=kg, nth=32 * key[3])
+        _log(f"moe geometry {key} compiled in {kg.compile_s:.1f}s, pdl {kg.pdl is not None}")
+    return mw["geo"][key]
 
 
 def _cuda_moe_route(x, topk_ids, topk_weights, local_start, plan, state):
@@ -4739,7 +4803,8 @@ def _cuda_moe_route(x, topk_ids, topk_weights, local_start, plan, state):
     tokens = x.shape[0]
     if "m" in plan:
         tm = 8 * plan["m"][1]
-        bufs = _alloc(tokens, x.device, 2 * N_LOCAL * ((tokens + tm - 1) // tm))
+        per = 10 if "MOE_SGREL=1" in (tuple(plan["geo"][2]) if len(plan.get("geo", ())) > 2 else ()) else 2
+        bufs = _alloc(tokens, x.device, per * N_LOCAL * ((tokens + tm - 1) // tm))
     else:
         bufs = _alloc(tokens, x.device)
     _launch_route(_moe_mw(state, plan), (x, topk_ids, topk_weights, local_start), bufs)
@@ -5900,13 +5965,7 @@ def _tune_cuda_moe(state, weights, t0):
     mw["geo"] = {}
     for plan in HARD["mw_plans"].values():   # D19 geometry builds for the plans that use one
         if "geo" in plan:
-            spec = plan["m"] if "m" in plan else plan["g1"]
-            key = (spec[1], spec[2]) + tuple(plan["geo"])
-            if key not in mw["geo"]:
-                kg = _KernelsD19(spec[1], spec[2], plan["geo"][0], plan["geo"][1], pdl=True)
-                # no "geo" in the copy: a reference cycle breaks the judge's recursive state-size count (H74b)
-                mw["geo"][key] = dict({k: v for k, v in mw.items() if k != "geo"}, k=kg, nth=32 * plan["geo"][1])
-                _log(f"moe geometry {key} compiled in {kg.compile_s:.1f}s, pdl {kg.pdl is not None}")
+            _moe_geo_build(mw, plan)
     state["mw"] = mw
     torch.cuda.synchronize()
     _log(f"cuda moe packed at {time.time() - t0:.1f}s")
@@ -6032,12 +6091,12 @@ def _tune_moe_plans(state, run, gen, device, local_start, data):
 class _KernelsD19(_Kernels):
     """D19: one family-B (NT, R) pair and its merged kernels, compiled with a given W ring depth and warps per CTA."""
 
-    def __init__(self, nt, r, wd, warps, pdl=False, trace=False):
+    def __init__(self, nt, r, wd, warps, pdl=False, trace=False, defs=()):
         import cupy as cp
         self.cp, self.pdl = cp, None
         t0 = time.time()
         opts = ("--std=c++17", "-DD19_ONLY", f"-DD19_NT={nt}", f"-DD19_R={r}", f"-DMOE_WD={wd}", f"-DMOE_WARPS={warps}",
-                f"-DMOE_TRACE={int(trace)}")
+                f"-DMOE_TRACE={int(trace)}") + tuple(f"-D{d}" for d in defs)
         self.mod = cp.RawModule(code=CUDA_SRC, options=opts + ("-DXLD_CG=0",))
         names = [f"gb1_n{nt}_r{r}", f"gb2_n{nt}_r{r}", f"gm_n{nt}_r{r}", f"gmf_n{nt}_r{r}", "route_kernel", "finalize_kernel"]
         self.fn = {n: self.mod.get_function(n) for n in names}

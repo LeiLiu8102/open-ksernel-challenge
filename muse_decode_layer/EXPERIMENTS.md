@@ -985,3 +985,19 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-h79 tools/h100/run.sh --lock python muse_decode_layer/dev/h79_run.py` (globaltimer resolution 32 ns).
 - Result (H100): T1 mf113 span 38.8 us, busy 66% / idle 34%, tail (<50% occupancy) 42%; 256 G1 + 128 G2 items for 396 slots, the G2 items spin 23 us on G1 (dependency wait 30% of item time). T8 mf114 78.4 us, idle 16%, tail 18%. T128 m214 213 us, idle 7%, tail 7%; the hottest expert (40 routes) runs G1 82-151 us and its G2 items start only at 167 us (after every G1 item) and end the kernel at 211 us. T256 split b223 292 us, idle 16%, tail 7%, occupancy dips to 55-70% at the G1 -> G2 launch boundary; hottest expert (76 routes) G2 224-284 us ends last. Cold experts (<= 2 routes) take 14-27% of item time at T128/256. W streamed via L2 3.1 TB/s at T256, near the H100's DRAM limit, so the H100 cannot say whether per-item streaming is slow on the H200.
 - Decision (A2): T=1 idle 34% >= 30% -> stage B (scheduling) first; T128/256 occupancy is full on the H100 but the hot expert finishes last (LPT/release granularity are the B1/B2 levers); stage C waits for the H200 per-item rates (stage D) or for B to close.
+
+## H80 — Stage B1: LPT item order (experts by descending routes) in the merged/split kernels (H100)
+
+- Date: 2026-10-31 PT. Question: does issuing the hot experts' items first shorten the MoE tail under calibrated routing (H79: the hottest expert ends the kernel at T128/256)?
+- Change: `dev/h79_wip.py` `MOE_LPT` (warp-level rank sort of the 32 local experts by routes inside `gemm_b`/`gemm_m`; item -> sorted expert; bit-identical math), plan `geo = (8, 4, ("MOE_LPT=1",))`; harness `dev/h80_ab.py` (calibrated routing, seeds 0/1, isolated MoE and kernel_fn, 25 cold-L2 pairs).
+- Command: `OKC_WS=decode-h79 tools/h100/run.sh --lock python muse_decode_layer/dev/h80_ab.py lpt=MOE_LPT=1`.
+- Result (paired median, isolated MoE / layer): T1 +0.8/+0.8% / +0.2/+0.3%; T8 +0.4/+0.5% / -0.5/+0.7%; T16 -1.4/+0.5%; T32 -2.3/+1.8%; T128 +1.0/+1.7% (layer +1.9/+1.1%); T256 +2.4/+3.3% (layer +1.6/+4.2%). err <= 3.4e-5.
+- Decision: closed (gate 10%; LPT is neutral-to-worse). On the H100, MoE at T128/256 streams W at the DRAM limit (H79: 3.1 TB/s via L2), so issue order cannot shorten the critical path; grouping a hot expert's chunk items together also concentrates its L2 re-reads. The H200 (latency-bound) gets the isolated variant in the stage-D check.
+
+## H81 — Stage B2: G2 released per 512-column K block instead of per chunk (H100)
+
+- Date: 2026-10-31 PT. Question: does letting a G2 item start streaming as soon as its first K blocks of the intermediate exist (per-(expert, chunk, 64-tile block) counters) remove the G1 -> G2 wait (H79: 30% of item time at T=1)?
+- Change: `MOE_SGREL` in `gemm_m`/`b_item`: G1 items also count per K block (`done3`), G2 items wait for blocks 0-1 before staging and for block sg+2 before each stage; `ndone` x5; plan `geo = (8, 4, ("MOE_SGREL=1",))` (merged buckets). Also LPT+SGREL.
+- Command: `... dev/h80_ab.py sgrel=MOE_SGREL=1@1,8,16,32,128 lpt_sgrel=MOE_LPT=1+MOE_SGREL=1@1,8,16,32,128`.
+- Result (isolated MoE): SGREL T1 +2.3/+1.1%, T8 +1.1/+1.9%, T16 0.0/-0.4%, T32 +1.0/+2.5%, T128 +1.4/+1.2% (layer +0.0..+1.5%); LPT+SGREL -1.6..+2.9%.
+- Decision: closed. Finer release adds 8 polls per G2 item and does not shorten anything: at T=1 the G1 work itself (2 experts, 256 items for 396 slots) is the critical path, and at T>=16 the G2 items already start after most G1 items have finished (H79), so the wait it removes is small.
