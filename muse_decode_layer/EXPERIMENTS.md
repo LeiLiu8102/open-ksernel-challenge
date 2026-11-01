@@ -1216,3 +1216,11 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-h110 tools/h100/run.sh --lock python muse_decode_layer/dev/h110_glue_ablate.py`.
 - Result (layer us vs production): pre-expert norm removed d1s -1.0, v1s +0.2, d16s -0.5, d32s -3.2; ffn boundary removed -3.0 / -1.8 / -4.6 / -4.3. The attention-boundary passthrough changes the router's input and so the routing (+5..+53 us, v1s -18): not measurable this way.
 - Decision: removal bounds are 1-5 us per glue kernel (the side stream already hides part of the norm); a fold keeps part of the work, so the realistic gain is ~2-4 us per T<=32 layer (~+1% geomean), at D14's known cost of inter-CTA reductions. Deprioritized behind plan-level H200 wins.
+
+## H111 — T<=8: G2 with its W resident in shared memory, beside a G1-only merged kernel (H100; unfinished)
+
+- Date: 2026-11-01 PT. Question: at T1 the G2 items spin 31% of item time on G1 (H88); does a separate G2 kernel (1 CTA/SM, bulk-loads its 128 KB W tile group + 16 KB scales into smem at launch, waits for the chunk's G1 counter, computes from smem) concurrent with a G1-only merged kernel (2 CTAs/SM) shorten the T1/T8 MoE? Bound: ~-9 us of the H200's 34.6 us T1 MoE.
+- Change: `dev/h111_wip.py` (= h103_wip + `MOE_G1ONLY` in `gemm_m`, `gemm_s2`/`gs2_n{1,2}`); `dev/h111_ab.py` (route -> [G1-only || gs2] on two streams -> production finalize, vs production plan).
+- Command: `OKC_WS=decode-h111 tools/h100/run.sh --lock python muse_decode_layer/dev/h111_ab.py`.
+- Result: first run hung (GPU 100%, no output after ~10 min; killed, H100 idle). Not debugged: likely the gs2 CTAs (1/SM, 164 KB smem, spinning on G1 counters) and the G1-only grid are not both resident, or the gs2 W mbarrier phase/expect_tx accounting; check co-residency (occupancy of both grids) and a single-item run first.
+- Decision: open; resume in the next session.

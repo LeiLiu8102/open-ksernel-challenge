@@ -1,3 +1,11 @@
+# Handoff 2026-11-01 10:25 PST (session paused by the user)
+
+- Judged best still S04 1.6610x (rank ~600; cutoff 2.380x). submission.py = H78 check file (S04 kernel_fn + H78 calibration benches); not changed this session.
+- Checks this session (all kernel_fn = S04, run band): H78 1.648x, H88 1.670x (not submitted: identical kernels), H94 1.654x. Judge UTC day resets at 16:00 PST (DST ended Nov 1).
+- READY TO SEND at 16:00 PST: `python3 tools/okc_submit.py muse_decode_layer check H100 --file dev/h100_wip.py` (13/13 on the H100; entry H100 pre-registered): H200 in-layer A/B of T1/T8/T16/T32 MoE plans (16-deep ring / 2-warp geometries, acc2 = H103 dual accumulators, merged finalize mf at T16/T32), FA3 vs `at` on full shapes (H100b), calibrated D17 MoE candidate sweep (H100c), chain transport bound (H101). Then compose the per-bucket winners into HARD["mw_plans"] on a copy of dev/h79_wip.py with benches off, bench --tests --scored, check, submit if not below S04.
+- Closed this session (structural reasons in EXPERIMENTS.md H89-H110): large-N MoE g16/g17/g20 and the hot/cold hybrid (H90-H94, H107-H109: 1-CTA TMA consumers capped ~25-32 GB/s/SM incl. X; lose 8-14% on calibrated sets on the H200), fused G1+G2 split-K (H98), L2 prefetch of G2 W (H91), hot/cold split kernels (H102), PDL attention prefetch (H96), megakernel (H101: launch transitions only ~1.5-2 us each), verify-full attention plans (H105/H106: 192 regs, 8 warps/SM), slide kernel at q_len 8 (H104), glue folding bound 1-5 us/kernel (H110).
+- Open: H111 (smem-resident G2 at T<=8) built, first run hung, see its entry. Gap theory: docs/gap_theory.md.
+
 # Current state — 2026-10-31 PT (new scope: staged architecture work; H78 routing calibration first)
 
 Scope reset by the user: the deadline rule against new kernels is gone; work runs in staged items with H200-measured gates (AGENTS.md Scope). Order: H78 routing calibration (judge-like routing in the harness, re-measured component table), then D20 (hot-expert large-N-tile MoE, gates H79+) if H78 confirms its premise; parallel CPU task: `docs/moe_design_notes.md` (Marlin/Machete/TRT-LLM vs ours/WT). Any check not below S04 is submitted before 2026-11-04 23:59 PT.
