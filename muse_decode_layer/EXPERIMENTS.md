@@ -1102,8 +1102,8 @@ no production code change; no judge job.
 ## H94 — H200: complete g17 MoE path vs production at calibrated T=256/128 and hot/cold T=256 (check)
 
 - Date: 2026-11-01 PT. Question: on the H200, does the large-N g17 path (0.64x production's instructions on calibrated T=256, H92) beat production's MoE where the H100 cannot tell (DRAM cap), and by how much per bucket? Adopt for a bucket if the complete path is >= 10% faster (then in-layer A/B on the H100 + composed check).
-- Change: `dev/h94_wip.py` = `dev/h79_wip.py` with the stage-D benches off and `BENCH_G17` (`_bench_g17`: route -> WT gather -> g17 G1 -> g17 G2 -> finalize and G1 alone vs the bucket's production plan, PDL off, three g17 variants; err vs production); kernel_fn = S04.
-- Command: `OKC_WS=decode-h94 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --file dev/h94_wip.py --tests` (13/13; H100: cal256 prod 286.1 vs g17 312.5 (+9%), cal128 212.6 vs 262.3 (+23%), hot 164.0 vs 107.5 (-34%), cold 198.0 vs 196.6), then `python3 tools/okc_submit.py muse_decode_layer check H94 --file dev/h94_wip.py`.
+- Change: `dev/h94_wip.py` = `dev/h79_wip.py` with the stage-D benches off, family F from `dev/h98_wip.py` (`BENCH_GF`: fused G1 + G2 split-K vs production at calibrated T=1/8/16) and `BENCH_G17` (`_bench_g17`: route -> WT gather -> g17 G1 -> g17 G2 -> finalize and G1 alone vs the bucket's production plan, PDL off, three g17 variants; err vs production); kernel_fn = S04.
+- Command: `OKC_WS=decode-h94 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --file dev/h94_wip.py --tests` (13/13; H100: cal256 prod 287.1 vs g17 314.4 (+9.5%), cal128 213.6 vs 261.6 (+22%), hot 163.9 vs 107.4 (-34%), cold 197.1 vs 196.4; gf T1 w8c1 37.4 vs 41.2 (-9%), T8 +9..+23%, T16 +14..+36%), then `python3 tools/okc_submit.py muse_decode_layer check H94 --file dev/h94_wip.py`.
 - Result: pending.
 
 ## H95 — Attention fixed cost vs streaming rate per scored shape (H100)
