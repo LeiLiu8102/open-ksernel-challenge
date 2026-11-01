@@ -26,3 +26,4 @@ Written by `tools/okc_submit.py`; results are archived by `tools/okc_archive.py`
 | S04 | submit | `b69c2e6b68814fcb` | 2026-10-31 21:54 PDT | `dev/versions/S04.py` | `ec6331857958e313` |
 | H77 | check | `a375e05ff42c40c1` | 2026-10-31 21:58 PDT | `dev/versions/H77.py` | `f261b4e5eb60075c` |
 | H78 | check | `e4e1cd4be2bc4a0b` | 2026-11-01 00:00 PDT | `dev/versions/H78.py` | `69d0846fa68f1d3b` |
+| H88 | check | `1a68627666914b78` | 2026-11-01 00:05 PDT | `dev/versions/H88.py` | `45fafdd51ce670fa` |
