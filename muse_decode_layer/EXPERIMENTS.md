@@ -830,3 +830,10 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests`, then `python3 tools/okc_submit.py muse_decode_layer check H64`: job `e6a3778affdf404e`, snapshot `dev/versions/H64.py` (H100 13/13, prepare 1.9 s; H100 `--scored` geomean 1.5707x: d1 1.782x d16 1.571x d32 1.401x v1 1.765x v16 1.479x v32 1.467x).
 - Result: passed 13/13, 1.6307x [1.606, 1.655]; loads d1 1.755 d16 1.660 d32 1.517 v1 1.853 v16 1.520 v32 1.510. Our per-shape times did drop where the plans changed (us, H64 vs H61 vs S02): v32f 737 vs 773 vs 777, v16f 463 vs 486 vs 469, v1f 147 vs 153 vs 161, d1f 106.8 vs 107.2 vs 107.8; but SGLang's baselines moved by the same few percent between runs (v32f 1077 vs 1090, v32s 712 vs 739), so the four checks of this session (1.634, 1.632, 1.6315, 1.6307) and S02 (1.623) are one band.
 - Decision: not submitted (+0.5% over S02, below the 2% rule); `submission.py` is this submit-ready candidate (all sweeps off). A scored run cannot lower the board best, so submitting it is the user's call. D17 (a)(b)(c) closed: the H100-tuned plans were already within the judge's noise of the best; real per-shape gains are 4-5% on v1f/v16f/v32f only.
+
+## S03 — Score the H64 candidate (every D17 plan chosen on the H200)
+
+- Date: 2026-10-31 PT. File: `submission.py` == `dev/versions/H64.py` (seven H59 `BP_B1_PLANS`, three H62 verify `AT_PLANS`, d1 full `attn_mode` = `at`; all sweeps off; H100 13/13, H100 scored 1.5707x).
+- Question: does the judged score move with the H200-chosen plans? Check H64 gave 1.6307x [1.606, 1.655] vs S02 1.623x; our per-shape times fell 4-5% at v1f/v16f/v32f. A scored run cannot lower the board best; user rule from here on: submit whenever a check is not below the judged best and the file is submit-ready.
+- Command: `python3 tools/okc_submit.py muse_decode_layer submit S03`.
+- Result: pending.
