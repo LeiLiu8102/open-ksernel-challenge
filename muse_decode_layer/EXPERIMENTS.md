@@ -930,5 +930,5 @@ no production code change; no judge job.
 ## H74c — H74b with the state cycle removed (check; submit if not below S03)
 
 - Date: 2026-10-31 PT. Change: the geometry state copy excludes `geo` (no reference cycle in `state`); otherwise = H74b.
-- Command: `OKC_WS=decode-d19 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests` (13/13), then `python3 tools/okc_submit.py muse_decode_layer check H74c`.
+- Command: `OKC_WS=decode-d19 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests` (13/13), then `python3 tools/okc_submit.py muse_decode_layer check H74c`: job `c57816392c23416f`, snapshot `dev/versions/H74c.py`.
 - Result: pending.
