@@ -168,7 +168,7 @@ DENSE_TUNE_BUDGET_S = 200.0
 DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
 TUNE_ATTN_PLANS = True   # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
 ATTN_TUNE_BUDGET_S = 150.0
-TUNE_MOE_PLANS = True    # D17(b): time mw_plans candidates (family, NT, R, CTAs/SM, PDL; merged vs split) per bucket
+TUNE_MOE_PLANS = False   # D17(b): time mw_plans candidates (family, NT, R, CTAs/SM, PDL; merged vs split) per bucket
 MOE_TUNE_BUDGET_S = 150.0
 
 
