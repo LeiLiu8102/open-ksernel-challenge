@@ -1165,3 +1165,11 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-h102 tools/h100/run.sh --lock python muse_decode_layer/dev/h102_ab.py`.
 - Result (isolated MoE vs production): T256 +6..+34% (best th32 hot41x1 +6.0% / +24.6% on the two seeds), T128 +6..+35% (best th16 hot41x1 +6.3/+9.0%). Errors < 1e-3.
 - Decision: closed: splitting the grid between two concurrent kernels costs more (each kernel's tail, the G1 -> G2 join of both, half the slots for the cold bulk) than the hot experts' halved passes save; with the core issue-bound per pass (H89), fewer passes for 6 hot experts are worth < 10% of the MoE and the partition loses it.
+
+## H103 — Two accumulator sets per MoE tile (alternate k16 steps) to break the HMMA dependency chain (H100)
+
+- Date: 2026-11-01 PT. Question: at T<=8 the item runs at 33% issue with one accumulator chain per warp (NT 1, R 1: 32 dependent HMMAs per supergroup); do two interleaved accumulator sets (summed before the epilogue) shorten the item?
+- Change: `dev/h103_wip.py` (`MOE_ACC2`, `group_mma2`); also ported into `dev/h100_wip.py` as `acc2` variants (T1, T8, T32) for the H200 in-layer A/B.
+- Command: `OKC_WS=decode-h103 tools/h100/run.sh --lock env H80_FILE=muse_decode_layer/dev/h103_wip.py python muse_decode_layer/dev/h80_ab.py acc2=MOE_ACC2=1@1,8,16,32,128,256`.
+- Result (paired, isolated MoE / layer, two calibrated seeds): T1 -4.3/-3.6% / -2.0/-1.9% (-2.2 us); T8 -2.7/-2.6% / -0.7/-1.0%; T16 +1.6/+0.7%; T32 -1.6/-2.3% / -0.5/-0.7%; T128 -1.7/-0.6% / -0.3/-0.5%; T256 +6.0/+9.8% (R 2 x NT 2 already has four chains; the extra 16 registers cost occupancy). In the H100 check file's in-layer A/B: T1 -1.2/-1.5%, T8 -0.7%, T32 -1.4/-0.5%.
+- Decision: small, real at T1 (2 us of a 113 us layer); the HMMA chain is not the main T<=8 latency. Rides in the H100 check; adopt per bucket where the H200 shows a gain, composed with the other plan winners.

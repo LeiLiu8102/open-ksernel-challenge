@@ -3121,6 +3121,9 @@ struct alignas(16) F4 { float x, y, z, w; };
 #ifndef MOE_SGREL
 #define MOE_SGREL 0    // B2: a G2 item waits per 512-column K block of its chunk, not for the whole chunk
 #endif
+#ifndef MOE_ACC2
+#define MOE_ACC2 0     // H103: two accumulator sets per tile (alternate k16 steps) to break the HMMA dependency chain
+#endif
 #ifndef MOE_KS1
 #define MOE_KS1 1      // B6: G1 items split along K into MOE_KS1 parts (merged kernel; last arriver runs the epilogue)
 #endif
@@ -3277,6 +3280,34 @@ __device__ __forceinline__ void group_mma(float (&acc)[NT][4], const U4& w, u32 
         const u32 b0 = (j & 1) ? xv.z : xv.x;
         const u32 b1 = (j & 1) ? xv.w : xv.y;
         mma16816(acc[nt], a0, a1, a2, a3, b0, b1);
+      }
+    }
+  }
+}
+
+// H103: the same with the k16 steps alternating between two accumulator sets (two independent HMMA chains).
+template <int NT>
+__device__ __forceinline__ void group_mma2(float (&acc)[NT][4], float (&acc2)[NT][4], const U4& w, u32 s_lo, u32 s_hi,
+                                           const U4 (&xc)[NT][2], int ntl) {
+  const u32 wv[4] = {w.x, w.y, w.z, w.w};
+#pragma unroll
+  for (int j = 0; j < 4; ++j) {
+    const u32 q = wv[j];
+    u32 a0 = q & 0x81C081C0u;
+    u32 a1 = (q << 3) & 0x81C081C0u;
+    u32 a2 = ((q << 6) & 0x01C001C0u) | ((q << 2) & 0x80008000u);
+    u32 a3 = ((q >> 3) & 0x01C001C0u) | ((q << 1) & 0x80008000u);
+    a0 = bmul(a0, s_lo);
+    a2 = bmul(a2, s_lo);
+    a1 = bmul(a1, s_hi);
+    a3 = bmul(a3, s_hi);
+#pragma unroll
+    for (int nt = 0; nt < NT; ++nt) {
+      if (nt < ntl) {
+        const U4& xv = xc[nt][j >> 1];
+        const u32 b0 = (j & 1) ? xv.z : xv.x;
+        const u32 b1 = (j & 1) ? xv.w : xv.y;
+        mma16816((j & 1) ? acc2[nt] : acc[nt], a0, a1, a2, a3, b0, b1);
       }
     }
   }
@@ -3612,6 +3643,14 @@ __device__ __forceinline__ bool b_item(const U4* __restrict__ wq, const U4* __re
 #pragma unroll
     for (int nt = 0; nt < NT; ++nt) { acc[r][nt][0] = 0.f; acc[r][nt][1] = 0.f; acc[r][nt][2] = 0.f; acc[r][nt][3] = 0.f; }
   }
+#if MOE_ACC2
+  float acc2[R][NT][4];
+#pragma unroll
+  for (int r = 0; r < R; ++r) {
+#pragma unroll
+    for (int nt = 0; nt < NT; ++nt) { acc2[r][nt][0] = 0.f; acc2[r][nt][1] = 0.f; acc2[r][nt][2] = 0.f; acc2[r][nt][3] = 0.f; }
+  }
+#endif
 
 #pragma unroll 1
   for (int sg0 = sgb; sg0 < sge; sg0 += SPW) {
@@ -3658,13 +3697,25 @@ __device__ __forceinline__ bool b_item(const U4* __restrict__ wq, const U4* __re
         if (sg + SPW < sge) wb[s * 8 + d][r] = ld_stream(wp[r] + (grp + MOE_WD) * 32);
         u32 s_lo, s_hi;
         group_scales(sc[r], d, s_lo, s_hi);
+#if MOE_ACC2
+        group_mma2<NT>(acc[r], acc2[r], w, s_lo, s_hi, xc, ntl);
+#else
         group_mma<NT>(acc[r], w, s_lo, s_hi, xc, ntl);
+#endif
       }
     }
 #pragma unroll
     for (int r = 0; r < R; ++r) sc[r] = scn[r];
   }
   }
+#if MOE_ACC2
+#pragma unroll
+  for (int r = 0; r < R; ++r)
+#pragma unroll
+    for (int nt = 0; nt < NT; ++nt)
+#pragma unroll
+      for (int j = 0; j < 4; ++j) acc[r][nt][j] += acc2[r][nt][j];
+#endif
   __syncthreads();
   if (ksn > 1) {
     constexpr int BLK = MOE_NTH * R * NT * 4;   // floats per part slot
@@ -7429,13 +7480,13 @@ def _bench_c2(state, weights, t0):
 
 
 LAYER_MOE_VARIANTS = {
-    1: [("w16x4c2", {"m": ("mf", 1, 1, 2), "geo": (16, 4)}), ("w16x2c4", {"m": ("mf", 1, 1, 4), "geo": (16, 2)}),
+    1: [("acc2", {"m": ("mf", 1, 1, 3), "geo": (8, 4, ("MOE_ACC2=1",))}), ("w16x4c2", {"m": ("mf", 1, 1, 2), "geo": (16, 4)}), ("w16x2c4", {"m": ("mf", 1, 1, 4), "geo": (16, 2)}),
         ("w8x2c4", {"m": ("mf", 1, 1, 4), "geo": (8, 2)}), ("w16x2c6", {"m": ("mf", 1, 1, 6), "geo": (16, 2)})],
-    8: [("w16x4c3", {"m": ("mf", 1, 1, 3), "geo": (16, 4)}), ("w8x2c6", {"m": ("mf", 1, 1, 6), "geo": (8, 2)}),
+    8: [("acc2", {"m": ("mf", 1, 1, 4), "geo": (8, 4, ("MOE_ACC2=1",))}), ("w16x4c3", {"m": ("mf", 1, 1, 3), "geo": (16, 4)}), ("w8x2c6", {"m": ("mf", 1, 1, 6), "geo": (8, 2)}),
         ("w16x2c6", {"m": ("mf", 1, 1, 6), "geo": (16, 2)})],
     16: [("w16x4c4", {"m": ("m", 1, 1, 4), "geo": (16, 4)}), ("mf114", {"m": ("mf", 1, 1, 4)}),
          ("mf214", {"m": ("mf", 2, 1, 4)})],
-    32: [("mf214", {"m": ("mf", 2, 1, 4)}), ("w16x4c3", {"m": ("m", 2, 1, 3), "geo": (16, 4)})],
+    32: [("acc2", {"m": ("m", 2, 1, 4), "geo": (8, 4, ("MOE_ACC2=1",))}), ("mf214", {"m": ("mf", 2, 1, 4)}), ("w16x4c3", {"m": ("m", 2, 1, 3), "geo": (16, 4)})],
 }
 
 
