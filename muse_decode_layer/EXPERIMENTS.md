@@ -1122,3 +1122,12 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-h96 tools/h100/run.sh --lock python muse_decode_layer/dev/h96_ab.py`.
 - Result (layer us, vs prod): d1s pdl -1.0%, pf -2.3% (-2.4 us); d1f pdl +4.8%, pf +2.0%; v1s pdl 0.0%, pf +2.8%; v1f pdl -0.8%, pf +0.4%. Outputs bitwise equal at T=1 (T=8 differs in the last bits from fp32-atomic order, as prod run to run).
 - Decision: closed on the H100: only the sliding d1 kernel (straight-line, one block per program) gains, by 2.4 us; with PDL the early attention programs do not get to run under the qkv GEMV (the GEMV holds the SMs), and on full attention PDL itself costs 2-5% (H67). The chain must be shortened inside fewer kernels, not overlapped across launches. d1s-only variant (+2% of one shape) is below the 2% load gate; not pursued.
+
+## H97 — Per-kernel timeline of one layer replay at the T<=8 shapes (H100, nsys, CUDA graph node trace)
+
+- Date: 2026-11-01 PT. Question: which kernels sit on the T<=8 critical path and how long is each link (gap theory's ~44 us of non-streaming time at d1)?
+- Change: `dev/h97_timeline.py` (S04 `kernel_fn` graphs, `nsys --cuda-graph-trace=node`, flush between replays; PDL kernels start early, so a link = end - max(start, predecessor end)).
+- Command: `OKC_WS=decode-h97 tools/h100/run.sh --lock python muse_decode_layer/dev/h97_timeline.py`.
+- Result (d1s, 102.2 us span; critical links): qkv GEMV 15.3, attention 8.3, o GEMV 7.4, attention boundary (norm_residual) 4.4, pooler GEMV 25.3, pre-expert rmsnorm 3.1, MoE gmf 28.4, unpooler GEMV 5.2, ffn boundary 4.8. Side stream (fill 3.8, router GEMV, routing, route) ends at 61-63 us, level with the pooler (60.7): co-critical but hidden. d1f: attention 22.2, MoE 45.0 (route ends 77.2), span 131.3; v1s/v1f: MoE gmf 83.3/79.5, span 167.0/174.9.
+- Analysis: at d1 the four GEMVs (53 us) stream near the H100 floor; the rest is MoE (28-45), attention (8-22) and three glue kernels on the main stream (boundary 4.4 + rmsnorm 3.1 + ffn boundary 4.8 = 12.3 us, 12% of the layer; 9.9 us on the H200 profile). The router chain is not on the critical path at T=1 (it finishes with the pooler).
+- Decision: glue lever = fold the attention boundary into the pooler GEMV prologue (each CTA recomputes the two 8192-wide RMS norms from L2; CTA 0 publishes stream/ffn_input for the router and the final boundary) and the pre-expert norm into the MoE x staging (per-row r applied in G1's epilogue); bound ~6-7 us per T<=32 layer (~+4% on d1/v1/d16/d32). Ranked behind H94 (MoE T>=128) and the T=1 MoE design.
