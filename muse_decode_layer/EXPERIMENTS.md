@@ -945,5 +945,5 @@ no production code change; no judge job.
 ## H75b — H75's decode full-attention plans (BLOCK_N 64) hardcoded (check; submit if not below S03)
 
 - Date: 2026-10-31 PT. Change: `AT_PLANS[(16,1,16,2,False,1)] = v3 (2,32,64,2,6,False,8)`, `AT_PLANS[(32,1,16,2,False,1)] = v3 (2,16,64,2,6,False,4)`; all benches off.
-- Command: `OKC_WS=decode-d19 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (13/13; H100 1.6376x: d1 1.874 d16 1.581 d32 1.547 v1 1.851 v16 1.521 v32 1.494), then `python3 tools/okc_submit.py muse_decode_layer check H75b`.
+- Command: `OKC_WS=decode-d19 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (13/13; H100 1.6376x: d1 1.874 d16 1.581 d32 1.547 v1 1.851 v16 1.521 v32 1.494), then `python3 tools/okc_submit.py muse_decode_layer check H75b`: job `86d5ea3db67f4e30`, snapshot `dev/versions/H75b.py`.
 - Result: pending.
