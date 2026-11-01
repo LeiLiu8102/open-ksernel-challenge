@@ -177,7 +177,7 @@ D19_BUDGET_S = 150.0
 TUNE_ATTN_PLANS = False  # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
 ATTN_TUNE_BUDGET_S = 150.0
 TUNE_ATTN_WIDE = True    # H75: wide attention plan sweep (v3 splits x BLOCK_N x warps x merge x stages x hpc x qk_fp8 on
-ATTN_WIDE_BUDGET_S = 190.0  # d16f/d32f/v16f/v32f; slide BLOCK_N x warps x stages on d16s/d32s)
+ATTN_WIDE_BUDGET_S = 175.0  # d16f/d32f/v16f/v32f; slide BLOCK_N x warps x stages on d16s/d32s)
 BENCH_D14S3 = True       # H76: MoE-entry glue critical path (main: pooler + pre-expert norm; side: router, routing, route)
 FUSE_BOUNDARY = False    # D14 step 2 (H65: structural negative on the H100, kept for the record): attention/ffn boundary norms as the o/unpooler gemv_mma epilogue (T <= 16)
 FUSE_MAX_TOKENS = 16
@@ -6551,8 +6551,7 @@ def _tune_attn_wide(state, weights, t0):
     t_start = time.time()
     best = {}
     fmt = lambda c: c[0][0] + ("" if c[1] is None else ",".join(str(int(v)) if isinstance(v, bool) else str(v) for v in c[1]))  # noqa: E731
-    shapes = [(32, 8, False), (16, 8, False), (32, 1, False), (16, 1, False), (32, 1, True), (16, 1, True)]
-    per_shape = ATTN_WIDE_BUDGET_S / len(shapes)
+    shapes = [(32, 1, True), (16, 1, True), (32, 8, False), (16, 8, False), (32, 1, False), (16, 1, False)]
     for i, (batch, q_len, sliding) in enumerate(shapes):
         data = _gen_layer_data(batch, q_len, sliding, gen, device)
         tokens = batch * q_len
@@ -6572,7 +6571,7 @@ def _tune_attn_wide(state, weights, t0):
             continue
         skipped, cands, why = 0, _attn_wide_cands(key, choice), ""
 
-        deadline = t_start + per_shape * (i + 1)
+        deadline = time.time() + (ATTN_WIDE_BUDGET_S - (time.time() - t_start)) / (len(shapes) - i)
         for cand in cands:
             if time.time() > deadline:
                 break

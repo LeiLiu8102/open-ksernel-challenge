@@ -933,3 +933,10 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-d19 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests` (13/13), then `python3 tools/okc_submit.py muse_decode_layer check H74c`: job `c57816392c23416f`, snapshot `dev/versions/H74c.py`.
 - Result: passed 13/13, 1.6393x [1.615, 1.664] vs S03 1.6465x; d1s 96.5 vs 95.4 us, d1f 104.7 vs 106.5 (run band; the expected -4 us at d1 is not visible). H100 paired in-layer A/B (`dev/h74_ab.py`, kernel_fn alternating, 40 pairs, two router seeds, local_start giving 2 local experts for seed 2): new - old = +0.82/+1.23 (seed 1 d1s/d1f), +0.93/+0.62 us (seed 2).
 - Decision: not submitted (below S03). The isolated T=1 win (measured without PDL) does not transfer into the layer, where the merged MoE kernel is PDL-launched and overlaps its predecessors; `mw_plans[1]` back to `mf113`. The geometry plumbing (`geo`, `_moe_mw`, parametrized source with production defaults) stays, unused. D19 stays closed.
+
+## H75 — Attention wide plan sweep on the H200 (+ H76 glue critical-path measurement) (check)
+
+- Date: 2026-10-31 PT. Question: does a wider plan grid than H62 (D17c) find >= 3% per full-attention shape (d16f/d32f/v16f/v32f: v3 splits x BLOCK_N x warps x merge, plus stages, hpc, qk_fp8) or for sliding d16s/d32s (slide BLOCK_N x warps x stages; v3 for d32s whose prod is `bd`)? Rides along: H76's MoE-entry glue timings.
+- Change: `submission.py` `TUNE_ATTN_WIDE`/`_attn_wide_cands`/`_tune_attn_wide` (175 s, sliding shapes first, nearest-first candidates, gate vs the `at` plan output: 2e-2, 1e-1 across a qk_fp8 change) and `BENCH_D14S3`/`_bench_d14s3` (prints `H76`); kernel_fn = H70 (T=1 MoE plan reverted, H74c).
+- Command: `OKC_WS=decode-d19 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests` (13/13; H100 >= 3%: v16f `v1,8,128,4,6,1,0` 186.5 vs 193.1, v32f `v1,4,64,4,5,1,0` 352-355 vs 365-368 in earlier runs; d32s `at` v3 24.1-24.4 vs `bd` 24.1-24.9; others within 1%), then `python3 tools/okc_submit.py muse_decode_layer check H75`.
+- Result: pending.
