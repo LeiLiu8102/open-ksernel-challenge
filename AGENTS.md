@@ -14,7 +14,7 @@ Cross-cutting fact: the H200 is latency-bound where the H100 is bandwidth-bound 
 2. **P1, glue fusion at every T (D14, widened).** Own attention-boundary kernel replacing the two vendor `norm_residual` launches, then boundary norms as last-arriving-CTA epilogues of the o/unpooler GEMVs, then route/routing/rmsnorm/finalize merges. The counter pattern already runs in production (`_bp_epilogue`, router split-K). Expected 4-5%.
 3. **P2, MoE T=128/256** only through P0's retune of the existing families (`m`, `b`, H40 static, WT). No from-scratch grouped GEMM before the deadline: H15-H57 across two problems reached parity at best.
 4. **P3, PDL chain (D15)** only if the H58 bisect takes under two hours. 1-3% on T<=8.
-5. **Frozen, with one exception:** dense projections in the decode layer (qkv/o/pooler/unpooler) may get a new kernel family (decode Backlog D18, user decision 2026-10-31). Everything else is unchanged: `muse_bf16_proj`, `muse_attention_decode`, `muse_prefill_layer`, `muse_moe_w4a16` kernels and the decode layer's MoE and attention get no new designs; plan retunes inside the decode layer are allowed.
+5. **Frozen, with two exceptions:** dense projections in the decode layer (qkv/o/pooler/unpooler) may get a new kernel family (decode Backlog D18, user decision 2026-10-31; closed H71/H72). The decode layer's MoE expert GEMMs may be changed *inside the existing production kernels only* (compile-time constants, item order, G2 launch condition, plans; no new kernel family, no write-back to `muse_moe_w4a16`; decode Backlog D19, user decision 2026-10-31). Everything else is unchanged: `muse_bf16_proj`, `muse_attention_decode`, `muse_prefill_layer`, `muse_moe_w4a16` kernels and the decode layer's attention get no new designs; plan retunes inside the decode layer are allowed.
 
 ## How we decide
 
@@ -53,4 +53,4 @@ Cross-cutting fact: the H200 is latency-bound where the H100 is bandwidth-bound 
 - `submission.py` is the current candidate (keep the first-line problem marker). `TASK.md`, scaffold `AGENTS.md`, `reference.py`, `checks.py`, `baseline.py`, `nvfp4.py` are specifications: do not edit.
 - `dev/` holds probes and sources, `dev/versions/` frozen candidates, `dev/queue/Hxx.json` manifests, `dev/results/Hxx/` evidence, `judge/` official archives. `h100_out/` and `.scratch/` are ignored.
 - Before committing shared tools: `python3 -m unittest discover -s tools/tests`, `git diff --check`.
-- Commit messages end with `Co-Authored-By: Claude Fable 5.1 <noreply@anthropic.com>`.
+- Commit messages end with a `Co-Authored-By:` line naming the Claude model that actually made the commit (e.g. `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`); history is left as is.
