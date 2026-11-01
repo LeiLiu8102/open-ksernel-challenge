@@ -1,0 +1,9 @@
+g17_n64_w2_x2_g4: regs 168 local 32 smem 132160
+g17_n64_w4_x4_g2: regs 168 local 0 smem 132224
+g17_n64_w6_x4_g2: regs 168 local 0 smem 165024
+g17_n64_w8_x4_g1: regs 168 local 0 smem 99520
+g17_n64_w8_x4_g2: regs 168 local 0 smem 197824
+g17_n32_w6_x4_g2: regs 168 local 0 smem 132256
+hot T256 act 4 max 64 routes 256 | WT gt1 73.4us 1.03TB/s | prod G1 93.7us 0.81TB/s | g16 n64 w4 x3 g4 t16: 45.7us 1.65TB/s err 0.0e+00 | g17 n64 w2 x2 g4 t16: 48.0us 1.57TB/s err 0.0e+00 | g17 n64 w4 x4 g2 t16: 45.1us 1.67TB/s err 0.0e+00 | g17 n64 w6 x4 g2 t16: 47.1us 1.60TB/s err 0.0e+00 | g17 n64 w8 x4 g1 t16: 49.2us 1.53TB/s err 0.0e+00 | g17 n64 w8 x4 g2 t16: 45.6us 1.66TB/s err 0.0e+00 | g17 n32 w6 x4 g2 t16: 68.5us 1.10TB/s err 0.0e+00
+cold T256 act 16 max 2 routes 32 | WT gt1 130.7us 2.31TB/s | prod G1 124.7us 2.42TB/s | g16 n64 w4 x3 g4 t16: 122.3us 2.47TB/s err 0.0e+00 | g17 n64 w2 x2 g4 t16: 132.9us 2.27TB/s err 0.0e+00 | g17 n64 w4 x4 g2 t16: 127.0us 2.38TB/s err 0.0e+00 | g17 n64 w6 x4 g2 t16: 130.1us 2.32TB/s err 0.0e+00 | g17 n64 w8 x4 g1 t16: 142.5us 2.12TB/s err 0.0e+00 | g17 n64 w8 x4 g2 t16: 128.3us 2.35TB/s err 0.0e+00 | g17 n32 w6 x4 g2 t16: 129.9us 2.33TB/s err 0.0e+00
+cal T256 act 19 max 76 routes 316 | WT gt1 181.1us 1.98TB/s | prod G1 176.7us 2.03TB/s | g16 n64 w4 x3 g4 t16: 184.4us 1.94TB/s err 0.0e+00 | g17 n64 w2 x2 g4 t16: 187.6us 1.91TB/s err 0.0e+00 | g17 n64 w4 x4 g2 t16: 191.1us 1.88TB/s err 0.0e+00 | g17 n64 w6 x4 g2 t16: 196.8us 1.82TB/s err 0.0e+00 | g17 n64 w8 x4 g1 t16: 217.8us 1.65TB/s err 0.0e+00 | g17 n64 w8 x4 g2 t16: 191.9us 1.87TB/s err 0.0e+00 | g17 n32 w6 x4 g2 t16: 209.8us 1.71TB/s err 0.0e+00
