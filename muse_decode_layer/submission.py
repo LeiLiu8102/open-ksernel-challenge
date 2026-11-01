@@ -163,7 +163,7 @@ HARD = {
 }
 TUNE_BUDGET_S = 120.0
 ROUTER_TUNE = False      # H01: time router GEMV plans in prepare()
-TUNE_DENSE = True        # D17(a): time dense GEMV plan candidates per (layer, n, bucket) in prepare(), print tables
+TUNE_DENSE = False       # D17(a): time dense GEMV plan candidates per (layer, n, bucket) in prepare(), print tables
 DENSE_TUNE_BUDGET_S = 200.0
 DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
 TUNE_MOE_PLANS = True    # D17(b): time mw_plans candidates (family, NT, R, CTAs/SM, PDL; merged vs split) per bucket
@@ -2646,14 +2646,18 @@ def _bp_b1_valid(cfg, m, n, K):
 # Exact H14/H16 winners applicable inside the decode layer.  Router T<=8 remains exact FP32;
 # bucket 16 is the only H16 router plan eligible here.
 BP_B1_PLANS = {
+    # H59 (2026-10-31): chosen on the judge's H200 by the TUNE_DENSE sweep where >= 3% faster than the
+    # H100-tuned plan (o at T <= 8 replaces the compressed "c" kernel); the rest are the H14/H16 H100 winners.
     ("qkv_gate", 2304, 1): ((8, 1, 1, 8, 4, 1), False),
-    ("unpooler", 1024, 1): ((8, 1, 1, 8, 4, 1), False),
-    ("qkv_gate", 2304, 8): ((8, 1, 1, 8, 4, 1), False),
+    ("o", 8192, 1): ((8, 2, 1, 8, 2, 1), False),           # H59: 10.7 vs 11.3 us
+    ("unpooler", 1024, 1): ((8, 2, 1, 4, 2, 8), True),     # H59: 9.8 vs 10.4
+    ("qkv_gate", 2304, 8): ((8, 2, 1, 4, 4, 4), True),     # H59: 16.3 vs 16.9
+    ("o", 8192, 8): ((8, 1, 1, 8, 2, 1), False),           # H59: 11.1 vs 11.6
     ("pooler", 4096, 8): ((8, 1, 1, 8, 4, 1), False),
-    ("unpooler", 1024, 8): ((8, 1, 1, 8, 4, 1), False),
+    ("unpooler", 1024, 8): ((8, 1, 1, 8, 2, 4), True),     # H59: 9.8 vs 10.6
     ("qkv_gate", 2304, 16): ((16, 1, 2, 4, 4, 4), True),
-    ("pooler", 4096, 16): ((16, 1, 2, 4, 4, 2), True),
-    ("unpooler", 8192, 16): ((16, 2, 1, 4, 4, 1), False),
+    ("pooler", 4096, 16): ((16, 2, 1, 4, 8, 1), False),    # H59: 24.2 vs 25.0
+    ("unpooler", 8192, 16): ((16, 1, 1, 4, 4, 1), False),  # H59: 22.7 vs 23.4
     ("router", 256, 16): ((16, 1, 1, 8, 2, 8), True),
 }
 # <<< muse_bf16_proj kernels
