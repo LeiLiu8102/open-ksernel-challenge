@@ -36,7 +36,7 @@ def main() -> None:
         for v in variants:
             for m in (1, 2):
                 name = f"gt{m}_{v}"
-                res = probe.resources(name, wt.fn[name], threads=256, dynamic_shared=wg_tma.smem_bytes(wt.variants[v][0]))
+                res = probe.resources(name, wt.fn[name], threads=256, dynamic_shared=wg_tma.smem_bytes(wt.variants[v][0], wt.variants[v][4]))
                 print(f"OKC| {name}: regs {res['registers']} local {res['local_bytes']} occ {wt.occ[name]}", flush=True)
                 probe.check(f"{name}_launchable", wt.occ[name] > 0, observed=res)
         pos = torch.as_tensor(wg_tma.perm_pos(), device="cuda")
@@ -45,7 +45,7 @@ def main() -> None:
             return t.view(*t.shape[:-1], 64, 64)[..., pos].reshape(t.shape)
 
         summary = {}
-        for bs in (256, 128):
+        for bs in (256, 128, 16):
             data = reference.generate_input(bs, "ep8", seed=777)
             ce = production_counts(data)["expert_counts"]
             inp = sub._prep_inputs(data)
@@ -110,6 +110,22 @@ def main() -> None:
                       f"G2 {t2['candidate_us']:7.1f} (prod {t2['control_us']:6.1f})  full {tf['candidate_us']:7.1f} "
                       f"(prod {tf['control_us']:6.1f}) speedup {tf['speedup']:.3f}  rel {rel:.1e}  checker {ok}", flush=True)
 
+            # merged persistent G1+G2 (n32, 3 CTA/SM)
+            mb = sub._alloc(bs, "cuda", 32 * (bs // 2 + 2))
+
+            def cand_merged():
+                wt.run_merged(state, inp, mb)
+
+            with probe.phase("checking"):
+                cand_merged()
+                torch.cuda.synchronize()
+                okm, msgm = reference.check_implementation(data, mb["out"], weights)
+                probe.check(f"merged_bs{bs}", okm, observed=msgm)
+                ref_out = wb["out"].float()
+                relm = ((mb["out"].float() - ref_out).norm() / ref_out.norm()).item()
+            tmg = probe.paired(f"merged_bs{bs}", cand_merged, ctrl_full, reps=REPS)
+            print(f"OKC| bs{bs} merged    full {tmg['candidate_us']:7.1f} (prod {tmg['control_us']:6.1f}) speedup {tmg['speedup']:.3f}  "
+                  f"vs two-launch rel {relm:.1e}  checker {okm}", flush=True)
             best = min([v for v in variants if wt.variants[v][3] == 0], key=lambda v: summary[(v, bs)][2])
 
             def cls_of(c):
@@ -131,6 +147,12 @@ def main() -> None:
                 torch.cuda.synchronize()
                 ok2, msg2 = reference.check_implementation(d2, b2["out"], weights)
                 probe.check(f"wt_{v}_bs{bs}_{dist}", ok2, observed=msg2)
+            mb2 = sub._alloc(bs, "cuda", 32 * (bs // 2 + 2))
+            wt.run_merged(state, inp2, mb2)
+            torch.cuda.synchronize()
+            okm2, msgm2 = reference.check_implementation(d2, mb2["out"], weights)
+            probe.check(f"merged_bs{bs}_{dist}", okm2, observed=msgm2)
+            print(f"OKC| bs{bs} {dist} merged checker: {okm2} {msgm2}", flush=True)
             print(f"OKC| bs{bs} {dist} WT checker: {ok2} {msg2}", flush=True)
         probe.result["work"] = {f"{k[0]}_bs{k[1]}": v for k, v in summary.items()}
         probe.save()
