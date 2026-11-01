@@ -1207,3 +1207,11 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-h109 tools/h100/run.sh --lock python muse_decode_layer/dev/h109_g20.py` (VM restarted by the user: new IP, fingerprints verified).
 - Result (complete MoE, us vs production): hot 4x64 prod 171.2, all-g17 112.7 (-34%), g17 G1 + g20 G2 99.7 (-42%), all-g20 106.7; cal256 seed0/seed1: all-g17 +2.5/+10.0%, g17+g20 +6.5/+17.5%, hybrid best +2.4% (th32 seq) / +2.7% (th16 conc); cal128: hybrid +9.9..+22%.
 - Decision: the large-N line (g16/g17/g20 and the hybrid) is closed: 128-row G2 tiles recover 13 us on the hot set, but on calibrated sets the hot experts are 2-4 and the partition, gather and extra launches cost more than they save; on cold experts every 1-CTA TMA design is capped by its per-SM stream (~25 GB/s H100, ~32 GB/s H200, W + X) below production's 3-CTA register path. H94's H200 values agree with these H100 rankings.
+
+## H110 — Upper bound of glue folding at T<=32: layer time with glue kernels replaced by passthroughs (H100)
+
+- Date: 2026-11-01 PT. Question: how much would folding the pre-expert norm, the attention boundary and the ffn boundary into neighbouring kernels save at most?
+- Change: `dev/h110_glue_ablate.py` (kernel-free passthroughs; timing only).
+- Command: `OKC_WS=decode-h110 tools/h100/run.sh --lock python muse_decode_layer/dev/h110_glue_ablate.py`.
+- Result (layer us vs production): pre-expert norm removed d1s -1.0, v1s +0.2, d16s -0.5, d32s -3.2; ffn boundary removed -3.0 / -1.8 / -4.6 / -4.3. The attention-boundary passthrough changes the router's input and so the routing (+5..+53 us, v1s -18): not measurable this way.
+- Decision: removal bounds are 1-5 us per glue kernel (the side stream already hides part of the norm); a fold keeps part of the work, so the realistic gain is ~2-4 us per T<=32 layer (~+1% geomean), at D14's known cost of inter-CTA reductions. Deprioritized behind plan-level H200 wins.
