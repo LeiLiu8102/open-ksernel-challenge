@@ -1014,3 +1014,11 @@ no production code change; no judge job.
 
 - Date: 2026-10-31 PT. Bound: split-K of the hot experts' G1 can at most remove the tail where the hottest expert runs alone; H79 measured that tail (< 50% occupancy) at 7% of the MoE span at T128 and T256 (H100), below the 10% gate. At T=1/8 every expert is equally light (B4 covers it). Reopen only if the H200 timeline (stage D) shows a tail >= 10%.
 - Stage B closed (B1 H80, B2 H81, B3 H83, B4 H82); nothing to compose (B5). Next: stage C (TMA large-N transport), gate 1 on the H100 first, H200 values in stage D.
+
+## H84 — Stage C gate 1: W transport only (bulk-copy smem ring, 16 KB stages) on the calibrated expert sets
+
+- Date: 2026-10-31 PT. Question: can a TMA/bulk W ring with 128-192 KB in flight per SM at 1-4 CTAs/SM stream the calibrated T=256/128 active expert bytes at >= 3.5 TB/s on the H200 (gate 1)?
+- Change: `dev/h79_wip.py` `_bench_h84` (H71's `ring_bulk`: one `cp.async.bulk` per stage + mbarrier, 256 threads checksum the stage from shared memory) over active x 28.31 MB (T256 19 experts 538 MB, T128 17 experts 481 MB on the H100 router); configs (stages x KB x CTAs/SM) 8x16x1, 6x16x2, 4x16x3, 4x32x1, 3x32x2, 12x16x1, 8x8x2, 4x8x4; register-load floor at the same bytes.
+- Command: `OKC_WS=decode-h79 tools/h100/run.sh --lock python muse_decode_layer/dev/h79_run.py`.
+- Result (H100): every ring config 2.95-3.02 TB/s vs register-load floor 2.93-2.94 TB/s (the H100's DRAM limit); ring kernel 22 registers, 0 spill, smem 128-192 KB/SM. Mechanism correct; the H100 cannot test 3.5 TB/s. H71(c) on the H200 at 12-50 MB had the bulk ring at 0.81-0.86x the register floor.
+- Decision: pending the H200 value (stage D check, printed with H79). Gate 2 is not started until gate 1 passes.

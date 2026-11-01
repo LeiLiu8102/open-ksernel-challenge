@@ -171,6 +171,7 @@ DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
 BENCH_D18 = False        # H71 (D18 diagnostic): H200 read-floor curve, production dense GEMMs vs floor, W-ring prototypes
 D18_BUDGET_S = 170.0
 BENCH_D18_GEMM = False   # H72 (D18 direction 1): Triton whole-M split-K and quack SM90 GEMM configs vs cuBLAS at T=128/256
+BENCH_H84 = True         # H84: stage C gate 1, W transport only (bulk-copy smem ring) on the calibrated T=128/256 expert sets
 BENCH_H79 = True         # H79: per-item timeline of the production MoE kernels under calibrated routing
 BENCH_D19 = False        # H73 (D19 diagnostic): MoE phase split, bytes vs floor, bytes in flight, compile-time variants
 D19_T1 = False           # H74: the T=1 bucket only, with constructed routing of 1/2/3 local experts (judge d1: 2)
@@ -5074,7 +5075,7 @@ def prepare(weights):
                          ("fuse", _check_fused_boundary),
                          ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
-                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("calib", _calibrate_routing), ("h79", _bench_h79), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
+                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("calib", _calibrate_routing), ("h79", _bench_h79), ("h84", _bench_h84), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
                          ("attn-wide", _tune_attn_wide), ("d14s3", _bench_d14s3), ("b1t16", _bench_b1t16)):
             try:
                 fn(state, weights, t0)
@@ -6300,6 +6301,51 @@ def _bench_h79(state, weights, t0):
     finally:
         _PDL_TOKENS_OK = pdl_saved
     del flush, buf
+
+
+def _bench_h84(state, weights, t0):
+    """H84 (stage C gate 1): stream the bytes of the calibrated T=128/256 active expert sets (active x 28.31 MB)
+    through a cp.async.bulk + mbarrier shared ring (stage KB x depth x CTAs/SM, 256 threads, checksum consumer) and
+    with plain register loads (H71 floor kernels); TB/s net of the replay overhead, smem and registers."""
+    if not BENCH_H84 or cp is None or not state.get("calib"):
+        return
+    device = weights["qkv_gate"].device
+    sms = state["sms"]
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
+    tiny = torch.zeros(64, dtype=torch.int32, device=device)
+    ovh = _bench_us(lambda: _d18_launch("rd1", 1, (np.uint64(tiny.data_ptr()), np.int64(0), np.uint64(tiny.data_ptr()))),
+                    flush, reps=15)
+    out = torch.zeros(16 * sms, dtype=torch.int32, device=device)
+    ptr = lambda t: np.uint64(t.data_ptr())  # noqa: E731
+    for T, key in ((256, (32, 8, True)), (128, (16, 8, True))):
+        c = state["calib"].get(key)
+        if c is None:
+            continue
+        active = c["stats"]["active"]
+        nb = int(active * 28.31e6) // (64 << 10) * (64 << 10)
+        buf = torch.empty(nb // 4, dtype=torch.int32, device=device).fill_(3)
+        cells = []
+        for S, kb, cps in ((8, 16, 1), (6, 16, 2), (4, 16, 3), (4, 32, 1), (3, 32, 2), (12, 16, 1), (8, 8, 2), (4, 8, 4)):
+            SB = kb << 10
+            if S * SB * cps > 227 * 1024:
+                continue
+            nst = nb // SB
+            grid = cps * sms
+            per = -(-nst // grid)
+            args = (ptr(buf), np.int32(nst), np.int32(per), np.int32(S), np.int32(SB), ptr(out))
+            try:
+                u = _bench_us(lambda: _d18_launch("ring_bulk", grid, args, smem=S * SB), flush, reps=10) - ovh
+                cells.append(f"{S}x{kb}Kx{cps}/SM({S * kb * cps}K)={nst * SB / u / 1e6:.2f}")
+            except Exception as exc:  # noqa: BLE001
+                torch.cuda.synchronize()
+                cells.append(f"{S}x{kb}Kx{cps}:{type(exc).__name__}")
+        floor_u = min(_bench_us(lambda: _d18_launch(f"rd{i}", cc * sms, (ptr(buf), np.int64(nb // 16), ptr(out))),
+                                flush, reps=10) for cc in (4, 8) for i in (1, 2, 4)) - ovh
+        regs = _d19_regs(_D18["mod"].get_function("ring_bulk"))
+        _log(f"H84 T{T} {active} experts {nb / 1e6:.0f}MB: ring_bulk TB/s " + " ".join(cells)
+             + f" | register-load floor {nb / floor_u / 1e6:.2f} | ring regs {regs[0]} spill {regs[1]} | gate 3.5")
+        del buf
+    del flush
 
 
 def _bench_d19(state, weights, t0):
