@@ -66,6 +66,12 @@ if os.environ.get("PROBE_PDL"):
             sub.PDL_CHAIN = flag
         return apply
     VARIANTS = {"pdl": _pdl(True), "nopdl": _pdl(False)}
+if os.environ.get("PROBE_FUSE"):  # D14 step 2: boundary epilogues on/off
+    def _fuse(flag):
+        def apply(st):
+            sub.FUSE_BOUNDARY = flag
+        return apply
+    VARIANTS = {"fused": _fuse(True), "unfused": _fuse(False)}
 if os.environ.get("PROBE_AT"):  # muse_attention_decode's kernels (their plan) for every probed shape
     VARIANTS["at"] = lambda st: st["attn_mode"].update({k: ("at", None) for k in list(st["attn_mode"])})
     VARIANTS["fa3"] = lambda st: st["attn_mode"].update({k: ("fa3", None) for k in list(st["attn_mode"])})

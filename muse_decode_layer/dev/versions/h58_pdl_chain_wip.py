@@ -165,8 +165,14 @@ TUNE_BUDGET_S = 120.0
 ROUTER_TUNE = False      # H01: time router GEMV plans in prepare()
 
 
+import os as _os
 PDL_CHAIN = True   # programmatic dependent launch on the layer's own kernels (H58)
-PDL_ATTN = True    # PDL on the attention kernels
+# D15 bisect groups (env, default on): GEMV = gemv_mma via cuLaunchKernelEx; MOE = merged/split expert kernels;
+# TRITON = qk_prep/rmsnorm/ffn_boundary glue; ATTN = attention kernels.
+PDL_GEMV = _os.environ.get("PDL_GEMV", "1") == "1"
+PDL_MOE = _os.environ.get("PDL_MOE", "1") == "1"
+PDL_TRITON = _os.environ.get("PDL_TRITON", "1") == "1"
+PDL_ATTN = _os.environ.get("PDL_ATTN", "1") == "1"    # PDL on the attention kernels
 
 
 def _log(msg):
@@ -2647,7 +2653,7 @@ def _bp_b1_launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False):
             p(src.a), p(src.b), np.int32(src.base), p(src.esc_off), p(src.esc_kp), p(src.esc_val),
             p(x), p(out), p(ws), p(cnt), np.int32(m), np.int32(n), np.int32(K), np.int32(K // S))
     grid = (n // 16 // (R * RW), S)
-    if PDL_CHAIN and not (cluster and S > 1) and _pdl_launcher() is not None:
+    if PDL_CHAIN and PDL_GEMV and not (cluster and S > 1) and _pdl_launcher() is not None:
         _pdl_launcher().launch(_fptr(fn), grid, 32 * R * KW, smem, torch.cuda.current_stream().cuda_stream, args)
         return out
     stream = cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream)
@@ -3988,7 +3994,7 @@ def _attn_glue_triton(qkv, data, state):
     _qk_prep_kernel[(tokens,)](
         qkv, data["positions"], data["cache_loc"], state["cos_sin"], q8, data["k_cache"], data["v_cache"],
         data["k_scale"], data["v_scale"], ROPE=bool(cfg["rope_theta"]), SCALED=cfg["kv_scale"] != 1.0,
-        num_warps=4, launch_pdl=PDL_CHAIN)
+        num_warps=4, launch_pdl=PDL_CHAIN and PDL_TRITON)
     return q8
 
 
@@ -4201,7 +4207,7 @@ def _router_hilo(x, state):
 
 def _pre_expert_norm(x, state):
     out = torch.empty_like(x)
-    _rmsnorm_rows_kernel[(x.shape[0],)](x, state["pre_expert_gain"], out, N=D_EXPERT, EPS=RMS_EPS, num_warps=4, launch_pdl=PDL_CHAIN)
+    _rmsnorm_rows_kernel[(x.shape[0],)](x, state["pre_expert_gain"], out, N=D_EXPERT, EPS=RMS_EPS, num_warps=4, launch_pdl=PDL_CHAIN and PDL_TRITON)
     return out
 
 
@@ -4251,7 +4257,7 @@ def _cuda_moe_route(x, topk_ids, topk_weights, local_start, plan, state):
 def _cuda_moe(x, topk_weights, topk_ids, local_start, bufs, plan, state):
     """x: pre-normed expert input [T, 4096] BF16 -> expert output [T, 4096] BF16."""
     mw = state["mw"]
-    mw["pdl"] = (PDL_CHAIN or bool(plan.get("pdl"))) and mw["k"].pdl is not None
+    mw["pdl"] = ((PDL_CHAIN and PDL_MOE) or bool(plan.get("pdl"))) and mw["k"].pdl is not None
     inp = (x, topk_ids, topk_weights, local_start)
     if "m" in plan:
         _launch_merged(mw, plan["m"], inp, bufs)
@@ -4329,7 +4335,7 @@ def _ffn_boundary(stream, ffn_out, tokens, state):
         out_h = torch.empty((tokens, HIDDEN), dtype=torch.bfloat16, device=stream.device)
         _ffn_boundary_kernel[(tokens,)](stream, ffn_out, state["post_ffn_gain"], state["ffn_alpha"],
                                         state["ffn_beta"], state["next_attn_gain"], out_s, out_h, NF=nf,
-                                        num_warps=16, launch_pdl=PDL_CHAIN)
+                                        num_warps=16, launch_pdl=PDL_CHAIN and PDL_TRITON)
         return out_h, out_s
     if ffn_out.shape[1] != HIDDEN:
         ffn_out = F.pad(ffn_out, (0, HIDDEN - ffn_out.shape[1]))
