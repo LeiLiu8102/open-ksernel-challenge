@@ -30,6 +30,7 @@ Each replacement is self-checked against SGLang's own kernels in prepare() (unti
 replacement that fails its check falls back to SGLang's path. prepare() also times the
 expert path against Marlin per token count and keeps whichever is faster."""
 
+import itertools
 import math
 import statistics
 import time
@@ -154,7 +155,8 @@ HARD = {
     "prefetch": {},      # (tokens, sliding) -> pooler bytes (o is always prefetched when set)
     # token bucket -> muse_moe_w4a16 kernel plan (their H100 tuning, H04): ("a", NT, XMODE, ASSIGN,
     # CTAs/SM), ("b", NT, R, CTAs/SM) or ("c", NT, KSPLIT, CTAs/SM) per GEMM, optional "pdl"
-    "mw_plans": {1: {"m": ("mf", 1, 1, 3)},  # H18: merged GEMM1+GEMM2 (spin-wait, co-resident grid)
+    # "geo": (W ring depth, warps per CTA) of the family-B/M kernels when not the default (8, 4) (D19).
+    "mw_plans": {1: {"m": ("mf", 1, 1, 4), "geo": (8, 2)},  # H74 (H200, 2 local experts): 30.9 vs 35.0 us (mf113)
                  8: {"m": ("mf", 1, 1, 4)},
                  16: {"m": ("m", 1, 1, 4)},
                  32: {"m": ("m", 2, 1, 4)},
@@ -169,11 +171,13 @@ DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
 BENCH_D18 = False        # H71 (D18 diagnostic): H200 read-floor curve, production dense GEMMs vs floor, W-ring prototypes
 D18_BUDGET_S = 170.0
 BENCH_D18_GEMM = False   # H72 (D18 direction 1): Triton whole-M split-K and quack SM90 GEMM configs vs cuBLAS at T=128/256
-BENCH_D19 = True         # H73 (D19 diagnostic): MoE phase split, bytes vs floor, bytes in flight, compile-time variants
+BENCH_D19 = False        # H73 (D19 diagnostic): MoE phase split, bytes vs floor, bytes in flight, compile-time variants
 D19_T1 = True            # H74: the T=1 bucket only, with constructed routing of 1/2/3 local experts (judge d1: 2)
 D19_BUDGET_S = 150.0
 TUNE_ATTN_PLANS = False  # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
 ATTN_TUNE_BUDGET_S = 150.0
+TUNE_ATTN_WIDE = False   # H75: wide attention plan sweep (v3 splits x BLOCK_N x warps x merge x stages x hpc x qk_fp8 on
+ATTN_WIDE_BUDGET_S = 190.0  # d16f/d32f/v16f/v32f; slide BLOCK_N x warps x stages on d16s/d32s)
 FUSE_BOUNDARY = False    # D14 step 2 (H65: structural negative on the H100, kept for the record): attention/ffn boundary norms as the o/unpooler gemv_mma epilogue (T <= 16)
 FUSE_MAX_TOKENS = 16
 # D15 (H58/H66): programmatic dependent launch on the layer's own kernels. Every PDL-launched kernel reads its
@@ -4683,6 +4687,14 @@ def _experts_marlin_routed(x, topk_weights, route, state):
         slot_expert_ids=local_ids)
 
 
+def _moe_mw(state, plan):
+    """The expert-kernel state for this plan: production, or its D19 geometry build (made in prepare())."""
+    if "geo" not in plan:
+        return state["mw"]
+    spec = plan["m"] if "m" in plan else plan["g1"]
+    return state["mw"]["geo"][(spec[1], spec[2]) + tuple(plan["geo"])]
+
+
 def _cuda_moe_route(x, topk_ids, topk_weights, local_start, plan, state):
     """muse_moe_w4a16's route kernel (one CTA; on the router's side stream): per-local-expert route
     lists, zeroed sums of squares and, for merged plans, the GEMM1->GEMM2 counters. Only x's shape is used."""
@@ -4692,13 +4704,13 @@ def _cuda_moe_route(x, topk_ids, topk_weights, local_start, plan, state):
         bufs = _alloc(tokens, x.device, 2 * N_LOCAL * ((tokens + tm - 1) // tm))
     else:
         bufs = _alloc(tokens, x.device)
-    _launch_route(state["mw"], (x, topk_ids, topk_weights, local_start), bufs)
+    _launch_route(_moe_mw(state, plan), (x, topk_ids, topk_weights, local_start), bufs)
     return bufs
 
 
 def _cuda_moe(x, topk_weights, topk_ids, local_start, bufs, plan, state):
     """x: pre-normed expert input [T, 4096] BF16 -> expert output [T, 4096] BF16."""
-    mw = state["mw"]
+    mw = _moe_mw(state, plan)
     mw["pdl"] = ((_pdl_on() and PDL_MOE) or bool(plan.get("pdl"))) and mw["k"].pdl is not None
     inp = (x, topk_ids, topk_weights, local_start)
     if "m" in plan:
@@ -4959,7 +4971,8 @@ def prepare(weights):
                          ("fuse", _check_fused_boundary),
                          ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
-                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans)):
+                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
+                         ("attn-wide", _tune_attn_wide)):
             try:
                 fn(state, weights, t0)
             except Exception as exc:  # noqa: BLE001
@@ -5846,6 +5859,15 @@ def _tune_cuda_moe(state, weights, t0):
     mw = {"k": k, "sms": state["sms"], "pdl": False, "nw1": state["post_expert_gain"]}
     mw["w13q"], mw["w13s"], mw["g13"] = b13
     mw["w2q"], mw["w2s"], mw["g2"] = b2
+    mw["geo"] = {}
+    for plan in HARD["mw_plans"].values():   # D19 geometry builds for the plans that use one
+        if "geo" in plan:
+            spec = plan["m"] if "m" in plan else plan["g1"]
+            key = (spec[1], spec[2]) + tuple(plan["geo"])
+            if key not in mw["geo"]:
+                kg = _KernelsD19(spec[1], spec[2], plan["geo"][0], plan["geo"][1], pdl=True)
+                mw["geo"][key] = dict(mw, k=kg, nth=32 * plan["geo"][1])
+                _log(f"moe geometry {key} compiled in {kg.compile_s:.1f}s, pdl {kg.pdl is not None}")
     state["mw"] = mw
     torch.cuda.synchronize()
     _log(f"cuda moe packed at {time.time() - t0:.1f}s")
@@ -5971,20 +5993,27 @@ def _tune_moe_plans(state, run, gen, device, local_start, data):
 class _KernelsD19(_Kernels):
     """D19: one family-B (NT, R) pair and its merged kernels, compiled with a given W ring depth and warps per CTA."""
 
-    def __init__(self, nt, r, wd, warps):
+    def __init__(self, nt, r, wd, warps, pdl=False):
         import cupy as cp
         self.cp, self.pdl = cp, None
         t0 = time.time()
-        opts = ("--std=c++17", "-DXLD_CG=0", "-DD19_ONLY", f"-DD19_NT={nt}", f"-DD19_R={r}", f"-DMOE_WD={wd}",
-                f"-DMOE_WARPS={warps}")
-        self.mod = cp.RawModule(code=CUDA_SRC, options=opts)
+        opts = ("--std=c++17", "-DD19_ONLY", f"-DD19_NT={nt}", f"-DD19_R={r}", f"-DMOE_WD={wd}", f"-DMOE_WARPS={warps}")
+        self.mod = cp.RawModule(code=CUDA_SRC, options=opts + ("-DXLD_CG=0",))
         names = [f"gb1_n{nt}_r{r}", f"gb2_n{nt}_r{r}", f"gm_n{nt}_r{r}", f"gmf_n{nt}_r{r}", "route_kernel", "finalize_kernel"]
         self.fn = {n: self.mod.get_function(n) for n in names}
         self.fn_cg = self.fn
+        if pdl:  # production use: the .cg build for PDL launches (H66/H69) and the launcher
+            self.mod_cg = cp.RawModule(code=CUDA_SRC, options=opts + ("-DXLD_CG=1",))
+            self.fn_cg = {n: self.mod_cg.get_function(n) for n in names}
+            try:
+                self.pdl = _PDL()
+            except Exception:  # noqa: BLE001
+                self.pdl = None
         smem = _smem_bytes(("b", nt, r, 1))
         if smem > 48 * 1024:
-            for n in names[:4]:
-                self._set_smem(self.fn[n], smem)
+            for fns in {id(self.fn): self.fn, id(self.fn_cg): self.fn_cg}.values():
+                for n in names[:4]:
+                    self._set_smem(fns[n], smem)
         self.compile_s = time.time() - t0
 
 
@@ -6465,6 +6494,107 @@ def _tune_attn_plans(state, weights, t0):
         del data, d_at, qkv, ref
         torch.cuda.empty_cache()
     _log(f"D17c BEST (>=3% over prod) {best}")
+    del flush
+
+
+def _attn_wide_cands(key, choice):
+    """H75: wide variants of this shape's plan, ordered nearest-first (one knob, then pairs, then the rest)."""
+    batch, q_len, sliding = key
+    kind, plan = choice
+    out = []
+    if sliding:
+        for bn in (128, 256, 512):
+            for warps in (4, 8):
+                for st in (1, 2, 3):
+                    out.append(("slide", (bn, warps, st)))
+        if kind == "v3" and plan is not None:
+            hpc, splits, bn0, w0, st0, fp8, nm = plan[:7]
+            for sp in (4, 8, 16):
+                for bn in (64, 128):
+                    out.append(("v3", (hpc, sp, bn, w0, st0, fp8, nm)))
+    elif plan is not None:
+        hpc, splits, bn0, w0, st0, fp8, nm = plan[:7]
+        if q_len == 1:
+            grid = dict(sp=(splits // 2, splits, splits * 2), bn=(32, 64), w=(2, 4), nm=sorted({nm, 0}), st=(st0,),
+                        hpc=(hpc,), fp8=(fp8,))
+            extra = [dict(hpc=1), dict(st=3), dict(st=4), dict(fp8=not fp8), dict(bn=128, w=4)]
+        else:
+            grid = dict(sp=(4, 8, 16), bn=(64, 128), w=(4, 8), nm=sorted({nm, 0 if nm else 16}), st=(st0,),
+                        hpc=(hpc,), fp8=(fp8,))
+            extra = [dict(st=3), dict(st=4), dict(fp8=not fp8), dict(sp=32), dict(bn=32, w=4)]
+        base = dict(hpc=hpc, sp=splits, bn=bn0, w=w0, st=st0, fp8=fp8, nm=nm)
+        mk = lambda d: ("v3", (d["hpc"], d["sp"], d["bn"], d["w"], d["st"], d["fp8"], d["nm"]) + tuple(plan[7:]))  # noqa: E731
+        for vals in itertools.product(grid["sp"], grid["bn"], grid["w"], grid["nm"]):
+            out.append(mk(dict(base, sp=vals[0], bn=vals[1], w=vals[2], nm=vals[3])))
+        for e in extra:
+            out.append(mk(dict(base, **e)))
+        dist = lambda c: sum(a != b for a, b in zip(c[1], mk(base)[1]))  # noqa: E731
+        out.sort(key=dist)
+    seen, res = set(), []
+    for c in out:
+        if c != choice and c not in seen:
+            seen.add(c)
+            res.append(c)
+    return res
+
+
+def _tune_attn_wide(state, weights, t0):
+    """H75: per full-attention shape and d16s/d32s, time production, the `at` plan and the wide variants (cold L2,
+    CUDA graph), gate on error vs the `at` plan; one line per shape (top 6) and a BEST summary (>= 3%)."""
+    if not TUNE_ATTN_WIDE:
+        return
+    device = weights["qkv_gate"].device
+    gen = torch.Generator(device=device).manual_seed(75)
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
+    t_start = time.time()
+    best = {}
+    fmt = lambda c: c[0][0] + ("" if c[1] is None else ",".join(str(int(v)) if isinstance(v, bool) else str(v) for v in c[1]))  # noqa: E731
+    shapes = [(32, 8, False), (16, 8, False), (32, 1, False), (16, 1, False), (32, 1, True), (16, 1, True)]
+    per_shape = ATTN_WIDE_BUDGET_S / len(shapes)
+    for i, (batch, q_len, sliding) in enumerate(shapes):
+        data = _gen_layer_data(batch, q_len, sliding, gen, device)
+        tokens = batch * q_len
+        qkv = (torch.randn((tokens, 2304), generator=gen, device=device) * 2).to(torch.bfloat16)
+        d_at = dict(data, qkv=qkv.view(batch, q_len, -1))
+        key = (batch, q_len, sliding)
+        mode = state["attn_mode"].get(key, ("fa3", None))
+        choice = AT_PLANS.get(_at_plan_key(data["config"]), ("v3", None))
+        res = []
+        try:
+            ref = _attention(qkv, data, state).view(tokens, 1024).clone()
+            res.append((_bench_us(lambda: _attention(qkv, data, state), flush, reps=10), f"prod:{mode[0]}"))
+            res.append((_bench_us(lambda: _at_run(d_at, choice), flush, reps=10), "at:" + fmt(choice)))
+        except Exception as exc:  # noqa: BLE001
+            _log(f"H75 {key}: baseline failed {type(exc).__name__}: {str(exc)[:120]}")
+            continue
+        skipped, cands = 0, _attn_wide_cands(key, choice)
+        deadline = t_start + per_shape * (i + 1)
+        for cand in cands:
+            if time.time() > deadline:
+                break
+            try:
+                out = _at_run(d_at, cand).view(tokens, 1024)
+                torch.cuda.synchronize()
+                if _rel(out, ref) > 2e-2:
+                    skipped += 1
+                    continue
+                res.append((_bench_us(lambda: _at_run(d_at, cand), flush, reps=10), cand))
+            except Exception:  # noqa: BLE001
+                skipped += 1
+                torch.cuda.synchronize()
+        res.sort(key=lambda r: r[0])
+        base = {lab: u for u, lab in res if isinstance(lab, str)}
+        top = [r for r in res if not isinstance(r[1], str)][:6]
+        _log(f"H75 B{batch} L{q_len} {'sl' if sliding else 'full'}: " + " ".join(f"{lab}={u:.1f}" for lab, u in base.items())
+             + " | " + " ".join(f"{fmt(c)}={u:.1f}" for u, c in top)
+             + f" | n{len(res) - 2}/{len(cands)} skip{skipped} {time.time() - t_start:.0f}s")
+        win_u, win = res[0]
+        prod_u = min((u for lab, u in base.items() if lab.startswith("prod")), default=float("inf"))
+        if not isinstance(win, str) and win_u < 0.97 * prod_u:
+            best[key] = (fmt(win), round(win_u, 1), round(prod_u, 1))
+        del data, d_at, qkv, ref
+        torch.cuda.empty_cache()
+    _log(f"H75 BEST (>=3% over prod) {best}")
     del flush
 
 

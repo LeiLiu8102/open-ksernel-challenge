@@ -1,0 +1,9 @@
+done 1.6339246612423644 [1.6094157913237288, 1.6584335311609997]
+OKC| base prepare 0.2s
+OKC| D19 MB/expert G1 18.87 G2 9.44; times us net of replay 4.51; floor(MB)=1.41+MB/3.94; bt = merged - (G1+G2+fin); L2x = sum ceil(routes_e/TM) / active; fly = KB/SM in flight (W ring + x ring)
+OKC| D19 T1: L2 A2 ch2 Mmf113 | route 0.6 G1 18.8 (38MB 2.01TB/s x1.71) G2 13.6 (19MB 1.38 x2.20) fin 2.2 | total 35.0 sum 34.6 bt 0.4 (1%) x2.22 floor | L2x 1.00 | fly W48K x48K (3/SM occ5)
+OKC| D19d T1: prod 35.0 (same-module 35.0) | [11w8x4 r95s0o5] c2=32.2 c3=35.0 c4=34.5 c5=34.6 [11w16x4 r126s0o4] c2=31.1 c3=33.7 c4=33.7 [11w8x8 r95s0o2] c1=36.5 c2=41.8 [11w8x2 r119s0o8] c4=30.9 c6=33.7 c8=33.9 [11w16x2 r157s0o6] c4=32.0 c6=34.2 Mm113=36.3 Sb113/b113=37.0 Sb114/b114=37.1 Sc123/c123=39.4 Sc124/c124=35.7 Sc143/c143=37.7 Sc144/c144=43.5 Sa1003/a1003=50.6 Sa1004/a1004=50.8 Sa1113/a1113=44.6 Sa1114/a1114=41.2
+OKC| D19 T1: L1 A1 ch1 Mmf113 | route 1.1 G1 13.6 (19MB 1.39TB/s x2.19) G2 10.8 (9MB 0.88 x2.83) fin 2.0 | total 27.1 sum 26.4 bt 0.8 (3%) x3.16 floor | L2x 1.00 | fly W48K x48K (3/SM occ5)
+OKC| D19 T1: L3 A3 ch3 Mmf113 | route 1.3 G1 22.2 (57MB 2.55TB/s x1.41) G2 17.9 (28MB 1.59 x2.08) fin 3.2 | total 38.8 sum 43.2 bt -4.5 (-12%) x1.69 floor | L2x 1.00 | fly W48K x48K (3/SM occ5)
+OKC| D19 compiles 5 (8s); d19 9s
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3)}, 8: {'m': ('mf', 1, 1, 4)}, 16: {'m': ('m', 1, 1, 4)}, 32: {'m': ('m', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4)}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}, 64: {'m': ('m', 2, 1, 4)}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True}} prepare 73.0s
