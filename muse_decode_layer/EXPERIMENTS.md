@@ -882,5 +882,5 @@ no production code change; no judge job.
 
 - Date: 2026-10-31 PT. Question: with the always-on `.cg` x loads removed (H69 analysis), does the judge read the H100 gain? H100 scored 1.6353x (H64 1.5707x, +4.1%): d1 1.877 d16 1.581 d32 1.545 v1 1.844 v16 1.519 v32 1.489; d16 back from 1.512 to 1.581.
 - Change: `XLD_CG` compile flag: `gemv_mma` (B1) compiled per key with `.cg` x loads only when launched with PDL, `.nc` otherwise; the MoE module built twice (`fn`/`fn_cg`, chosen by the launch's `pdl`); `PDL_MAX_TOKENS = 8`, `PDL_GEMV_O = False`, `PDL_ATTN = False` as H69. MoE compile 2x (42 s on the H100 host, uncached).
-- Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (13/13), then `python3 tools/okc_submit.py muse_decode_layer check H70`.
+- Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (13/13), then `python3 tools/okc_submit.py muse_decode_layer check H70`: job `b703b0d26bee45b6`, snapshot `dev/versions/H70.py`.
 - Result: pending.
