@@ -1,0 +1,300 @@
+"""Stage C gate 2 (H87): G1 of the hot-expert large-N-tile kernel. Family WT's dequant -> wgmma fragment core
+(muse_moe_w4a16/dev/wg_tma.py, bit-exact with production) with the H200's bytes-in-flight requirement designed in:
+a producer warpgroup (setmaxnreg.dec 40; one thread issues) and two consumer warpgroups (setmaxnreg.inc 232),
+a W ring of 16 KiB stages (4 K groups x 8 tiles x 512 B, one cp.async.bulk each) WS deep and a separate X ring of
+XS stages (4 TMA boxes of 64 K x NTOK tokens each), full/empty mbarriers per ring. CTA tile = 128 W rows x NTOK.
+
+Checks G1 against WT's gt1 (same expert-sorted, K-permuted intermediate layout) and times G1 vs WT and production
+on calibrated T=256/128 routing (cold L2, CUDA graph); TB/s = active experts x G1 bytes / time.
+    OKC_WS=decode-h79 tools/h100/run.sh --lock python muse_decode_layer/dev/c2_gate2.py"""
+import importlib.util
+import statistics
+import sys
+
+import numpy as np
+import torch
+
+sys.path.insert(0, "muse_decode_layer")
+
+
+def load(path, name):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    sys.modules[name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+G2_SRC = r"""
+// ---------------------------------------------------------------- stage C gate 2: warp-specialized G1 (H87)
+template <int N> __device__ __forceinline__ void g16_setmaxnreg_dec() { asm volatile("setmaxnreg.dec.sync.aligned.u32 %0;" :: "n"(N)); }
+template <int N> __device__ __forceinline__ void g16_setmaxnreg_inc() { asm volatile("setmaxnreg.inc.sync.aligned.u32 %0;" :: "n"(N)); }
+
+// smem: [X ring XS x (4 * NMAX * 128)] [W ring WS x 16384] [Wfull WS][Wempty WS][Xfull XS][Xempty XS] (8 B each)
+template <int NTOK, int NMAX, int WS, int XS>
+__device__ __forceinline__ void g16_item(const char* __restrict__ wrep, const U4* __restrict__ wsf, float gs,
+                                         const void* __restrict__ tmap, int ntiles, int e, int tgi, int col0, int ce,
+                                         int row0, const int* __restrict__ lst, u16* __restrict__ inter,
+                                         u32 xring, u32 wring, u32 wfull, u32 wempty, u32 xfull, u32 xempty,
+                                         u32& gw, u32& gx, bool producer) {
+  constexpr int NT = NTOK / 8;
+  constexpr int XG = NTOK * 128;            // bytes of one 64-K group of X
+  constexpr int XSTG = 4 * NMAX * 128;      // X stage stride
+  constexpr int WSTG = 16384;
+  if (producer) {
+    if ((threadIdx.x & 127) == 0) {
+      const char* wsrc = wrep + ((size_t)e * (ntiles / 8) + tgi) * (WG_STRIDE * 4096);
+#pragma unroll 1
+      for (int s = 0; s < 16; ++s) {
+        const u32 bw = gw % WS, bx = gx % XS;
+        mbar_wait(wempty + 8 * bw, ((gw / WS) & 1u) ^ 1u);
+        mbar_expect_tx(wfull + 8 * bw, WSTG);
+        bulk_load(wring + bw * WSTG, wsrc + s * WSTG, WSTG, wfull + 8 * bw);
+        mbar_wait(xempty + 8 * bx, ((gx / XS) & 1u) ^ 1u);
+        mbar_expect_tx(xfull + 8 * bx, 4 * XG);
+#pragma unroll
+        for (int d = 0; d < 4; ++d) tma_load_2d(xring + bx * XSTG + d * XG, tmap, (4 * s + d) * 64, row0, xfull + 8 * bx);
+        ++gw; ++gx;
+      }
+    } else {
+      gw += 16; gx += 16;
+    }
+    return;
+  }
+  const int ctid = threadIdx.x - 128;        // consumer thread 0..255
+  const int cw = ctid >> 5;                  // consumer warp 0..7 = tile within the CTA's 8 tiles
+  const int lane = ctid & 31;
+  const int g = lane >> 2, t = lane & 3;
+  const int ntl = min(NT, (ce - col0 + 7) >> 3);
+  const int tile = tgi * 8 + cw;
+  const size_t tix = (size_t)e * ntiles + tile;
+  const U4* sp = wsf + tix * (8 * 32) + lane;
+  float acc[NT * 4];
+#pragma unroll
+  for (int i = 0; i < NT * 4; ++i) acc[i] = 0.f;
+  U4 sc = ld_nc(sp);
+  const u32 one = 1u;
+  u32 a[2][4][4];                 // double-buffered A fragments: group d's registers stay live until wait_group 1
+  u32 pw = 0xffffffffu, px = 0;   // previous stage's ring slots, released after the next stage's first group
+#pragma unroll 1
+  for (int s = 0; s < 16; ++s) {
+    const u32 bw = gw % WS, bx = gx % XS;
+    if ((s & 1) == 0 && s > 0) sc = ld_nc(sp + (s >> 1) * 32);
+    mbar_wait(wfull + 8 * bw, (gw / WS) & 1u);
+    mbar_wait(xfull + 8 * bx, (gx / XS) & 1u);
+    const u64 desc0 = desc_sw128(xring + bx * XSTG);
+#pragma unroll
+    for (int d = 0; d < 4; ++d) {
+      const U4 w = lds128(wring + bw * WSTG + d * 4096 + cw * 512 + lane * 16);
+      u32 s_lo, s_hi;
+      w_group_scales(sc, (s & 1) * 4 + d, s_lo, s_hi);
+      const u32 wv[4] = {w.x, w.y, w.z, w.w};
+#pragma unroll
+      for (int j = 0; j < 4; ++j) {
+        const u32 q = wv[j];
+        u32 a0 = q & 0x81C081C0u;
+        u32 a1 = (q << 3) & 0x81C081C0u;
+        u32 a2 = ((q << 6) & 0x01C001C0u) | ((q << 2) & 0x80008000u);
+        u32 a3 = ((q >> 3) & 0x01C001C0u) | ((q << 1) & 0x80008000u);
+        a[d & 1][j][0] = bmul(a0, s_lo);
+        a[d & 1][j][1] = bmul(a1, s_hi);
+        a[d & 1][j][2] = bmul(a2, s_lo);
+        a[d & 1][j][3] = bmul(a3, s_hi);
+      }
+      wg_fence();
+#pragma unroll
+      for (int j = 0; j < 4; ++j)
+        Wg<NTOK>::mma(acc, a[d & 1][j][0], a[d & 1][j][1], a[d & 1][j][2], a[d & 1][j][3],
+                      desc0 + (u64)((d * XG + 32 * j) >> 4), one);
+      wg_commit();
+      wg_wait<1>();
+      if (d == 0 && pw != 0xffffffffu && lane == 0) {   // the previous stage's last group is complete
+        mbar_arrive(wempty + 8 * pw);
+        mbar_arrive(xempty + 8 * px);
+      }
+    }
+    pw = bw; px = bx;
+    ++gw; ++gx;
+  }
+  wg_wait<0>();
+  if (lane == 0) {
+    mbar_arrive(wempty + 8 * pw);
+    mbar_arrive(xempty + 8 * px);
+  }
+  w_epilogue<1, NT>(acc, ntl, col0, ce, row0, lst, tile, gs, g, t, inter, nullptr, nullptr, nullptr);
+}
+
+template <int NMAX, int WS, int XS, int PREG, int CREG>
+__device__ __forceinline__ void gemm_g16(const char* __restrict__ wrep, const U4* __restrict__ wsf,
+                                         const float* __restrict__ gsc, const char* __restrict__ tmaps,
+                                         const int* __restrict__ cnt, const int* __restrict__ xoff,
+                                         const int* __restrict__ list, int M, u16* __restrict__ inter) {
+  constexpr int XSTG = 4 * NMAX * 128;
+  const int tid = threadIdx.x;
+  const int lane = tid & 31;
+  char* smem = (char*)dsmem;
+  const u32 sbase = smem_u32(smem);
+  const u32 xring = (sbase + 1023u) & ~1023u;
+  const u32 wring = xring + XS * XSTG;
+  const u32 wfull = wring + WS * 16384;
+  const u32 wempty = wfull + 8 * WS;
+  const u32 xfull = wempty + 8 * WS;
+  const u32 xempty = xfull + 8 * XS;
+  if (tid == 0) {
+    for (int s = 0; s < WS; ++s) { mbar_init(wfull + 8 * s, 1); mbar_init(wempty + 8 * s, 8); }
+    for (int s = 0; s < XS; ++s) { mbar_init(xfull + 8 * s, 1); mbar_init(xempty + 8 * s, 8); }
+    fence_barrier_init();
+#pragma unroll
+    for (int k = 0; k < 4; ++k) prefetch_tmap(tmaps + 128 * k);
+  }
+  __syncthreads();
+  const bool producer = tid < 128;
+  if (producer) g16_setmaxnreg_dec<PREG>(); else g16_setmaxnreg_inc<CREG>();
+  const int c = ld_cg(cnt + lane);
+  const int cls = (c <= 16) ? 0 : (c <= 32 || NMAX == 32) ? 1 : (c <= 64 || NMAX == 64) ? 2 : 3;
+  const int tm = 16 << cls;
+  const int xo = ld_cg(xoff + lane);
+  int nch, items, pre, total;
+  w_item_prefix(c, tm, 512 / 8, lane, nch, items, pre, total);
+  u32 gw = 0, gx = 0;
+  for (int item = blockIdx.x; item < total; item += gridDim.x) {
+    const int e = __popc(__ballot_sync(FULL, pre <= item));
+    const int local = item - __shfl_sync(FULL, pre - items, e);
+    const int ne = __shfl_sync(FULL, nch, e);
+    const int ce = __shfl_sync(FULL, c, e);
+    const int tme = __shfl_sync(FULL, tm, e);
+    const int clse = __shfl_sync(FULL, cls, e);
+    const int row0 = __shfl_sync(FULL, xo, e);
+    const int tgi = local / ne;
+    const int col0 = (local - tgi * ne) * tme;
+    const int* lst = list + (size_t)e * M;
+    const void* tmap = tmaps + 128 * clse;
+#define G16_CALL(NTK) g16_item<NTK, NMAX, WS, XS>(wrep, wsf, gsc[e], tmap, 512, e, tgi, col0, ce, row0 + col0, lst, inter, \
+                                                  xring, wring, wfull, wempty, xfull, xempty, gw, gx, producer)
+    if (clse == 0) G16_CALL(16);
+    else if (clse == 1 || NMAX == 32) G16_CALL(32);
+    else if (clse == 2 || NMAX == 64) G16_CALL(64);
+    else G16_CALL(NMAX < 128 ? 64 : 128);
+#undef G16_CALL
+  }
+}
+#define G16_KERNEL(NMAX, WS, XS, MINB, PREG, CREG) \
+  extern "C" __global__ void __launch_bounds__(384, MINB) g16_n##NMAX##_w##WS##_x##XS##_b##MINB( \
+      const char* __restrict__ wrep, const U4* __restrict__ wsf, const float* __restrict__ gsc, \
+      const char* __restrict__ tmaps, const int* __restrict__ cnt, const int* __restrict__ xoff, \
+      const int* __restrict__ list, int M, u16* __restrict__ inter) { \
+    gemm_g16<NMAX, WS, XS, PREG, CREG>(wrep, wsf, gsc, tmaps, cnt, xoff, list, M, inter); }
+G16_KERNEL(64, 8, 3, 1, 40, 232)
+G16_KERNEL(128, 6, 2, 1, 40, 232)
+G16_KERNEL(32, 4, 2, 2, 24, 104)
+G16_KERNEL(64, 3, 2, 2, 24, 104)
+"""
+GEOS = [(64, 8, 3, 1), (128, 6, 2, 1), (32, 4, 2, 2), (64, 3, 2, 2)]   # (NMAX, W stages, X stages, CTAs/SM)
+
+
+def g16_smem(nmax, ws, xs, minb=1):
+    return 1024 + xs * 4 * nmax * 128 + ws * 16384 + 16 * (ws + xs)
+
+
+def main():
+    ref = load("muse_decode_layer/reference.py", "reference")
+    sub = load("muse_decode_layer/dev/h79_wip.py", "submission")
+    wg = load("muse_moe_w4a16/dev/wg_tma.py", "wg_tma")
+    import cupy as cp
+    sub.BENCH_H79 = sub.BENCH_D19 = sub.BENCH_H80V = sub.BENCH_H84 = False
+    sub.CALIB_ROUTING = False
+    weights = ref.generate_weights(ref.WEIGHTS_SEED)
+    state = sub.prepare(weights)
+    mw = state["mw"]
+    if "typedef unsigned long long u64;" not in sub.CUDA_SRC:   # the decode copy's preamble lacks it (WT needs it)
+        sub.CUDA_SRC = "typedef unsigned long long u64;\n" + sub.CUDA_SRC
+    wk = wg.WtKernels(sub, mw)
+    src = wk.src + G2_SRC.replace("WG_STRIDE", str(wg.WG_STRIDE))
+    mod = cp.RawModule(code=src, options=("--std=c++17", "-arch=sm_90a"))
+    fns = {}
+    for geo in GEOS:
+        name = "g16_n%d_w%d_x%d_b%d" % geo
+        fn = mod.get_function(name)
+        fn.max_dynamic_shared_size_bytes = g16_smem(*geo)
+        fns[geo] = fn
+        a = fn.attributes
+        print(f"{name}: regs {a['num_regs']} local {a['local_size_bytes']} smem {g16_smem(*geo)}", flush=True)
+    sms = torch.cuda.get_device_properties(0).multi_processor_count
+    dev = "cuda"
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=dev)
+    p = lambda t: np.uint64(t.data_ptr())  # noqa: E731
+
+    def calib(batch, q_len, seed):
+        gen = torch.Generator(device=dev).manual_seed(7800 + seed)
+        data = sub._gen_layer_data(batch, q_len, True, gen, dev)
+        stream = sub._calib_stream(batch, q_len, gen, dev)
+        data["stream"] = stream
+        data["attn_input"] = (stream * torch.rsqrt(stream.pow(2).mean(-1, keepdim=True) + sub.RMS_EPS)).to(torch.bfloat16)
+        ids = sub.kernel_fn(data, state)[2].to(torch.int32).contiguous()
+        pairs = torch.bincount((ids.long() // 32).flatten(), minlength=8)
+        start = 32 * int(pairs.argmax())
+        return ids, torch.tensor([start], dtype=torch.int32, device=dev), sub._route_stats(ids, start)
+
+    def graph(fn):
+        s = torch.cuda.Stream()
+        s.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(s):
+            fn(); fn()
+        torch.cuda.current_stream().wait_stream(s)
+        g = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(g):
+            fn()
+        return g
+
+    def timed(g, reps=15):
+        ts = []
+        for _ in range(reps):
+            flush.zero_()
+            a, b = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+            a.record(); g.replay(); b.record()
+            torch.cuda.synchronize()
+            ts.append(1000 * a.elapsed_time(b))
+        return statistics.median(ts)
+
+    empty = timed(graph(lambda: torch.cuda._sleep(0)))
+    e1 = (mw["w13q"].nbytes + mw["w13s"].nbytes) / 32
+    for T, (batch, q_len) in ((256, (32, 8)), (128, (16, 8))):
+        for seed in (1, 0):
+            ids, start, st = calib(batch, q_len, seed)
+            m = ids.shape[0]
+            x = torch.randn((m, 4096), device=dev)
+            x = (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-5)).to(torch.bfloat16)
+            w = torch.full((m, 8), 0.125, dtype=torch.float32, device=dev)
+            inp = (x, ids, w, start)
+            b = sub._alloc(m, dev, 32 * 64)
+            sub._launch_route(mw, inp, b)
+            wk.gather(x, b, m)
+            torch.cuda.synchronize()
+            wk.gemm(1, mw, b, m, "n32_b3")
+            torch.cuda.synchronize()
+            ref_hs = wk.hs.clone()
+            cells = []
+            for geo, fn in fns.items():
+                wk.hs.zero_()
+                args = (p(wk.w13r), p(mw["w13s"]), p(mw["g13"]), p(wk.tmap_x), p(b["cnt"]), p(wk.xoff), p(b["lst"]),
+                        np.int32(m), p(wk.hs))
+
+                def run(fn=fn, geo=geo, args=args):
+                    with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
+                        fn((sms * geo[3],), (384,), args, shared_mem=g16_smem(*geo))
+                run()
+                torch.cuda.synchronize()
+                rows = int(st["routes"])
+                err = sub._rel(wk.hs[:rows], ref_hs[:rows])
+                u = timed(graph(run)) - empty
+                cells.append(f"g16 n{geo[0]} w{geo[1]} x{geo[2]} b{geo[3]}: {u:.1f}us {st['active'] * e1 / u / 1e6:.2f}TB/s err {err:.1e}")
+            u_wt = timed(graph(lambda: wk.gemm(1, mw, b, m, "n32_b3"))) - empty
+            pspec = ("b",) + tuple(sub.HARD["mw_plans"][T]["m"][1:] if "m" in sub.HARD["mw_plans"][T] else sub.HARD["mw_plans"][T]["g1"][1:])
+            u_pr = timed(graph(lambda: sub._launch_gemm(mw, 1, pspec, inp, b))) - empty
+            print(f"T{T} seed{seed} act {st['active']} max {st['max']} routes {st['routes']} | WT gt1 {u_wt:.1f}us "
+                  f"{st['active'] * e1 / u_wt / 1e6:.2f}TB/s | prod G1 {u_pr:.1f}us {st['active'] * e1 / u_pr / 1e6:.2f}TB/s | "
+                  + " | ".join(cells), flush=True)
+
+
+if __name__ == "__main__":
+    main()
