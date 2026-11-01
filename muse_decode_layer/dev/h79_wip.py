@@ -3118,6 +3118,13 @@ struct alignas(16) F4 { float x, y, z, w; };
 #ifndef MOE_SGREL
 #define MOE_SGREL 0    // B2: a G2 item waits per 512-column K block of its chunk, not for the whole chunk
 #endif
+#ifndef MOE_KS1
+#define MOE_KS1 1      // B6: G1 items split along K into MOE_KS1 parts (merged kernel; last arriver runs the epilogue)
+#endif
+#ifndef MOE_KS2
+#define MOE_KS2 1      // B6: the same for G2
+#endif
+__device__ float* moe_part;   // B6 partial sums, set by the host for split builds
 extern __shared__ U4 dsmem[];
 // H79: per-item timeline (thread 0 of the CTA): start, dependency ready, end (%globaltimer ns), SM and item id.
 #ifndef MOE_TRACE
@@ -3506,12 +3513,23 @@ __device__ __forceinline__ int ld_acquire(const int* p) {
 
 // One family-B item. If dep is set, wait (after starting the weight loads) until *dep >= need
 // before touching src (the intermediate written by GEMM1 items of the merged kernel).
+__device__ __forceinline__ float ldcg_part(const float* p) {
+  float v;
+  asm volatile("ld.global.cg.f32 %0, [%1];" : "=f"(v) : "l"(p));
+  return v;
+}
+
+// B6: an item may cover supergroups [sgb, sgb + nsg) of K only (ksn > 1): it stores its fp32 partial in its own
+// slot of `part`, and the last of the ksn parts to arrive (counter *pcnt, zeroed by the route kernel) sums them and
+// runs the epilogue. Returns whether this CTA ran the epilogue (the item is complete).
 template <int MODE, int NT, int R>
-__device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __restrict__ wsf, float gs,
+__device__ __forceinline__ bool b_item(const U4* __restrict__ wq, const U4* __restrict__ wsf, float gs,
                                        const u16* __restrict__ src, int ntiles, int e, int tgi, int col0, int ce,
                                        const int* __restrict__ lst, u16* __restrict__ inter,
                                        float* __restrict__ yout, float* __restrict__ ss,
-                                       const float* __restrict__ nw1, const int* dep, int need) {
+                                       const float* __restrict__ nw1, const int* dep, int need,
+                                       int sgb = 0, int nsg = 8, float* part = nullptr, int* pcnt = nullptr,
+                                       int ks = 0, int ksn = 1) {
   constexpr int TM = NT * 8;
   constexpr int TPC = MOE_WARPS * R;
   constexpr int RS = 1040;
@@ -3539,13 +3557,14 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
     sp[r] = wsf + tix * (8 * 32) + lane;
     wbase[r] = (const char*)(wq + tix * (64 * 32));
     prefetch_l2((const char*)(wsf + tix * (8 * 32)) + lane * 128);
-    prefetch_l2(wbase[r] + 4096 + lane * 128);
+    prefetch_l2(wbase[r] + (sgb + 1) * 4096 + lane * 128);
   }
+  const int sge = sgb + nsg;
   U4 wb[MOE_WD][R];
 #pragma unroll
   for (int d = 0; d < MOE_WD; ++d) {
 #pragma unroll
-    for (int r = 0; r < R; ++r) wb[d][r] = ld_stream(wp[r] + d * 32);
+    for (int r = 0; r < R; ++r) wb[d][r] = ld_stream(wp[r] + (sgb * 8 + d) * 32);
   }
   if (dep != nullptr) {
     if (tid == 0) {
@@ -3572,18 +3591,18 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
   const u32 sdst = sb + (tid >> 6) * RS + (tid & 63) * 16;
 #pragma unroll
   for (int j = 0; j < JN; ++j) {
-    if (j < jl) cp_async16(sdst + RSTEP * j * RS, src + goff[j]);
+    if (j < jl) cp_async16(sdst + RSTEP * j * RS, src + goff[j] + sgb * 512);
   }
   cp_commit();
 #pragma unroll
   for (int j = 0; j < JN; ++j) {
-    if (j < jl) cp_async16(sdst + STAGE + RSTEP * j * RS, src + goff[j] + 512);
+    if (j < jl) cp_async16(sdst + STAGE + RSTEP * j * RS, src + goff[j] + (sgb + 1) * 512);
   }
   cp_commit();
 
   U4 sc[R];
 #pragma unroll
-  for (int r = 0; r < R; ++r) sc[r] = ld_nc(sp[r]);
+  for (int r = 0; r < R; ++r) sc[r] = ld_nc(sp[r] + sgb * 32);
   float acc[R][NT][4];
 #pragma unroll
   for (int r = 0; r < R; ++r) {
@@ -3592,7 +3611,7 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
   }
 
 #pragma unroll 1
-  for (int sg0 = 0; sg0 < 8; sg0 += SPW) {
+  for (int sg0 = sgb; sg0 < sge; sg0 += SPW) {
 #pragma unroll
   for (int s = 0; s < SPW; ++s) {
     const int sg = sg0 + s;
@@ -3601,8 +3620,8 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
     }
     cp_wait<1>();
     __syncthreads();
-    if (sg + 2 < 8) {
-      const u32 sd = sdst + ((sg + 2) % 3) * STAGE;
+    if (sg + 2 < sge) {
+      const u32 sd = sdst + ((sg - sgb + 2) % 3) * STAGE;
 #pragma unroll
       for (int j = 0; j < JN; ++j) {
         if (j < jl) cp_async16(sd + RSTEP * j * RS, src + goff[j] + (sg + 2) * 512);
@@ -3615,9 +3634,9 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
 #pragma unroll
     for (int r = 0; r < R; ++r) {
       scn[r] = sc[r];
-      if (sg + 1 < 8) scn[r] = ld_nc(sp[r] + (sg + 1) * 32);
+      if (sg + 1 < sge) scn[r] = ld_nc(sp[r] + (sg + 1) * 32);
     }
-    const char* xst = smem + (sg % 3) * STAGE + g * RS + 32 * t;
+    const char* xst = smem + ((sg - sgb) % 3) * STAGE + g * RS + 32 * t;
 #pragma unroll
     for (int d = 0; d < 8; ++d) {
       const int grp = sg * 8 + d;
@@ -3633,7 +3652,7 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
 #pragma unroll
       for (int r = 0; r < R; ++r) {
         const U4 w = wb[s * 8 + d][r];
-        if (sg + SPW < 8) wb[s * 8 + d][r] = ld_stream(wp[r] + (grp + MOE_WD) * 32);
+        if (sg + SPW < sge) wb[s * 8 + d][r] = ld_stream(wp[r] + (grp + MOE_WD) * 32);
         u32 s_lo, s_hi;
         group_scales(sc[r], d, s_lo, s_hi);
         group_mma<NT>(acc[r], w, s_lo, s_hi, xc, ntl);
@@ -3644,9 +3663,35 @@ __device__ __forceinline__ void b_item(const U4* __restrict__ wq, const U4* __re
   }
   }
   __syncthreads();
+  if (ksn > 1) {
+    constexpr int BLK = MOE_NTH * R * NT * 4;   // floats per part slot
+    __shared__ int ks_last;
+#pragma unroll
+    for (int r = 0; r < R; ++r)
+#pragma unroll
+      for (int nt = 0; nt < NT; ++nt)
+#pragma unroll
+        for (int j = 0; j < 4; ++j) part[(size_t)ks * BLK + ((r * NT + nt) * 4 + j) * MOE_NTH + tid] = acc[r][nt][j];
+    __threadfence();
+    __syncthreads();
+    if (tid == 0) ks_last = atomicAdd(pcnt, 1) == ksn - 1;
+    __syncthreads();
+    if (!ks_last) return false;
+    __threadfence();
+    for (int k = 0; k < ksn; ++k) {
+      if (k == ks) continue;
+#pragma unroll
+      for (int r = 0; r < R; ++r)
+#pragma unroll
+        for (int nt = 0; nt < NT; ++nt)
+#pragma unroll
+          for (int j = 0; j < 4; ++j) acc[r][nt][j] += ldcg_part(part + (size_t)k * BLK + ((r * NT + nt) * 4 + j) * MOE_NTH + tid);
+    }
+  }
 #pragma unroll
   for (int r = 0; r < R; ++r)
     epilogue<MODE, NT>(acc[r], ntl, col0, ce, lst, tile0 + r, gs, g, t, inter, yout, ss, nw1);
+  return true;
 }
 
 // B1: lane p gets the expert at sorted position p (routes descending, ties by index) and its count.
@@ -3746,9 +3791,12 @@ __device__ __forceinline__ void gemm_m(const U4* __restrict__ w1q, const U4* __r
   lpt_sort(c_raw, lane, c, perm);
 #endif
   int nch, items1, pre1, total1, items2, pre2, total2;
-  item_prefix(c, TM, 512 / TPC, lane, nch, items1, pre1, total1);
-  item_prefix(c, TM, 256 / TPC, lane, nch, items2, pre2, total2);
+  item_prefix(c, TM, 512 / TPC * MOE_KS1, lane, nch, items1, pre1, total1);
+  item_prefix(c, TM, 256 / TPC * MOE_KS2, lane, nch, items2, pre2, total2);
   int* done2 = done + 32 * maxch;
+  int* pc1 = done + 64 * maxch;                        // B6 counters: [expert][chunk][G1 tile group]
+  int* pc2 = pc1 + 32 * maxch * (512 / TPC);           //              [expert][chunk][G2 tile group]
+  constexpr int BLK = MOE_NTH * R * NT * 4;
   int* done3 = done + 64 * maxch;   // B2: [expert][chunk][8 K blocks of 64 G1 tiles]
   const int total12 = total1 + total2;
   const int total = total12 + (FIN ? M * QP : 0);
@@ -3799,27 +3847,38 @@ __device__ __forceinline__ void gemm_m(const U4* __restrict__ w1q, const U4* __r
     const int local = it - __shfl_sync(FULL, pre - items, es);
     const int ne = __shfl_sync(FULL, nch, es);
     const int ce = __shfl_sync(FULL, c, es);
-    const int tgi = local / ne;
-    const int chunk = local - tgi * ne;
+    const int tgk = local / ne;
+    const int chunk = local - tgk * ne;
+    const int ksn = first ? MOE_KS1 : MOE_KS2;
+    const int tgi = tgk / ksn, ks = tgk - (tgk / ksn) * ksn;
     const int col0 = chunk * TM;
     const int* lst = list + (size_t)e * M;
     int* dp = done + e * maxch + chunk;
     if (first) {
-      b_item<1, NT, R>(w1q, w1s, g1s[e], x, 512, e, tgi, col0, ce, lst, inter, yout, ss, nw1, nullptr, 0);
+      const int slot = (e * maxch + chunk) * (512 / TPC) + tgi;
+      const bool fin1 = b_item<1, NT, R>(w1q, w1s, g1s[e], x, 512, e, tgi, col0, ce, lst, inter, yout, ss, nw1, nullptr, 0,
+                                         ks * (8 / MOE_KS1), 8 / MOE_KS1, moe_part + (size_t)slot * MOE_KS1 * BLK,
+                                         pc1 + slot, ks, MOE_KS1);
       __threadfence();
       __syncthreads();
-      if (tid == 0) {
+      if (tid == 0 && fin1) {
         atomicAdd(dp, 1);
         if (MOE_SGREL) atomicAdd(done3 + (e * maxch + chunk) * 8 + (tgi * TPC) / 64, 1);
       }
       TRACE_END(1, e, chunk, tgi)
     } else {
+      bool fin2 = true;
       if (MOE_SGREL)
         b_item<2, NT, R>(w2q, w2s, g2s[e], inter, 256, e, tgi, col0, ce, lst, inter, yout, ss, nw1,
                          done3 + (e * maxch + chunk) * 8, 64 / TPC);
-      else
-        b_item<2, NT, R>(w2q, w2s, g2s[e], inter, 256, e, tgi, col0, ce, lst, inter, yout, ss, nw1, dp, 512 / TPC);
-      if (FIN) {
+      else {
+        const int slot = (e * maxch + chunk) * (256 / TPC) + tgi;
+        fin2 = b_item<2, NT, R>(w2q, w2s, g2s[e], inter, 256, e, tgi, col0, ce, lst, inter, yout, ss, nw1, dp, 512 / TPC,
+                                ks * (8 / MOE_KS2), 8 / MOE_KS2,
+                                moe_part + (size_t)32 * maxch * (512 / TPC) * MOE_KS1 * BLK + (size_t)slot * MOE_KS2 * BLK,
+                                pc2 + slot, ks, MOE_KS2);
+      }
+      if (FIN && fin2) {
         __threadfence();
         __syncthreads();
         if (tid == 0) atomicAdd(done2 + e * maxch + chunk, 1);
@@ -4795,6 +4854,11 @@ def _moe_geo_build(mw, plan, pdl=True, trace=False):
         kg = _KernelsD19(key[0], key[1], key[2], key[3], pdl=pdl, trace=trace, defs=key[4])
         # no "geo" in the copy: a reference cycle breaks the judge's recursive state-size count (H74b)
         mw["geo"][key] = dict({k: v for k, v in mw.items() if k != "geo"}, k=kg, nth=32 * key[3])
+        if any(str(f).startswith("MOE_KS") for f in key[4]):   # B6: partial-sum slots (T <= 8: one chunk per expert)
+            part = torch.empty((16 << 20,), dtype=torch.float32, device=mw["w13q"].device)
+            for mod in {id(kg.mod): kg.mod, id(getattr(kg, "mod_cg", kg.mod)): getattr(kg, "mod_cg", kg.mod)}.values():
+                mod.get_global("moe_part").copy_from_host(np.array([part.data_ptr()], dtype=np.uint64).ctypes.data, 8)
+            mw["geo"][key]["part"] = part
         _log(f"moe geometry {key} compiled in {kg.compile_s:.1f}s, pdl {kg.pdl is not None}")
     return mw["geo"][key]
 
@@ -4805,7 +4869,8 @@ def _cuda_moe_route(x, topk_ids, topk_weights, local_start, plan, state):
     tokens = x.shape[0]
     if "m" in plan:
         tm = 8 * plan["m"][1]
-        per = 10 if "MOE_SGREL=1" in (tuple(plan["geo"][2]) if len(plan.get("geo", ())) > 2 else ()) else 2
+        flags = tuple(plan["geo"][2]) if len(plan.get("geo", ())) > 2 else ()
+        per = 10 if "MOE_SGREL=1" in flags else 200 if any(f.startswith("MOE_KS") for f in flags) else 2
         bufs = _alloc(tokens, x.device, per * N_LOCAL * ((tokens + tm - 1) // tm))
     else:
         bufs = _alloc(tokens, x.device)
@@ -6360,7 +6425,9 @@ def _bench_h80v(state, weights, t0):
     mw0 = state["mw"]
     variants = [("lpt", ("MOE_LPT=1",), 4, None, (1, 8, 128, 256)), ("sgrel", ("MOE_SGREL=1",), 4, None, (1, 8, 128)),
                 ("lpt+sg", ("MOE_LPT=1", "MOE_SGREL=1"), 4, None, (128,)), ("w2c4", (), 2, ("mf", 1, 1, 4), (1,)),
-                ("w2c6", (), 2, ("mf", 1, 1, 6), (8,)), ("c4", (), 4, ("mf", 1, 1, 4), (1,))]
+                ("w2c6", (), 2, ("mf", 1, 1, 6), (8,)), ("c4", (), 4, ("mf", 1, 1, 4), (1,)),
+                ("ks2", ("MOE_KS1=2",), 4, None, (1, 8)), ("ks4", ("MOE_KS1=4",), 4, None, (1, 8)),
+                ("ks2b", ("MOE_KS1=2", "MOE_KS2=2"), 4, None, (1, 8))]
 
     def graph(fn):
         s_ = torch.cuda.Stream()
