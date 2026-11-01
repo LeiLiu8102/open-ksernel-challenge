@@ -61,11 +61,10 @@ def t(g):
     return 1000 * a.elapsed_time(e)
 
 
-VARIANTS = []   # (name, TH, hot spec, cold spec)
+VARIANTS = []   # (name, TH, hot spec, cold spec) -- H102b: sequential, each kernel on the full grid
 for th in (16, 32):
-    for hs in (("b", 4, 1, 1), ("b", 4, 1, 2), ("b", 4, 2, 1)):
-        VARIANTS.append((f"th{th} hot{hs[1]}{hs[2]}x{hs[3]}", th, hs, ("b", 2, 2, 2)))
-VARIANTS.append(("th16 hot41x1 cold223", 16, ("b", 4, 1, 1), ("b", 2, 2, 3)))
+    for hs in (("b", 4, 1, 2), ("b", 4, 2, 2), ("b", 4, 1, 3)):
+        VARIANTS.append((f"seq th{th} hot{hs[1]}{hs[2]}x{hs[3]}", th, hs, ("b", 2, 2, 3)))
 GEO = {}
 for name, th, hs, cs in VARIANTS:
     for filt, spec in ((1, hs), (2, cs)):
@@ -97,12 +96,8 @@ for T, (batch, q_len) in ((256, (32, 8)), (128, (16, 8))):
                 sub._launch_route(mw, inp, b)
                 main = torch.cuda.current_stream()
                 for mode in (1, 2):
-                    s_hot.wait_stream(main); s_cold.wait_stream(main)
-                    with torch.cuda.stream(s_hot):
-                        sub._launch_gemm(mh, mode, sh, inp, b)
-                    with torch.cuda.stream(s_cold):
-                        sub._launch_gemm(mc, mode, sc, inp, b)
-                    main.wait_stream(s_hot); main.wait_stream(s_cold)
+                    sub._launch_gemm(mh, mode, sh, inp, b)
+                    sub._launch_gemm(mc, mode, sc, inp, b)
                 sub._launch_fin(mw, inp, b)
                 return b["out"]
             out = run_v().clone()

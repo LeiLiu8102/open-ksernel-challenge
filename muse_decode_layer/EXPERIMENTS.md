@@ -1165,6 +1165,7 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-h102 tools/h100/run.sh --lock python muse_decode_layer/dev/h102_ab.py`.
 - Result (isolated MoE vs production): T256 +6..+34% (best th32 hot41x1 +6.0% / +24.6% on the two seeds), T128 +6..+35% (best th16 hot41x1 +6.3/+9.0%). Errors < 1e-3.
 - Decision: closed: splitting the grid between two concurrent kernels costs more (each kernel's tail, the G1 -> G2 join of both, half the slots for the cold bulk) than the hot experts' halved passes save; with the core issue-bound per pass (H89), fewer passes for 6 hot experts are worth < 10% of the MoE and the partition loses it.
+- Follow-up (same entry): sequential (each kernel on the full grid: G1 hot NT 4, G1 cold, G2 hot, G2 cold): T256 +10.9..+30.4%, T128 +6.9..+22.9%. Closed as well: production's NT 4 pass costs more than the passes it saves.
 
 ## H103 — Two accumulator sets per MoE tile (alternate k16 steps) to break the HMMA dependency chain (H100)
 
