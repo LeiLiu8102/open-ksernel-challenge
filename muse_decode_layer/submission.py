@@ -168,7 +168,7 @@ DENSE_TUNE_BUDGET_S = 200.0
 DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
 BENCH_D18 = False        # H71 (D18 diagnostic): H200 read-floor curve, production dense GEMMs vs floor, W-ring prototypes
 D18_BUDGET_S = 170.0
-BENCH_D18_GEMM = True    # H72 (D18 direction 1): Triton whole-M split-K and quack SM90 GEMM configs vs cuBLAS at T=128/256
+BENCH_D18_GEMM = False   # H72 (D18 direction 1): Triton whole-M split-K and quack SM90 GEMM configs vs cuBLAS at T=128/256
 TUNE_ATTN_PLANS = False  # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
 ATTN_TUNE_BUDGET_S = 150.0
 FUSE_BOUNDARY = False    # D14 step 2 (H65: structural negative on the H100, kept for the record): attention/ffn boundary norms as the o/unpooler gemv_mma epilogue (T <= 16)

@@ -1,4 +1,8 @@
-# Current state — 2026-10-31 PT (evening session: D17 H200 plan sweeps, D14 step 1)
+# Current state — 2026-10-31 PT (late: D18 dense-projection exception, closed H71/H72)
+
+Late session: the user opened D18 (new dense-projection kernel family, AGENTS.md Scope item 5) and raised `okc_submit.py` to 20 jobs per day; checks now return in about 5 minutes. H71 measured the H200 read floor (1.41 us + MB/3.94 TB/s), every dense GEMM vs floor (B1 1.11-1.44x, cuBLAS T128/256 1.14-1.67x; all gaps closed would be +8.3%, about 1.78x) and smem-ring transports (no better than register loads, direction 2 rejected). H72: Triton and quack GEMMs reach only 0.90-1.06x cuBLAS at T=128/256 on the H200, so direction 1 is closed under the 15% gate. `submission.py` kernel_fn = H70 (D18 benches off); judged best S03 1.6465x; checks H71 1.627x, H72 1.646x (same code). Largest uncovered dense gap: B1 at T=16 (22 us, 2.2% geomean upper bound).
+
+## Earlier the same day (D17 H200 plan sweeps, D14 step 1)
 
 Endpoint: `lei1liu@89.169.103.238` (ED25519 `SHA256:lNbGYAezgw3IylY3st5Nb7mbUwnmjy1ud2pbqGDmPxs`, RSA `SHA256:zjzTVBZqhfol32462Q/6aYceQ7yfsR+cV6m63HVIgXU`, hostname `computeinstance-e00ptp7a57z5qkc4t7`; verified this session, GPU idle, lock free). The H100 is ours and unlimited; the judge H200 allows 10 scored runs and 20 checks per problem per day (reset 00:00 UTC); submissions close 2026-11-04 23:59 PT.
 
