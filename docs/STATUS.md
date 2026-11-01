@@ -10,7 +10,7 @@ Late session: the user opened D18 (new dense-projection kernel family, AGENTS.md
 
 ## Earlier the same day (D17 H200 plan sweeps, D14 step 1)
 
-Endpoint: `lei1liu@89.169.103.238` (ED25519 `SHA256:lNbGYAezgw3IylY3st5Nb7mbUwnmjy1ud2pbqGDmPxs`, RSA `SHA256:zjzTVBZqhfol32462Q/6aYceQ7yfsR+cV6m63HVIgXU`, hostname `computeinstance-e00ptp7a57z5qkc4t7`; verified this session, GPU idle, lock free). The H100 is ours and unlimited; the judge H200 allows 10 scored runs and 20 checks per problem per day (reset 00:00 UTC); submissions close 2026-11-04 23:59 PT.
+Endpoint: `lei1liu@89.169.125.75` (VM restarted by the user 2026-11-01; same fingerprints and hostname) (ED25519 `SHA256:lNbGYAezgw3IylY3st5Nb7mbUwnmjy1ud2pbqGDmPxs`, RSA `SHA256:zjzTVBZqhfol32462Q/6aYceQ7yfsR+cV6m63HVIgXU`, hostname `computeinstance-e00ptp7a57z5qkc4t7`; verified this session, GPU idle, lock free). The H100 is ours and unlimited; the judge H200 allows 10 scored runs and 20 checks per problem per day (reset 00:00 UTC); submissions close 2026-11-04 23:59 PT.
 
 Scope (`AGENTS.md`, reset 2026-10-31): P0 choose every hardcoded plan on the H200 via `okc check` sweeps (D17), P1 glue fusion (D14), P3 PDL chain (D15); no from-scratch kernels before the deadline. Realistic target revised to `1.70-1.75x`: D17 proved the plans near-optimal on the H200; the remaining levers are D14 step 2 (boundary norms as GEMV epilogues) and D15 (PDL chain).
 
