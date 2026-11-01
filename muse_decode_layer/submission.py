@@ -168,6 +168,26 @@ DENSE_TUNE_BUDGET_S = 200.0
 DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
 TUNE_ATTN_PLANS = False  # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
 ATTN_TUNE_BUDGET_S = 150.0
+FUSE_BOUNDARY = False    # D14 step 2 (H65: structural negative on the H100, kept for the record): attention/ffn boundary norms as the o/unpooler gemv_mma epilogue (T <= 16)
+FUSE_MAX_TOKENS = 16
+# D15 (H58/H66): programmatic dependent launch on the layer's own kernels. Every PDL-launched kernel reads its
+# dependent inputs only after griddepcontrol.wait, with .cg loads (never .nc). Groups can be switched off.
+PDL_CHAIN = True
+PDL_GEMV = True      # gemv_mma (B1) through cuLaunchKernelEx
+PDL_MOE = True       # merged / split expert kernels at every bucket (production already used PDL at T=256)
+PDL_TRITON = True    # qk_prep, rmsnorm, ffn boundary
+PDL_ATTN = True      # attention kernels (bd, bd-combine, at v3, at slide)
+_HAS_GDC = hasattr(getattr(tl, "extra", None), "cuda") and hasattr(tl.extra.cuda, "gdc_wait")
+
+
+def _pdl_triton_kw():
+    return {"launch_pdl": True} if (_HAS_GDC and PDL_CHAIN and PDL_TRITON) else {}
+
+
+def _pdl_attn_kw():
+    return {"launch_pdl": True} if (_HAS_GDC and PDL_CHAIN and PDL_ATTN) else {}
+FUSE_MODE = 1            # 0 exact two barriers (ordered sums); 1 fp32-atomic sums, two barriers; 2 atomic, one barrier (rs from the
+                         # expansion sum(alpha s + beta p rf)^2 with p unrounded: h/r within bf16 rounding of the vendor)
 TUNE_MOE_PLANS = False   # D17(b): time mw_plans candidates (family, NT, R, CTAs/SM, PDL; merged vs split) per bucket
 MOE_TUNE_BUDGET_S = 150.0
 
@@ -183,6 +203,7 @@ def _qk_prep_kernel(qkv_ptr, pos_ptr, loc_ptr, cs_ptr, q_ptr, kc_ptr, vc_ptr, ks
                     ROPE: tl.constexpr, SCALED: tl.constexpr):
     """One token: RMSNorm of 16 q heads and 2 k heads (+ interleaved RoPE), q -> FP8 [16, 64],
     k and v -> FP8 cache row cache_loc[t]."""
+    _gdc_prologue()
     t = tl.program_id(0)
     row = qkv_ptr + t * 2304
     h = tl.arange(0, 32)[:, None]   # head: 0-15 q, 16-17 k
@@ -221,10 +242,22 @@ def _qk_prep_kernel(qkv_ptr, pos_ptr, loc_ptr, cs_ptr, q_ptr, kc_ptr, vc_ptr, ks
     tl.store(vc_ptr + loc * 128 + j, v.to(tl.float8e4nv))
 
 
+if _HAS_GDC:
+    @triton.jit
+    def _gdc_prologue():
+        tl.extra.cuda.gdc_launch_dependents()
+        tl.extra.cuda.gdc_wait()
+else:
+    @triton.jit
+    def _gdc_prologue():
+        pass
+
+
 @triton.jit
 def _ffn_boundary_kernel(s_ptr, f_ptr, wpf_ptr, a_ptr, b_ptr, wn_ptr, out_s_ptr, out_h_ptr,
                          NF: tl.constexpr):
     """stream2 = a * s + b * rms(f * wpf) (f zero past NF columns); h = rms(stream2) * wn."""
+    _gdc_prologue()
     t = tl.program_id(0)
     c = tl.arange(0, 8192)
     s = tl.load(s_ptr + t * 8192 + c)
@@ -604,6 +637,7 @@ def _attn_bd_kernel(q_ptr, kc_ptr, vc_ptr, pt_ptr, cseq_ptr, qkv_ptr, out_ptr, w
     block-diagonal [16, 128] FP16 operand (head h only in its KV head's 64 columns). The new
     token's k/v are already in the cache. Grid (splits, batch); the last split merges and
     applies RMSNorm x sigmoid(gate)."""
+    _gdc_prologue()
     s = tl.program_id(0)
     b = tl.program_id(1)
     seq = tl.load(cseq_ptr + b)
@@ -702,6 +736,7 @@ def _local_ids_kernel(ids_ptr, start_ptr, out_ptr, R, BLOCK: tl.constexpr):
 @triton.jit
 def _rmsnorm_rows_kernel(x_ptr, w_ptr, out_ptr, N: tl.constexpr, EPS: tl.constexpr):
     """out = bf16(x * rsqrt(mean(x^2) + eps) * w), one row per program (w = 1 + weight, FP32)."""
+    _gdc_prologue()
     t = tl.program_id(0)
     c = tl.arange(0, N)
     x = tl.load(x_ptr + t * N + c).to(tl.float32)
@@ -715,6 +750,7 @@ def _router_gemv_kernel(x_ptr, w_ptr, out_ptr, T, K: tl.constexpr, BN: tl.conste
     """out[T, 256] += x[T, K] @ w[256, K]^T in FP32 (CUDA-core FMAs, no TF32), split-K with atomics
     into a zeroed out; for the router at up to 8 tokens. The [BN, TP, BK] products accumulate across
     the K loop and are reduced once at the end."""
+    _gdc_prologue()
     pid_n = tl.program_id(0)
     pid_k = tl.program_id(1)
     n = pid_n * BN + tl.arange(0, BN)
@@ -757,6 +793,7 @@ def _router_dot_kernel(x_ptr, whl_ptr, out_ptr, T, K: tl.constexpr, BN: tl.const
 def _attn_bd_combine_kernel(ws_o_ptr, ws_ml_ptr, qkv_ptr, vs_ptr, out_ptr, n_splits, qkv_stride,
                             S_PAD: tl.constexpr):
     """Merge the bd kernel's split partials for one (request, query head), then RMSNorm x sigmoid(gate)."""
+    _gdc_prologue()
     b = tl.program_id(0)
     r = tl.program_id(1)
     sp = tl.arange(0, S_PAD)
@@ -963,6 +1000,7 @@ def _at_attn_kernel(
     N_MERGE: tl.constexpr, RG: tl.constexpr, QK_FP8: tl.constexpr, EPS: tl.constexpr,
     SPLIT_AXIS0: tl.constexpr, EXP16: tl.constexpr, LAZY: tl.constexpr,
 ):
+    _gdc_prologue()
     G: tl.constexpr = HQ // HKV
     M: tl.constexpr = L * G            # real rows per kv head
     TR: tl.constexpr = HPC * M         # real rows of the group
@@ -1145,6 +1183,7 @@ def _at_slide_kernel(
     loads (seq_lens -> page table -> K/V rows) first; program SPLITS-1 takes the block's new
     keys/values (normalize, rope, store to the cache, attend causally). The last program to
     arrive for a (request, kv head) merges all partials in one pass."""
+    _gdc_prologue()
     G: tl.constexpr = HQ // HKV
     M: tl.constexpr = L * G
     s = tl.program_id(0)
@@ -1367,7 +1406,7 @@ def _at_attention(data, plan=None):
         HQ=hq, HKV=hkv, D=d, L=L, PAGE=page, WINDOW=cfg["window"], ROPE=rope, HPC=hpc,
         BLOCK_N=bn, M_PAD=m_pad, L_PAD=l_pad, ONE_SPLIT=splits == 1, S_PAD=s_pad, SC=sc,
         N_MERGE=n_merge, RG=rg, QK_FP8=bool(qk_fp8), EPS=AT_RMS_EPS, SPLIT_AXIS0=axis0, EXP16=exp16, LAZY=lazy,
-        num_warps=warps, num_stages=stages,
+        num_warps=warps, num_stages=stages, **_pdl_attn_kw(),
     )
     return out
 
@@ -1397,7 +1436,7 @@ def _at_sliding(data, plan):
         page_table.stride(0), qkv.stride(0), cfg["qk_scale_factor"] * cfg["sm_scale"] * AT_LOG2E,
         HQ=hq, HKV=hkv, D=d, L=L, PAGE=page, WINDOW=window, SPLITS=splits,
         BLOCK_N=bn, M_PAD=m_pad, L_PAD=max(16, triton.next_power_of_2(L)), S_PAD=s_pad, SC=sc, EPS=AT_RMS_EPS,
-        num_warps=warps, num_stages=stages,
+        num_warps=warps, num_stages=stages, **_pdl_attn_kw(),
     )
     return out
 
@@ -2173,7 +2212,7 @@ __device__ __forceinline__ u32 ldg32s(const void* p) {
 }
 __device__ __forceinline__ u32 ldg_x(const bf16_t* p) {
     u32 r;
-    asm volatile("ld.global.nc.u32 %0, [%1];" : "=r"(r) : "l"(p));
+    asm volatile("ld.global.cg.u32 %0, [%1];" : "=r"(r) : "l"(p));  // x: written by the PDL predecessor -> no .nc
     return r;
 }
 __device__ __forceinline__ int ld_pin(const int* p) {
@@ -2197,7 +2236,7 @@ __device__ __forceinline__ void ldsm_x2(u32 addr, u32& r0, u32& r1) {
 }
 __device__ __forceinline__ uint4 ldg_x128(const bf16_t* p) {
     uint4 r;
-    asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+    asm volatile("ld.global.cg.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));  // x: .cg (PDL)
     return r;
 }
 __device__ __forceinline__ u32 prmt(u32 a, u32 b, u32 sel) {
@@ -2224,6 +2263,17 @@ __device__ __forceinline__ void store_out(void* out, long idx, float v) {
     asm("cvt.rn.bf16.f32 %0, %1;" : "=h"(h) : "f"(v));
     ((bf16_t*)out)[idx] = h;
 #endif
+}
+// Round-trip through bf16 (what the next kernel would read back).
+__device__ __forceinline__ float bfr(float v) {
+    unsigned short h;
+    asm("cvt.rn.bf16.f32 %0, %1;" : "=h"(h) : "f"(v));
+    return bf2f(h);
+}
+__device__ __forceinline__ float warp_sum(float v) {
+#pragma unroll
+    for (int o = 16; o > 0; o >>= 1) v += __shfl_xor_sync(0xffffffffu, v, o);
+    return v;
 }
 __device__ __forceinline__ u32 smem_addr(const void* p) {
     u32 r;
@@ -2337,13 +2387,21 @@ extern "C" __global__ void __launch_bounds__(32 * R * KW) CLUSTER_ATTR
 gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int* esc_kp, const u32* esc_val,
          const char* la, const char* lb, int base_lo, const int* esc_off_lo, const int* esc_kp_lo, const u32* esc_val_lo,
          const bf16_t* __restrict__ x, void* __restrict__ out, float* __restrict__ ws, int* __restrict__ cnt,
-         int m, int n, int K, int k_per_cta)
+         int m, int n, int K, int k_per_cta,
+         // FUSE > 0 (D14 step 2): the layer boundary as this GEMV's epilogue. s_in/s_out fp32 [m, HID] residual
+         // stream; alpha/beta fp32 [HID]; wpost (FUSE 2) / wpre bf16 [HID]; h_out bf16 [m, HID]; r_out fp32 [m, HID]
+         // when has_router; part [2, NTOK, gridDim.x] and tot [2, NTOK] partial/total sums; sync[5] counters/flags.
+         const float* __restrict__ s_in, const float* __restrict__ alpha, const float* __restrict__ beta,
+         const bf16_t* __restrict__ wpost, const bf16_t* __restrict__ wpre, float* __restrict__ s_out,
+         bf16_t* __restrict__ h_out, float* __restrict__ r_out, float* __restrict__ part, float* __restrict__ tot,
+         int* __restrict__ sync, int has_router)
 {
     // Warp (r, kw) owns RW consecutive row blocks of 16 rows and the kw-th K slice of this CTA's K range.
     // k is permuted per 32-k super-block (pack_frag), so each lane's x for a pair of k-blocks is one
     // 16-byte load, reused for all RW row blocks.
     extern __shared__ __align__(16) float red[];   // [KW][R*RW*16][NTOK]
     __shared__ int is_last;
+    asm volatile("griddepcontrol.launch_dependents;" :::);
     const int warp = threadIdx.x >> 5, lane = threadIdx.x & 31;
     const int r = warp % R, kw = warp / R;
     const int g = lane >> 2, t = lane & 3;
@@ -2403,6 +2461,11 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
                 bufl[u][rr][h] = frag_load(lo, f0[rr] + (2 * u + h) * 32);
 #endif
             }
+    }
+    // Weights do not depend on the previous kernel; x does (programmatic dependent launch).
+    asm volatile("griddepcontrol.wait;" ::: "memory");
+#pragma unroll
+    for (int u = 0; u < U; ++u) {
 #pragma unroll
         for (int j = 0; j < NT; ++j) {
             if (tv[j]) xb[u][j] = ldg_x128(xq[j] + 32 * u);
@@ -2511,7 +2574,307 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
             else atomicAdd(ws + (n0 + row) * NTOK + tok, v);
         }
     }
-    if (S == 1) return;
+    if (S == 1) {
+#if FUSE
+        // Boundary epilogue (all gridDim.x CTAs co-resident; the host checks occupancy, G a power of two, HID/G <= BT).
+        // post = bf16(out) [FUSE 1] or bf16(bf16(out) * wpost) [FUSE 2]; nb = bf16(post * rsqrt(mean post^2 + 1e-8));
+        // s2 = alpha * s + beta * nb (fp32 out); h = bf16(s2 * rsqrt(mean s2^2 + 1e-5) * wpre); r = that value unrounded.
+        // Every global read of the phase is issued before its use (compile-time unrolled); reductions are fixed-order.
+#define BT (32 * R * KW)
+#define PT ((512 + BT - 1) / BT)
+        const int HID = 8192;
+        const int G = gridDim.x;
+        const int tid = threadIdx.x;
+        const int nwarps = BT >> 5;
+        const int chunk = HID / G;                 // columns of this CTA in phase B (power of two, <= BT)
+        const int c0 = blockIdx.x * chunk;
+        const int width = chunk < 32 ? chunk : 32; // shuffle segment
+        __shared__ float pa[NTOK];
+        __shared__ float tl[2 * NTOK];
+        __shared__ float seg[BT / 8 + 1];
+        __shared__ float wsum[32];
+        // Phase A: this CTA's rows -> per-token partial sums of post^2 (smem reads only).
+        for (int tok = warp; tok < m; tok += nwarps) {
+            float a = 0.f;
+            for (int row = lane; row < rows; row += 32) {
+                float v = 0.f;
+#pragma unroll
+                for (int q = 0; q < KW; ++q) v += red[q * total + row * NTOK + tok];
+                float b = bfr(v);
+#if FUSE == 2
+                b = bfr(b * bf2f(wpost[n0 + row]));
+#endif
+                a = fmaf(b, b, a);
+            }
+            a = warp_sum(a);
+            if (lane == 0) pa[tok] = a;
+        }
+        __syncthreads();
+#if FUSE_MODE == 0
+        for (int phase = 0; phase < 2; ++phase) {
+            // ---- arrive: publish this CTA's per-token partials, count arrivals
+            if (tid < m) part[(phase * NTOK + tid) * G + blockIdx.x] = pa[tid];
+            __threadfence();
+            __syncthreads();
+            if (tid == 0) is_last = atomicAdd(sync + 2 * phase, 1) == G - 1;
+            __syncthreads();
+            if (is_last) {
+                // last-arriving CTA: every partial loaded up front, then one fixed-order block reduction per token
+                __threadfence();
+                float v[NTOK * PT];
+#pragma unroll
+                for (int tok = 0; tok < NTOK; ++tok)
+#pragma unroll
+                    for (int j = 0; j < PT; ++j) {
+                        const int c = tid + j * BT;
+                        v[tok * PT + j] = (tok < m && c < G) ? __ldcg(part + (phase * NTOK + tok) * G + c) : 0.f;
+                    }
+#pragma unroll
+                for (int tok = 0; tok < NTOK; ++tok) {
+                    if (tok < m) {
+                        float a = 0.f;
+#pragma unroll
+                        for (int j = 0; j < PT; ++j) a += v[tok * PT + j];
+                        a = warp_sum(a);
+                        if (lane == 0) wsum[warp] = a;
+                        __syncthreads();
+                        if (warp == 0) {
+                            float b = lane < nwarps ? wsum[lane] : 0.f;
+                            b = warp_sum(b);
+                            if (lane == 0) tot[phase * NTOK + tok] = b;
+                        }
+                        __syncthreads();
+                    }
+                }
+                __threadfence();
+                __syncthreads();
+                if (tid == 0) atomicExch(sync + 2 * phase + 1, 1);
+            } else if (tid == 0) {
+                while (*((volatile int*)(sync + 2 * phase + 1)) == 0) __nanosleep(64);
+            }
+            __syncthreads();
+            __threadfence();
+            if (tid < m) {
+                tl[phase * NTOK + tid] = __ldcg(tot + phase * NTOK + tid);
+                pa[tid] = 0.f;
+            }
+            __syncthreads();
+            // ---- phase B: (token, column) pairs over all threads, chunk columns per token, rounds of BT pairs
+            const int rounds = (m * chunk + BT - 1) / BT;
+            for (int i = 0; i < rounds; ++i) {
+                const int pidx = tid + i * BT;
+                const int tok = pidx / chunk, cc = pidx - tok * chunk;
+                const int col = c0 + cc;
+                float val = 0.f;
+                if (tok < m) {
+                    const long idx = (long)tok * HID + col;
+                    if (phase == 0) {
+                        float b = 0.f;
+                        if (col < n) b = bf2f(__ldcg((const unsigned short*)out + (long)tok * n + col));
+#if FUSE == 2
+                        b = bfr(b * bf2f(wpost[col]));
+#endif
+                        const float rf = rsqrtf(tl[tok] / (float)HID + 1e-8f);
+                        const float nb = bfr(b * rf);
+                        const float s2 = alpha[col] * s_in[idx] + beta[col] * nb;
+                        s_out[idx] = s2;
+                        val = s2 * s2;
+                    } else {
+                        const float rs = rsqrtf(tl[NTOK + tok] / (float)HID + 1e-5f);
+                        const float hf = s_out[idx] * rs * bf2f(wpre[col]);
+                        unsigned short hb;
+                        asm("cvt.rn.bf16.f32 %0, %1;" : "=h"(hb) : "f"(hf));
+                        h_out[idx] = hb;
+                        if (has_router) r_out[idx] = hf;
+                    }
+                }
+                if (phase == 0) {
+                    // fixed-order segment reduction: `width` lanes per segment, then the token's segments
+                    for (int o = width >> 1; o > 0; o >>= 1) val += __shfl_xor_sync(0xffffffffu, val, o);
+                    __syncthreads();
+                    if ((lane & (width - 1)) == 0) seg[tid / width] = val;
+                    __syncthreads();
+                    if (tid < m) {
+                        const int start = tid * chunk - i * BT;     // first pair of token tid in this round
+                        if (start >= 0 && start < BT) {
+                            float a = 0.f;
+                            const int nseg = chunk / width;
+                            for (int q = 0; q < nseg; ++q) a += seg[start / width + q];
+                            pa[tid] += a;
+                        }
+                    }
+                    __syncthreads();
+                }
+            }
+        }
+#else
+        // ---- FUSE_MODE 1/2: per-token sums accumulate in tot[] with fp32 atomics (like the split-K REDUCE plans);
+        // one arrival counter per barrier, every CTA spins until it reads G.
+        __shared__ float pb[3 * NTOK];
+#if FUSE_MODE == 2
+        // own rows: B = sum alpha beta s p, C = sum beta^2 p^2 (p unrounded by rf); chunk columns: A = sum alpha^2 s^2
+        for (int tok = warp; tok < m; tok += nwarps) {
+            float bsum = 0.f, csum = 0.f;
+            for (int row = lane; row < rows; row += 32) {
+                float v = 0.f;
+#pragma unroll
+                for (int q = 0; q < KW; ++q) v += red[q * total + row * NTOK + tok];
+                float b = bfr(v);
+#if FUSE == 2
+                b = bfr(b * bf2f(wpost[n0 + row]));
+#endif
+                const int col = n0 + row;
+                const float be = beta[col];
+                bsum = fmaf(alpha[col] * be * s_in[(long)tok * HID + col], b, bsum);
+                csum = fmaf(be * b, be * b, csum);
+            }
+            bsum = warp_sum(bsum);
+            csum = warp_sum(csum);
+            if (lane == 0) { pb[NTOK + tok] = bsum; pb[2 * NTOK + tok] = csum; }
+        }
+        if (tid < NTOK) pb[tid] = 0.f;
+        __syncthreads();
+        {
+            const int rounds = (m * chunk + BT - 1) / BT;
+            for (int i = 0; i < rounds; ++i) {
+                const int pidx = tid + i * BT;
+                const int tok = pidx / chunk, cc = pidx - tok * chunk;
+                float val = 0.f;
+                if (tok < m) {
+                    const int col = c0 + cc;
+                    const float t = alpha[col] * s_in[(long)tok * HID + col];
+                    val = t * t;
+                }
+                for (int o = width >> 1; o > 0; o >>= 1) val += __shfl_xor_sync(0xffffffffu, val, o);
+                __syncthreads();
+                if ((lane & (width - 1)) == 0) seg[tid / width] = val;
+                __syncthreads();
+                if (tid < m) {
+                    const int start = tid * chunk - i * BT;
+                    if (start >= 0 && start < BT) {
+                        float a = 0.f;
+                        const int nseg = chunk / width;
+                        for (int q = 0; q < nseg; ++q) a += seg[start / width + q];
+                        pb[tid] += a;
+                    }
+                }
+                __syncthreads();
+            }
+        }
+        if (tid < m) {
+            atomicAdd(tot + NTOK + tid, pb[tid]);
+            atomicAdd(tot + 2 * NTOK + tid, pb[NTOK + tid]);
+            atomicAdd(tot + 3 * NTOK + tid, pb[2 * NTOK + tid]);
+        }
+#endif
+        if (tid < m) atomicAdd(tot + tid, pa[tid]);
+        __threadfence();
+        __syncthreads();
+        if (tid == 0) {
+            atomicAdd(sync + 0, 1);
+            while (*((volatile int*)(sync + 0)) < G) __nanosleep(64);
+        }
+        __syncthreads();
+        __threadfence();
+        if (tid < m) {
+            tl[tid] = __ldcg(tot + tid);
+#if FUSE_MODE == 2
+            const float rf0 = rsqrtf(tl[tid] / (float)HID + 1e-8f);
+            const float A = __ldcg(tot + NTOK + tid), Bv = __ldcg(tot + 2 * NTOK + tid), C = __ldcg(tot + 3 * NTOK + tid);
+            tl[NTOK + tid] = fmaf(2.f * rf0, Bv, fmaf(rf0 * rf0, C, A));
+#endif
+            pa[tid] = 0.f;
+        }
+        __syncthreads();
+        {
+            const int rounds = (m * chunk + BT - 1) / BT;
+            for (int i = 0; i < rounds; ++i) {
+                const int pidx = tid + i * BT;
+                const int tok = pidx / chunk, cc = pidx - tok * chunk;
+                const int col = c0 + cc;
+                float val = 0.f;
+                if (tok < m) {
+                    const long idx = (long)tok * HID + col;
+                    float b = 0.f;
+                    if (col < n) b = bf2f(__ldcg((const unsigned short*)out + (long)tok * n + col));
+#if FUSE == 2
+                    b = bfr(b * bf2f(wpost[col]));
+#endif
+                    const float rf = rsqrtf(tl[tok] / (float)HID + 1e-8f);
+                    const float nb = bfr(b * rf);
+                    const float s2 = alpha[col] * s_in[idx] + beta[col] * nb;
+                    s_out[idx] = s2;
+#if FUSE_MODE == 2
+                    const float rs = rsqrtf(tl[NTOK + tok] / (float)HID + 1e-5f);
+                    const float hf = s2 * rs * bf2f(wpre[col]);
+                    unsigned short hb;
+                    asm("cvt.rn.bf16.f32 %0, %1;" : "=h"(hb) : "f"(hf));
+                    h_out[idx] = hb;
+                    if (has_router) r_out[idx] = hf;
+#else
+                    val = s2 * s2;
+#endif
+                }
+#if FUSE_MODE == 1
+                for (int o = width >> 1; o > 0; o >>= 1) val += __shfl_xor_sync(0xffffffffu, val, o);
+                __syncthreads();
+                if ((lane & (width - 1)) == 0) seg[tid / width] = val;
+                __syncthreads();
+                if (tid < m) {
+                    const int start = tid * chunk - i * BT;
+                    if (start >= 0 && start < BT) {
+                        float a = 0.f;
+                        const int nseg = chunk / width;
+                        for (int q = 0; q < nseg; ++q) a += seg[start / width + q];
+                        pa[tid] += a;
+                    }
+                }
+                __syncthreads();
+#endif
+            }
+        }
+#if FUSE_MODE == 1
+        if (tid < m) atomicAdd(tot + NTOK + tid, pa[tid]);
+        __threadfence();
+        __syncthreads();
+        if (tid == 0) {
+            atomicAdd(sync + 2, 1);
+            while (*((volatile int*)(sync + 2)) < G) __nanosleep(64);
+        }
+        __syncthreads();
+        __threadfence();
+        if (tid < m) tl[NTOK + tid] = __ldcg(tot + NTOK + tid);
+        __syncthreads();
+        {
+            const int rounds = (m * chunk + BT - 1) / BT;
+            for (int i = 0; i < rounds; ++i) {
+                const int pidx = tid + i * BT;
+                const int tok = pidx / chunk, cc = pidx - tok * chunk;
+                if (tok < m) {
+                    const long idx = (long)tok * HID + c0 + cc;
+                    const float rs = rsqrtf(tl[NTOK + tok] / (float)HID + 1e-5f);
+                    const float hf = s_out[idx] * rs * bf2f(wpre[c0 + cc]);
+                    unsigned short hb;
+                    asm("cvt.rn.bf16.f32 %0, %1;" : "=h"(hb) : "f"(hf));
+                    h_out[idx] = hb;
+                    if (has_router) r_out[idx] = hf;
+                }
+            }
+        }
+#endif
+#endif
+        // Reset the counters and sums once every CTA has passed every wait (graph replays reuse them).
+        __syncthreads();
+        if (tid == 0 && atomicAdd(sync + 4, 1) == G - 1) {
+            sync[0] = 0; sync[1] = 0; sync[2] = 0; sync[3] = 0; sync[4] = 0;
+            for (int i = 0; i < 4 * NTOK; ++i) tot[i] = 0.f;
+            __threadfence();
+        }
+#undef BT
+#undef PT
+#endif
+        return;
+    }
     __threadfence();
     __syncthreads();
     if (threadIdx.x == 0) is_last = atomicAdd(cnt + blockIdx.x, 1) == S - 1;
@@ -2534,11 +2897,12 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
 _bp_b1_modules = {}
 
 
-def _bp_b1_kernel(ntok, R, RW, KW, U, hilo, out_f32, comp, cluster):
-    key = (ntok, R, RW, KW, U, hilo, out_f32, comp, cluster)
+def _bp_b1_kernel(ntok, R, RW, KW, U, hilo, out_f32, comp, cluster, fuse=0):
+    key = (ntok, R, RW, KW, U, hilo, out_f32, comp, cluster, fuse, FUSE_MODE if fuse else 0)
     if key not in _bp_b1_modules:
         opts = ("--std=c++17", "-arch=sm_90", f"-DNTOK={ntok}", f"-DR={R}", f"-DRW={RW}", f"-DKW={KW}", f"-DU={U}",
-                f"-DHILO={int(hilo)}", f"-DOUTF32={int(out_f32)}", f"-DCOMP={int(comp)}", f"-DCLUSTER={cluster}")
+                f"-DHILO={int(hilo)}", f"-DOUTF32={int(out_f32)}", f"-DCOMP={int(comp)}", f"-DCLUSTER={cluster}",
+                f"-DFUSE={int(fuse)}", f"-DFUSE_MODE={FUSE_MODE if fuse else 0}")
         _bp_b1_modules[key] = cp.RawModule(code=_bp_b1_SRC, options=opts).get_function("gemv_mma")
     return _bp_b1_modules[key]
 
@@ -2610,7 +2974,7 @@ class _bp_b1_Packed:
         assert bool(((dec == bits) | ~inwin).all()), "12-bit decode mismatch"
 
 
-def _bp_b1_launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False):
+def _bp_b1_launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False, fuse=0, fargs=None):
     """cfg = (ntok, R, RW, KW, U, S): R x RW row blocks and KW K-slices per CTA, U k-block pairs in flight
     per warp, S split-K CTAs. x [m, K] bf16; hi/lo: _bp_b1_Packed (k-permuted); out [m, n] (bf16, or f32 with lo)."""
     ntok, R, RW, KW, U, S = cfg
@@ -2618,19 +2982,39 @@ def _bp_b1_launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False):
     n = out.shape[1]
     hilo = lo is not None
     assert hi.kperm, "the _bp_b1_kernel reads k-permuted fragments"
-    fn = _bp_b1_kernel(ntok, R, RW, KW, U, hilo, out.dtype == torch.float32, hi.comp, S if cluster and S > 1 else 0)
+    fn = _bp_b1_kernel(ntok, R, RW, KW, U, hilo, out.dtype == torch.float32, hi.comp, S if cluster and S > 1 else 0, fuse)
     smem = KW * R * RW * 16 * ntok * 4
     if smem > 48 * 1024:
         fn.max_dynamic_shared_size_bytes = smem
     stream = cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream)
     p = lambda t: np.uint64(t.data_ptr()) if t is not None else np.uint64(0)
     src = lo if hilo else hi
-    fn((n // 16 // (R * RW), S), (32 * R * KW,),
-       (p(hi.a), p(hi.b), np.int32(hi.base), p(hi.esc_off), p(hi.esc_kp), p(hi.esc_val),
-        p(src.a), p(src.b), np.int32(src.base), p(src.esc_off), p(src.esc_kp), p(src.esc_val),
-        p(x), p(out), p(ws), p(cnt), np.int32(m), np.int32(n), np.int32(K), np.int32(K // S)),
-       shared_mem=smem, stream=stream)
+    if fuse:  # fargs = (s_in, alpha, beta, wpost, wpre, s_out, h_out, r_out, part, tot, sync, has_router)
+        extra = tuple(p(t) for t in fargs[:11]) + (np.int32(fargs[11]),)
+    else:
+        extra = tuple([np.uint64(0)] * 11) + (np.int32(0),)
+    args = (p(hi.a), p(hi.b), np.int32(hi.base), p(hi.esc_off), p(hi.esc_kp), p(hi.esc_val),
+            p(src.a), p(src.b), np.int32(src.base), p(src.esc_off), p(src.esc_kp), p(src.esc_val),
+            p(x), p(out), p(ws), p(cnt), np.int32(m), np.int32(n), np.int32(K), np.int32(K // S)) + extra
+    grid = (n // 16 // (R * RW), S)
+    if PDL_CHAIN and PDL_GEMV and not (cluster and S > 1) and _pdl_launcher() is not None:
+        _pdl_launcher().launch(_fptr(fn), grid, 32 * R * KW, smem, torch.cuda.current_stream().cuda_stream, args)
+        return out
+    fn(grid, (32 * R * KW,), args, shared_mem=smem, stream=stream)
     return out
+
+
+_PDL_LAUNCHER = [None, False]
+
+
+def _pdl_launcher():
+    if not _PDL_LAUNCHER[1]:
+        _PDL_LAUNCHER[1] = True
+        try:
+            _PDL_LAUNCHER[0] = _PDL()
+        except Exception as exc:  # noqa: BLE001
+            _log(f"PDL launcher unavailable: {exc!r}")
+    return _PDL_LAUNCHER[0]
 
 
 def _bp_b1_valid(cfg, m, n, K):
@@ -2652,12 +3036,13 @@ BP_B1_PLANS = {
     # H100-tuned plan (o at T <= 8 replaces the compressed "c" kernel); the rest are the H14/H16 H100 winners.
     ("qkv_gate", 2304, 1): ((8, 1, 1, 8, 4, 1), False),
     ("o", 8192, 1): ((8, 2, 1, 8, 2, 1), False),           # H59: 10.7 vs 11.3 us
-    ("unpooler", 1024, 1): ((8, 2, 1, 4, 2, 8), True),     # H59: 9.8 vs 10.4
+    ("unpooler", 1024, 1): ((8, 1, 1, 8, 8, 1), False),    # H59: 10.0 (cluster (8,2,1,4,2,8) 9.8; S=1 for the fused epilogue)
     ("qkv_gate", 2304, 8): ((8, 2, 1, 4, 4, 4), True),     # H59: 16.3 vs 16.9
     ("o", 8192, 8): ((8, 1, 1, 8, 2, 1), False),           # H59: 11.1 vs 11.6
     ("pooler", 4096, 8): ((8, 1, 1, 8, 4, 1), False),
-    ("unpooler", 1024, 8): ((8, 1, 1, 8, 2, 4), True),     # H59: 9.8 vs 10.6
+    ("unpooler", 1024, 8): ((8, 1, 1, 8, 8, 1), False),    # H59: 10.0 (cluster (8,1,1,8,2,4) 9.8; S=1 for the fused epilogue)
     ("qkv_gate", 2304, 16): ((16, 1, 2, 4, 4, 4), True),
+    ("o", 8192, 16): ((16, 1, 1, 4, 4, 1), False),         # H59: 12.0 vs Triton p 11.5; B1 so the boundary can fuse
     ("pooler", 4096, 16): ((16, 2, 1, 4, 8, 1), False),    # H59: 24.2 vs 25.0
     ("unpooler", 8192, 16): ((16, 1, 1, 4, 4, 1), False),  # H59: 22.7 vs 23.4
     ("router", 256, 16): ((16, 1, 1, 8, 2, 8), True),
@@ -2692,7 +3077,7 @@ __device__ __forceinline__ U4 ld_stream(const U4* p) {
 }
 __device__ __forceinline__ U4 ld_nc(const void* p) {
   U4 r;
-  asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];"
+  asm volatile("ld.global.cg.v4.u32 {%0,%1,%2,%3}, [%4];"  /* activations: .cg not .nc under PDL */
                : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
   return r;
 }
@@ -3775,7 +4160,8 @@ class _PDL:
     def launch(self, fptr, grid, block, smem, stream, args):
         cu = self.cu
         cfg = cu.CUlaunchConfig()
-        cfg.gridDimX, cfg.gridDimY, cfg.gridDimZ = grid, 1, 1
+        gx, gy, gz = (tuple(grid) + (1, 1))[:3] if isinstance(grid, (tuple, list)) else (grid, 1, 1)
+        cfg.gridDimX, cfg.gridDimY, cfg.gridDimZ = gx, gy, gz
         cfg.blockDimX, cfg.blockDimY, cfg.blockDimZ = block, 1, 1
         cfg.sharedMemBytes = smem
         cfg.hStream = cu.CUstream(stream)
@@ -3860,7 +4246,7 @@ def _launch_merged(state, spec, inp, b):
                       (_p(state["w13q"]), _p(state["w13s"]), _p(state["g13"]), _p(state["w2q"]), _p(state["w2s"]),
                        _p(state["g2"]), _p(x), _p(b["cnt"]), _p(b["lst"]), _i(m), _p(b["inter"]), _p(b["y"]),
                        _p(b["ss"]), _p(state["nw1"]), _p(b["done"]), _i(maxch), _p(ids), _p(tw), _p(start),
-                       _p(b["pos"]), _p(b["out"])), _smem_bytes(("b", nt, r, 1)))
+                       _p(b["pos"]), _p(b["out"])), _smem_bytes(("b", nt, r, 1)), pdl=state.get("pdl", False))
 
 
 # <<< muse_moe_w4a16 kernels
@@ -3917,6 +4303,39 @@ def _bp_b1_project(x, layer, n, state, plan):
                          cfg, lo, cluster=cluster)
 
 
+def _fuse_plan(state, layer, n, tokens):
+    """The B1 plan for (layer, n, bucket) when the boundary epilogue may run on it (S == 1, no cluster,
+    co-resident grid, exactness check passed), else None."""
+    fz = state.get("fuse")
+    if not FUSE_BOUNDARY or not fz or tokens > FUSE_MAX_TOKENS or not state.get("use_bp_b1"):
+        return None
+    kind = 1 if layer == "o" else 2
+    if not fz["ok"].get(kind):
+        return None
+    plan = state["bp"]["b1_plans"].get((layer, n, _bp_bucket(tokens)))
+    if plan is None or plan[1] or plan[0][5] != 1 or not fz["grid_ok"].get((layer, n, plan)):
+        return None
+    return plan
+
+
+def _bp_b1_boundary(x, layer, n, state, plan, s_in, kind, want_router):
+    """o (kind 1, attention boundary) / unpooler (kind 2, ffn boundary) GEMV with the boundary as its epilogue
+    (D14 step 2). Returns (h bf16 [T, HIDDEN], new stream fp32 [T, HIDDEN], router fp32 [T, HIDDEN] or None)."""
+    bp, fz = state["bp"], state["fuse"]
+    cfg, _ = plan
+    tokens = x.shape[0]
+    out = torch.empty((tokens, n), dtype=torch.bfloat16, device=x.device)
+    h = torch.empty((tokens, HIDDEN), dtype=torch.bfloat16, device=x.device)
+    s_out = torch.empty((tokens, HIDDEN), dtype=torch.float32, device=x.device)
+    r = torch.empty((tokens, HIDDEN), dtype=torch.float32, device=x.device) if want_router else None
+    w = fz[kind]
+    fargs = (s_in.contiguous(), w["alpha"], w["beta"], w["wpost"], w["wpre"], s_out, h, r,
+             fz["part"][kind], fz["tot"][kind], fz["sync"][kind], int(want_router))
+    _bp_b1_launch(x.contiguous(), bp["b1_packed"][(layer, n)], out, bp["cuda_ws"], bp["cuda_cnt"], cfg, None,
+                  cluster=False, fuse=kind, fargs=fargs)
+    return h, s_out, r
+
+
 def _dense(x, layer, n, state):
     """x @ W[:n].T for a BF16 projection: muse_bf16_proj's plan for (layer, n, bucket) if any, else cuBLAS."""
     m = x.shape[0]
@@ -3956,7 +4375,7 @@ def _attn_glue_triton(qkv, data, state):
     _qk_prep_kernel[(tokens,)](
         qkv, data["positions"], data["cache_loc"], state["cos_sin"], q8, data["k_cache"], data["v_cache"],
         data["k_scale"], data["v_scale"], ROPE=bool(cfg["rope_theta"]), SCALED=cfg["kv_scale"] != 1.0,
-        num_warps=4)
+        num_warps=4, **_pdl_triton_kw())
     return q8
 
 
@@ -4060,10 +4479,10 @@ def _attn_bd(qkv, data, state, plan):
         data["cache_seqlens"], qkv, out, ws_o, ws_ml, state["bd_counters"], data["k_scale"], data["v_scale"],
         data["page_table"].stride(0), qkv.stride(0), cfg["qk_scale_factor"] * cfg["sm_scale"] * LOG2E, splits,
         PAGE=cfg["page_size"], WINDOW=cfg["window"], BLOCK_N=bn, S_PAD=max(2, triton.next_power_of_2(splits)),
-        ONE_SPLIT=splits == 1, SEP_MERGE=sep, num_warps=warps, num_stages=stages)
+        ONE_SPLIT=splits == 1, SEP_MERGE=sep, num_warps=warps, num_stages=stages, **_pdl_attn_kw())
     if sep:
         _attn_bd_combine_kernel[(B, 16)](ws_o, ws_ml, qkv, data["v_scale"], out, splits, qkv.stride(0),
-                                         S_PAD=max(2, triton.next_power_of_2(splits)), num_warps=4)
+                                         S_PAD=max(2, triton.next_power_of_2(splits)), num_warps=4, **_pdl_attn_kw())
     return out
 
 
@@ -4169,7 +4588,8 @@ def _router_hilo(x, state):
 
 def _pre_expert_norm(x, state):
     out = torch.empty_like(x)
-    _rmsnorm_rows_kernel[(x.shape[0],)](x, state["pre_expert_gain"], out, N=D_EXPERT, EPS=RMS_EPS, num_warps=4)
+    _rmsnorm_rows_kernel[(x.shape[0],)](x, state["pre_expert_gain"], out, N=D_EXPERT, EPS=RMS_EPS, num_warps=4,
+                                        **_pdl_triton_kw())
     return out
 
 
@@ -4219,7 +4639,7 @@ def _cuda_moe_route(x, topk_ids, topk_weights, local_start, plan, state):
 def _cuda_moe(x, topk_weights, topk_ids, local_start, bufs, plan, state):
     """x: pre-normed expert input [T, 4096] BF16 -> expert output [T, 4096] BF16."""
     mw = state["mw"]
-    mw["pdl"] = bool(plan.get("pdl")) and mw["k"].pdl is not None
+    mw["pdl"] = ((PDL_CHAIN and PDL_MOE) or bool(plan.get("pdl"))) and mw["k"].pdl is not None
     inp = (x, topk_ids, topk_weights, local_start)
     if "m" in plan:
         _launch_merged(mw, plan["m"], inp, bufs)
@@ -4297,7 +4717,7 @@ def _ffn_boundary(stream, ffn_out, tokens, state):
         out_h = torch.empty((tokens, HIDDEN), dtype=torch.bfloat16, device=stream.device)
         _ffn_boundary_kernel[(tokens,)](stream, ffn_out, state["post_ffn_gain"], state["ffn_alpha"],
                                         state["ffn_beta"], state["next_attn_gain"], out_s, out_h, NF=nf,
-                                        num_warps=16)
+                                        num_warps=16, **_pdl_triton_kw())
         return out_h, out_s
     if ffn_out.shape[1] != HIDDEN:
         ffn_out = F.pad(ffn_out, (0, HIDDEN - ffn_out.shape[1]))
@@ -4326,11 +4746,14 @@ def kernel_fn(data, state):
         with torch.cuda.stream(state["side_stream"]):
             _l2_prefetch(prefetch, state)
     o = _attention(qkv, data, state)
-    attn_output = _dense(o, "o", HIDDEN, state)
-
     split_router = tokens > ROUTER_FP32_MAX_TOKENS
-    ffn_input, stream, router_input = state["attn_boundary"](
-        data["stream"], attn_output, branch_dtype=torch.bfloat16, router_dtype=None if split_router else torch.float32)
+    fplan = _fuse_plan(state, "o", HIDDEN, tokens)
+    if fplan is not None:  # D14 step 2: o GEMV + attention boundary in one kernel
+        ffn_input, stream, router_input = _bp_b1_boundary(o, "o", HIDDEN, state, fplan, data["stream"], 1, not split_router)
+    else:
+        attn_output = _dense(o, "o", HIDDEN, state)
+        ffn_input, stream, router_input = state["attn_boundary"](
+            data["stream"], attn_output, branch_dtype=torch.bfloat16, router_dtype=None if split_router else torch.float32)
     plan = state["moe_plans"].get(_moe_bucket(tokens))
     cplan = _cuda_plan(tokens, state)
     main_stream, side_stream = torch.cuda.current_stream(), state["side_stream"]
@@ -4379,11 +4802,13 @@ def kernel_fn(data, state):
         expert_output = _experts_marlin_routed(x_normed, topk_weights, align, state)
     else:
         expert_output = _moe_marlin(expert_input, topk_weights, topk_ids, data, state)
-    if tokens <= SLICED_UNPOOL_MAX_TOKENS:
-        ffn_output = _dense(expert_output, "unpooler", UNPOOL_SLICE, state)
+    n_un = UNPOOL_SLICE if tokens <= SLICED_UNPOOL_MAX_TOKENS else HIDDEN
+    fplan = _fuse_plan(state, "unpooler", n_un, tokens)
+    if fplan is not None:  # D14 step 2: unpooler GEMV + ffn boundary in one kernel
+        next_attn_input, stream, _ = _bp_b1_boundary(expert_output, "unpooler", n_un, state, fplan, stream, 2, False)
     else:
-        ffn_output = _dense(expert_output, "unpooler", HIDDEN, state)
-    next_attn_input, stream = _ffn_boundary(stream, ffn_output, tokens, state)
+        ffn_output = _dense(expert_output, "unpooler", n_un, state)
+        next_attn_input, stream = _ffn_boundary(stream, ffn_output, tokens, state)
     return next_attn_input, stream, topk_ids
 
 
@@ -4467,7 +4892,8 @@ def prepare(weights):
     torch.cuda.synchronize()
     _log(f"base prepare {time.time() - t0:.1f}s")
     if DEV:
-        for name, fn in (("dense", _check_dense), ("dense-tune", _tune_dense), ("qk", _check_qk), ("ffn", _check_ffn),
+        for name, fn in (("dense", _check_dense), ("dense-tune", _tune_dense), ("fuse", _check_fused_boundary),
+                         ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
                          ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("attn-tune", _tune_attn_plans)):
             try:
@@ -4654,6 +5080,105 @@ def _check_dense(state, weights, t0):
     _log(f"bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo {worst_r:.2f}")
     _log(f"dense plans ({len(state['bp']['plans'])}, cupy {cp is not None}): worst err vs cuBLAS {worst:.2e} at "
          f"{worst_key}; use={state['use_bp']}")
+
+
+def _check_fused_boundary(state, weights, t0):
+    """D14 step 2: the boundary epilogues vs the vendor path on the same GEMV output: co-residency per plan,
+    element-wise exactness (h bf16 mismatches, stream, router), graph-replay counter reset; gates state["fuse"]["ok"]."""
+    if cp is None or not state.get("use_bp_b1") or not FUSE_BOUNDARY:
+        return
+    device = weights["qkv_gate"].device
+    ab, fb = state["attn_boundary"], state["ffn_boundary"]
+    for mod in (ab, fb):
+        mod._ensure_cached_weights(torch.bfloat16)
+    fz = {"ok": {}, "grid_ok": {}, "part": {}, "tot": {}, "sync": {}}
+    fz[1] = {"alpha": ab._cc_alpha.reshape(-1).contiguous(), "beta": ab._cc_beta.reshape(-1).contiguous(),
+             "wpre": ab._cc_pre_weight.contiguous(), "wpost": ab._cc_pre_weight.contiguous()}
+    fz[2] = {"alpha": fb._cc_alpha.reshape(-1).contiguous(), "beta": fb._cc_beta.reshape(-1).contiguous(),
+             "wpre": fb._cc_pre_weight.contiguous(), "wpost": fb._cc_post_weight.contiguous()}
+    for kind in (1, 2):
+        w = fz[kind]
+        assert w["wpre"].dtype == torch.bfloat16 and w["wpost"].dtype == torch.bfloat16 and w["alpha"].dtype == torch.float32
+        assert w["alpha"].numel() == HIDDEN and w["beta"].numel() == HIDDEN and w["wpre"].numel() == HIDDEN
+        fz["part"][kind] = torch.zeros(2 * 32 * 512, dtype=torch.float32, device=device)
+        fz["tot"][kind] = torch.zeros(64, dtype=torch.float32, device=device)
+        fz["sync"][kind] = torch.zeros(8, dtype=torch.int32, device=device)
+    state["fuse"] = fz
+    for (layer, n, bucket), plan in sorted(state["bp"]["b1_plans"].items()):
+        cfg, cluster = plan
+        if layer not in ("o", "unpooler") or cluster or cfg[5] != 1 or bucket > FUSE_MAX_TOKENS:
+            continue
+        ntok, R, RW, KW, U, S = cfg
+        grid = n // 16 // (R * RW)
+        kind = 1 if layer == "o" else 2
+        fn = _bp_b1_kernel(ntok, R, RW, KW, U, False, False, True, 0, kind)
+        smem = KW * R * RW * 16 * ntok * 4
+        if smem > 48 * 1024:
+            fn.max_dynamic_shared_size_bytes = smem
+        try:
+            occ = int(cp.cuda.driver.occupancyMaxActiveBlocksPerMultiprocessor(_fptr(fn), 32 * R * KW, smem))
+        except Exception as exc:  # noqa: BLE001
+            occ = 0
+            _log(f"fuse occupancy query failed: {exc!r}"[:200])
+        ok = (HIDDEN % grid == 0 and grid <= 512 and (grid & (grid - 1)) == 0 and HIDDEN // grid <= 32 * R * KW
+              and occ * state["sms"] >= grid)
+        fz["grid_ok"][(layer, n, plan)] = ok
+        _log(f"fuse {layer} n{n} b{bucket} {cfg}: grid {grid}, {occ} CTAs/SM x {state['sms']} -> {'ok' if ok else 'NO'}")
+    gen = torch.Generator(device=device).manual_seed(27)
+    use_ffn = state["use_ffn_triton"]
+    state["use_ffn_triton"] = False
+    for kind, layer in ((1, "o"), (2, "unpooler")):
+        worst = 0.0
+        tested = 0
+        for tokens in (1, 5, 8, 13, 16):
+            n = HIDDEN if layer == "o" else (UNPOOL_SLICE if tokens <= SLICED_UNPOOL_MAX_TOKENS else HIDDEN)
+            k = 1024 if layer == "o" else D_EXPERT
+            plan = state["bp"]["b1_plans"].get((layer, n, _bp_bucket(tokens)))
+            if plan is None or not fz["grid_ok"].get((layer, n, plan)):
+                continue
+            x = (torch.randn((tokens, k), generator=gen, device=device) * (0.5 if kind == 1 else 0.3)).to(torch.bfloat16)
+            s_in = torch.randn((tokens, HIDDEN), generator=gen, device=device) * 2 + 0.3
+            want_router = kind == 1 and tokens <= ROUTER_FP32_MAX_TOKENS
+            branch = _bp_b1_project(x, layer, n, state["bp"], plan)
+            if kind == 1:
+                h0, s0, r0 = ab(s_in, branch, branch_dtype=torch.bfloat16, router_dtype=torch.float32 if want_router else None)
+            else:
+                h0, s0 = _ffn_boundary(s_in, branch, tokens, state)
+                r0 = None
+            for _ in range(2):
+                h1, s1, r1 = _bp_b1_boundary(x, layer, n, state, plan, s_in, kind, want_router)
+            torch.cuda.synchronize()
+            alpha = fz[kind]["alpha"]
+            e_h, e_s = _rel(h1, h0), _rel(s1 - alpha * s_in, s0 - alpha * s_in)
+            e_r = _rel(r1, r0) if want_router else 0.0
+            mm_h = int((h1.view(torch.int16) != h0.view(torch.int16)).sum())
+            mm_s = int((s1 != s0).sum())
+            mx_h = float((h1.float() - h0.float()).abs().max())
+            worst = max(worst, e_h, e_s, e_r)
+            tested += 1
+            _log(f"fuse {layer} T{tokens}: h rel {e_h:.1e} ({mm_h} bf16 mismatches, max {mx_h:.1e}) stream update rel {e_s:.1e} "
+                 f"({mm_s} fp32 mismatches) router rel {e_r:.1e}")
+            if tokens == 8:  # counters must self-reset under graph replay
+                g = torch.cuda.CUDAGraph()
+                st = torch.cuda.Stream()
+                st.wait_stream(torch.cuda.current_stream())
+                with torch.cuda.stream(st):
+                    _bp_b1_boundary(x, layer, n, state, plan, s_in, kind, want_router)
+                torch.cuda.current_stream().wait_stream(st)
+                with torch.cuda.graph(g):
+                    hg, sg, rg = _bp_b1_boundary(x, layer, n, state, plan, s_in, kind, want_router)
+                    hg2, sg2, rg2 = _bp_b1_boundary(x, layer, n, state, plan, s_in, kind, want_router)
+                for _ in range(3):
+                    g.replay()
+                torch.cuda.synchronize()
+                same = bool(torch.equal(hg, h1) and torch.equal(hg2, h1) and torch.equal(sg, s1) and torch.equal(sg2, s1))
+                _log(f"fuse {layer} T{tokens}: graph replay x3 identical {same}; sync counters {fz['sync'][kind][:5].tolist()}")
+                if not same or any(fz["sync"][kind][:5].tolist()):
+                    worst = 1.0
+                del g
+        fz["ok"][kind] = tested > 0 and worst < 2e-2
+        _log(f"fuse kind {kind} ({layer}): {tested} shapes, worst rel {worst:.2e}, use={fz['ok'][kind]}")
+    state["use_ffn_triton"] = use_ffn
 
 
 def _d17_b1_cands(bucket, n, k, wide=False):
