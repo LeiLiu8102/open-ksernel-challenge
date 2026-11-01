@@ -891,5 +891,5 @@ no production code change; no judge job.
 
 - Date: 2026-10-31 PT. Question: where do the dense projections sit against the H200 read floor at their byte counts, what are the floor's fixed cost and slope, how many bytes in flight reach 4 TB/s, and does an smem-ring W transport beat production B1 TB/s?
 - Change: `submission.py` gains `BENCH_D18`, `_D18_SRC` (rd1-8 streaming read, ring_lane/ring_bulk W-only rings), `_bench_d18` in prepare after `_check_dense`; prints `D18a/b/c` tables (cold L2, CUDA graph, TB/s net of an empty-launch replay). kernel_fn unchanged (= H70).
-- Command: `OKC_WS=decode-d18 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests` (13/13, D18 block 5 s, 5.0K chars; H100 floor t0 2.3 us + 2.92 TB/s; prod/floor 1.09-1.59, worst T=256 qkv 1.59, T=128 qkv 1.45; rings 1.6-2.1 TB/s = prod B1), then `python3 tools/okc_submit.py muse_decode_layer check H71`.
+- Command: `OKC_WS=decode-d18 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests` (13/13, D18 block 5 s, 5.0K chars; H100 floor t0 2.3 us + 2.92 TB/s; prod/floor 1.09-1.59, worst T=256 qkv 1.59, T=128 qkv 1.45; rings 1.6-2.1 TB/s = prod B1), then `python3 tools/okc_submit.py muse_decode_layer check H71`: job `aee6d06a98804d48`, snapshot `dev/versions/H71.py`.
 - Result: pending.
