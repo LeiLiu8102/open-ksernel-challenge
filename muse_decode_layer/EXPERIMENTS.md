@@ -931,4 +931,5 @@ no production code change; no judge job.
 
 - Date: 2026-10-31 PT. Change: the geometry state copy excludes `geo` (no reference cycle in `state`); otherwise = H74b.
 - Command: `OKC_WS=decode-d19 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests` (13/13), then `python3 tools/okc_submit.py muse_decode_layer check H74c`: job `c57816392c23416f`, snapshot `dev/versions/H74c.py`.
-- Result: pending.
+- Result: passed 13/13, 1.6393x [1.615, 1.664] vs S03 1.6465x; d1s 96.5 vs 95.4 us, d1f 104.7 vs 106.5 (run band; the expected -4 us at d1 is not visible). H100 paired in-layer A/B (`dev/h74_ab.py`, kernel_fn alternating, 40 pairs, two router seeds, local_start giving 2 local experts for seed 2): new - old = +0.82/+1.23 (seed 1 d1s/d1f), +0.93/+0.62 us (seed 2).
+- Decision: not submitted (below S03). The isolated T=1 win (measured without PDL) does not transfer into the layer, where the merged MoE kernel is PDL-launched and overlaps its predecessors; `mw_plans[1]` back to `mf113`. The geometry plumbing (`geo`, `_moe_mw`, parametrized source with production defaults) stays, unused. D19 stays closed.

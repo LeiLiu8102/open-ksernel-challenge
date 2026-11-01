@@ -156,7 +156,7 @@ HARD = {
     # token bucket -> muse_moe_w4a16 kernel plan (their H100 tuning, H04): ("a", NT, XMODE, ASSIGN,
     # CTAs/SM), ("b", NT, R, CTAs/SM) or ("c", NT, KSPLIT, CTAs/SM) per GEMM, optional "pdl"
     # "geo": (W ring depth, warps per CTA) of the family-B/M kernels when not the default (8, 4) (D19).
-    "mw_plans": {1: {"m": ("mf", 1, 1, 4), "geo": (8, 2)},  # H74 (H200, 2 local experts): 30.9 vs 35.0 us (mf113)
+    "mw_plans": {1: {"m": ("mf", 1, 1, 3)},  # H18 merged (H74: geo (8, 2) x 4 was -11.7% isolated, +0.6-1.2 us in-layer, H74c)
                  8: {"m": ("mf", 1, 1, 4)},
                  16: {"m": ("m", 1, 1, 4)},
                  32: {"m": ("m", 2, 1, 4)},
@@ -176,8 +176,9 @@ D19_T1 = True            # H74: the T=1 bucket only, with constructed routing of
 D19_BUDGET_S = 150.0
 TUNE_ATTN_PLANS = False  # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
 ATTN_TUNE_BUDGET_S = 150.0
-TUNE_ATTN_WIDE = False   # H75: wide attention plan sweep (v3 splits x BLOCK_N x warps x merge x stages x hpc x qk_fp8 on
+TUNE_ATTN_WIDE = True    # H75: wide attention plan sweep (v3 splits x BLOCK_N x warps x merge x stages x hpc x qk_fp8 on
 ATTN_WIDE_BUDGET_S = 190.0  # d16f/d32f/v16f/v32f; slide BLOCK_N x warps x stages on d16s/d32s)
+BENCH_D14S3 = True       # H76: MoE-entry glue critical path (main: pooler + pre-expert norm; side: router, routing, route)
 FUSE_BOUNDARY = False    # D14 step 2 (H65: structural negative on the H100, kept for the record): attention/ffn boundary norms as the o/unpooler gemv_mma epilogue (T <= 16)
 FUSE_MAX_TOKENS = 16
 # D15 (H58/H66): programmatic dependent launch on the layer's own kernels. Every PDL-launched kernel reads its
@@ -4972,7 +4973,7 @@ def prepare(weights):
                          ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
                          ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
-                         ("attn-wide", _tune_attn_wide)):
+                         ("attn-wide", _tune_attn_wide), ("d14s3", _bench_d14s3)):
             try:
                 fn(state, weights, t0)
             except Exception as exc:  # noqa: BLE001
@@ -6562,7 +6563,8 @@ def _tune_attn_wide(state, weights, t0):
         choice = AT_PLANS.get(_at_plan_key(data["config"]), ("v3", None))
         res = []
         try:
-            ref = _attention(qkv, data, state).view(tokens, 1024).clone()
+            ref = _at_run(d_at, choice).view(tokens, 1024).clone()
+            ref_fp8 = bool(choice[0] == "v3" and choice[1] is not None and choice[1][5])
             res.append((_bench_us(lambda: _attention(qkv, data, state), flush, reps=10), f"prod:{mode[0]}"))
             res.append((_bench_us(lambda: _at_run(d_at, choice), flush, reps=10), "at:" + fmt(choice)))
         except Exception as exc:  # noqa: BLE001
@@ -6578,7 +6580,8 @@ def _tune_attn_wide(state, weights, t0):
                 out = _at_run(d_at, cand).view(tokens, 1024)
                 torch.cuda.synchronize()
                 err = _rel(out, ref)
-                if err > 2e-2:
+                fp8 = bool(cand[0] == "v3" and cand[1][5])
+                if err > (2e-2 if fp8 == ref_fp8 else 1e-1):  # fp8 QK vs bf16 QK differ by ~8e-2 (the layer tests bound it)
                     skipped += 1
                     why = why or f"{fmt(cand)} err {err:.1e}"
                     continue
@@ -6602,6 +6605,87 @@ def _tune_attn_wide(state, weights, t0):
         del data, d_at, qkv, ref
         torch.cuda.empty_cache()
     _log(f"H75 BEST (>=3% over prod) {best}")
+    del flush
+
+
+def _bench_d14s3(state, weights, t0):
+    """H76: per scored token count, the two streams between the attention boundary and the experts as kernel_fn runs
+    them (main: pooler GEMV, pre-expert RMSNorm; side: router logits, routing, MoE route), each piece alone and the
+    forked pair (cold L2, CUDA graph, net of the replay overhead)."""
+    if not BENCH_D14S3 or "mw" not in state:
+        return
+    global _PDL_TOKENS_OK
+    device = weights["qkv_gate"].device
+    gen = torch.Generator(device=device).manual_seed(76)
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
+    tiny = torch.zeros(64, dtype=torch.int32, device=device)
+    ovh = _bench_us(lambda: _d18_launch("rd1", 1, (np.uint64(tiny.data_ptr()), np.int64(0), np.uint64(tiny.data_ptr()))),
+                    flush, reps=15)
+    net = lambda f: _bench_us(f, flush, reps=15) - ovh  # noqa: E731
+    pdl_saved = _PDL_TOKENS_OK
+    start = torch.zeros((1,), dtype=torch.int32, device=device)
+    try:
+        for tokens in (1, 8, 16, 32, 128, 256):
+            _PDL_TOKENS_OK = tokens <= PDL_MAX_TOKENS
+            h = torch.randn((tokens, HIDDEN), generator=gen, device=device)
+            ffn_input = (h * torch.rsqrt(h.pow(2).mean(-1, keepdim=True) + RMS_EPS)).to(torch.bfloat16)
+            router_input = ffn_input.float()
+            split_router = tokens > ROUTER_FP32_MAX_TOKENS
+            cplan = _cuda_plan(tokens, state)
+
+            def router():
+                b1_router = (state["bp"]["b1_plans"].get(("router", N_EXPERTS, _bp_bucket(tokens)))
+                             if state["use_bp_b1_router"] else None)
+                bp_router = BP_PLANS.get(("router", N_EXPERTS, _bp_bucket(tokens))) if tokens > 32 else None
+                if split_router and b1_router is not None:
+                    return _bp_b1_project(ffn_input, "router", N_EXPERTS, state["bp"], b1_router)
+                if split_router and tokens <= 32 and state["use_router_dot"]:
+                    return _router_hilo(ffn_input, state)
+                if split_router and bp_router is not None and state["use_bp_router"] and tokens <= BP_MAX_TRITON_M:
+                    return _bp_project(ffn_input, "router", N_EXPERTS, state["bp"], bp_router)
+                if split_router:
+                    lg = torch.mm(ffn_input, state["router_hi_t"], out_dtype=torch.float32)
+                    lg += torch.mm(ffn_input, state["router_lo_t"], out_dtype=torch.float32)
+                    return lg
+                if state["use_router_triton"]:
+                    return _router_fp32(router_input, state)
+                return F.linear(router_input, state["router"])
+
+            logits = router()
+            tw, ti = state["routing"](None, logits, TOP_K, True)
+            ti, tw = ti.to(torch.int32).contiguous(), tw.to(torch.float32).contiguous()
+            expert_input = _dense(ffn_input, "pooler", D_EXPERT, state)
+
+            def side():
+                lg = router()
+                w_, i_ = state["routing"](None, lg, TOP_K, True)
+                return _cuda_moe_route(expert_input, i_.to(torch.int32).contiguous(), w_.to(torch.float32).contiguous(),
+                                       start, cplan, state)
+
+            def main():
+                e = _dense(ffn_input, "pooler", D_EXPERT, state)
+                return _pre_expert_norm(e, state)
+
+            def forked():
+                ms, ss = torch.cuda.current_stream(), state["side_stream"]
+                ss.wait_stream(ms)
+                e = _dense(ffn_input, "pooler", D_EXPERT, state)
+                with torch.cuda.stream(ss):
+                    b = side()
+                xn = _pre_expert_norm(e, state)
+                ms.wait_stream(ss)
+                return xn, b
+
+            t = {"pool": net(lambda: _dense(ffn_input, "pooler", D_EXPERT, state)),
+                 "norm": net(lambda: _pre_expert_norm(expert_input, state)),
+                 "router": net(router),
+                 "routing": net(lambda: state["routing"](None, logits, TOP_K, True)),
+                 "route": net(lambda: _cuda_moe_route(expert_input, ti, tw, start, cplan, state)),
+                 "main": net(main), "side": net(side), "forked": net(forked)}
+            _log(f"H76 T{tokens}: " + " ".join(f"{k} {v:.1f}" for k, v in t.items())
+                 + f" | side - main {t['side'] - t['main']:+.1f}")
+    finally:
+        _PDL_TOKENS_OK = pdl_saved
     del flush
 
 
