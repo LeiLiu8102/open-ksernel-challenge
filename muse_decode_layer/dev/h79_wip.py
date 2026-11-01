@@ -171,6 +171,7 @@ DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
 BENCH_D18 = False        # H71 (D18 diagnostic): H200 read-floor curve, production dense GEMMs vs floor, W-ring prototypes
 D18_BUDGET_S = 170.0
 BENCH_D18_GEMM = False   # H72 (D18 direction 1): Triton whole-M split-K and quack SM90 GEMM configs vs cuBLAS at T=128/256
+BENCH_H80V = True        # stage D: isolated paired MoE A/B of the stage-B variants (H80-H82) on the H200, calibrated routing
 BENCH_H84 = True         # H84: stage C gate 1, W transport only (bulk-copy smem ring) on the calibrated T=128/256 expert sets
 BENCH_H79 = True         # H79: per-item timeline of the production MoE kernels under calibrated routing
 BENCH_D19 = False        # H73 (D19 diagnostic): MoE phase split, bytes vs floor, bytes in flight, compile-time variants
@@ -5075,7 +5076,7 @@ def prepare(weights):
                          ("fuse", _check_fused_boundary),
                          ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
-                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("calib", _calibrate_routing), ("h79", _bench_h79), ("h84", _bench_h84), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
+                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("calib", _calibrate_routing), ("h79", _bench_h79), ("h84", _bench_h84), ("h80v", _bench_h80v), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
                          ("attn-wide", _tune_attn_wide), ("d14s3", _bench_d14s3), ("b1t16", _bench_b1t16)):
             try:
                 fn(state, weights, t0)
@@ -6345,6 +6346,80 @@ def _bench_h84(state, weights, t0):
         _log(f"H84 T{T} {active} experts {nb / 1e6:.0f}MB: ring_bulk TB/s " + " ".join(cells)
              + f" | register-load floor {nb / floor_u / 1e6:.2f} | ring regs {regs[0]} spill {regs[1]} | gate 3.5")
         del buf
+    del flush
+
+
+def _bench_h80v(state, weights, t0):
+    """Stage-B variants on this GPU: isolated MoE (route + experts), calibrated sliding shapes, PDL off, cold L2,
+    CUDA graphs, alternating pairs; paired median delta vs production per bucket."""
+    if not BENCH_H80V or "mw" not in state or not state.get("calib"):
+        return
+    device = weights["qkv_gate"].device
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
+    gen = torch.Generator(device=device).manual_seed(80)
+    mw0 = state["mw"]
+    variants = [("lpt", ("MOE_LPT=1",), 4, None, (1, 8, 128, 256)), ("sgrel", ("MOE_SGREL=1",), 4, None, (1, 8, 128)),
+                ("lpt+sg", ("MOE_LPT=1", "MOE_SGREL=1"), 4, None, (128,)), ("w2c4", (), 2, ("mf", 1, 1, 4), (1,)),
+                ("w2c6", (), 2, ("mf", 1, 1, 6), (8,)), ("c4", (), 4, ("mf", 1, 1, 4), (1,))]
+
+    def graph(fn):
+        s_ = torch.cuda.Stream()
+        s_.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(s_):
+            fn(); fn()
+        torch.cuda.current_stream().wait_stream(s_)
+        g = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(g):
+            fn()
+        return g
+
+    def once(g):
+        flush.zero_()
+        a, b = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+        a.record(); g.replay(); b.record()
+        torch.cuda.synchronize()
+        return 1000 * a.elapsed_time(b)
+
+    for bucket, key in ((1, (1, 1, True)), (8, (1, 8, True)), (128, (16, 8, True)), (256, (32, 8, True))):
+        c = state["calib"].get(key)
+        if c is None:
+            continue
+        ids, start = c["ids"], c["start"]
+        T = ids.shape[0]
+        x = torch.randn((T, D_EXPERT), generator=gen, device=device)
+        x = (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + RMS_EPS)).to(torch.bfloat16)
+        w = torch.full((T, TOP_K), 1.0 / TOP_K, dtype=torch.float32, device=device)
+        prod = dict(state["cuda_plans"][bucket], pdl=False)
+
+        def moe(plan):
+            b = _cuda_moe_route(x, ids, w, start, plan, state)
+            return _cuda_moe(x, w, ids, start, b, plan, state)
+
+        ref = moe(prod).clone()
+        gp = graph(lambda: moe(prod))
+        cells = []
+        for name, flags, warps, mspec, buckets in variants:
+            if bucket not in buckets or ("MOE_SGREL=1" in flags and "m" not in prod):
+                continue
+            v = dict(prod)
+            if mspec is not None:
+                v = {"m": mspec, "pdl": False}
+            if flags or warps != 4:
+                v["geo"] = (8, warps, flags)
+                _moe_geo_build(mw0, v, pdl=False)
+            try:
+                err = _rel(moe(v), ref)
+                gv = graph(lambda: moe(v))
+                d, pu = [], []
+                for _ in range(12):
+                    a_ = once(gp); b_ = once(gv)
+                    d.append(b_ - a_); pu.append(a_)
+                pm = statistics.median(pu)
+                cells.append(f"{name} {statistics.median(d):+.1f}us ({100 * statistics.median(d) / pm:+.1f}%{' ERR' if err > 1e-3 else ''})")
+            except Exception as exc:  # noqa: BLE001
+                torch.cuda.synchronize()
+                cells.append(f"{name} {type(exc).__name__}")
+        _log(f"H80v T{T} prod {statistics.median([once(gp) for _ in range(5)]):.1f}us: " + " | ".join(cells))
     del flush
 
 
