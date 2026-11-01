@@ -174,6 +174,9 @@ class SubmitWorkflowTests(unittest.TestCase):
                 sends = [args for args, _ in calls if args and args[0] == "check"]
                 self.assertEqual(len(sends), 1)
 
+    def test_daily_budget_matches_judge_check_limit(self):
+        self.assertEqual((okc_submit.MAX_PER_DAY, okc_submit.MAX_IN_FLIGHT), (20, 1))
+
     def test_daily_budget_counts_other_problems_and_force_does_not_bypass(self):
         self.write_experiments("## E01 — pending work\n\n- Result: pending.\n")
         for force in (False, True):
