@@ -166,6 +166,8 @@ ROUTER_TUNE = False      # H01: time router GEMV plans in prepare()
 TUNE_DENSE = False       # D17(a): time dense GEMV plan candidates per (layer, n, bucket) in prepare(), print tables
 DENSE_TUNE_BUDGET_S = 200.0
 DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
+TUNE_ATTN_PLANS = True   # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
+ATTN_TUNE_BUDGET_S = 150.0
 TUNE_MOE_PLANS = True    # D17(b): time mw_plans candidates (family, NT, R, CTAs/SM, PDL; merged vs split) per bucket
 MOE_TUNE_BUDGET_S = 150.0
 
@@ -4467,7 +4469,7 @@ def prepare(weights):
     if DEV:
         for name, fn in (("dense", _check_dense), ("dense-tune", _tune_dense), ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
-                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer)):
+                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("attn-tune", _tune_attn_plans)):
             try:
                 fn(state, weights, t0)
             except Exception as exc:  # noqa: BLE001
@@ -5177,6 +5179,90 @@ def _check_attention(state, device, gen):
         _log(f"attn check B{batch} L{q_len} {'sliding' if sliding else 'full'} page{page} kv{kv}: "
              + " ".join(f"{k} {e:.1e}" for k, e in errs.items()))
     return ok
+
+
+def _d17_attn_cands(key, choice):
+    """Variants of this shape's muse_attention_decode plan: v3 splits x 1/2, x2 and the other BLOCK_N (merge
+    auto and fixed); sliding: BLOCK_N 128/256/512 with 4/8 warps."""
+    kind, plan = choice
+    out = []
+    if kind == "slide":
+        bn0, w0, st0 = plan
+        for bn in (128, 256, 512):
+            for warps in (4, 8):
+                if (bn, warps, st0) != tuple(plan):
+                    out.append(("slide", (bn, warps, st0)))
+        return out
+    if plan is None:
+        return out
+    hpc, splits, bn, warps, stages, qk_fp8, n_merge = plan[:7]
+    for s in sorted({max(1, splits // 2), splits, splits * 2}):
+        for b in sorted({bn, 64 if bn == 128 else 128}):
+            for nm in sorted({n_merge, 0}):
+                cand = (hpc, s, b, warps, stages, qk_fp8, nm) + tuple(plan[7:])
+                if cand != tuple(plan) and (s, b) != (splits * 2, 64 if bn == 128 else 128):
+                    out.append(("v3", cand))
+    return out
+
+
+def _tune_attn_plans(state, weights, t0):
+    """D17(c): per scored shape, time the production attention path, the `at` plan and its variants in
+    isolation (cold L2, CUDA graph); gate variants on error vs the `at` plan; print one line per shape + BEST."""
+    if not TUNE_ATTN_PLANS:
+        return
+    device = weights["qkv_gate"].device
+    gen = torch.Generator(device=device).manual_seed(23)
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
+    t_start = time.time()
+    best = {}
+    fmt = lambda c: c[0][0] + ("" if c[1] is None else "".join(str(int(v)) if isinstance(v, bool) else str(v) for v in c[1]))
+    # full attention first (109-325 us per shape on the H200), then sliding (7-23 us)
+    for batch, q_len, sliding in sorted(SCORED, key=lambda s: (s[2], -s[0] * s[1])):
+        if time.time() - t_start > ATTN_TUNE_BUDGET_S:
+            _log("D17c out of time")
+            break
+        data = _gen_layer_data(batch, q_len, sliding, gen, device)
+        tokens = batch * q_len
+        qkv = (torch.randn((tokens, 2304), generator=gen, device=device) * 2).to(torch.bfloat16)
+        d_at = dict(data, qkv=qkv.view(batch, q_len, -1))
+        key = (batch, q_len, sliding)
+        mode = state["attn_mode"].get(key, ("fa3", None))
+        choice = AT_PLANS.get(_at_plan_key(data["config"]), ("v3", None))
+        res = []
+        try:
+            ref = _at_run(d_at, choice).view(tokens, 1024)
+            res.append((_bench_us(lambda: _attention(qkv, data, state), flush, reps=15), f"prod:{mode[0]}"))
+            res.append((_bench_us(lambda: _at_run(d_at, choice), flush, reps=15), "at:" + fmt(choice)))
+        except Exception as exc:  # noqa: BLE001
+            _log(f"D17c {key}: baseline failed {type(exc).__name__}: {str(exc)[:120]}")
+            continue
+        skipped = 0
+        for cand in _d17_attn_cands(key, choice):
+            if time.time() - t_start > ATTN_TUNE_BUDGET_S:
+                break
+            try:
+                out = _at_run(d_at, cand).view(tokens, 1024)
+                torch.cuda.synchronize()
+                if _rel(out, ref) > 2e-2:
+                    skipped += 1
+                    continue
+                res.append((_bench_us(lambda: _at_run(d_at, cand), flush, reps=15), cand))
+            except Exception:  # noqa: BLE001
+                skipped += 1
+                torch.cuda.synchronize()
+        res.sort(key=lambda r: r[0])
+        base = {lab: u for u, lab in res if isinstance(lab, str)}
+        top = [r for r in res if not isinstance(r[1], str)][:5]
+        _log(f"D17c B{batch} L{q_len} {'sl' if sliding else 'full'}: " + " ".join(f"{lab}={u:.1f}" for lab, u in base.items())
+             + " | " + " ".join(f"{fmt(c)}={u:.1f}" for u, c in top) + f" | n{len(res)} skip{skipped} {time.time() - t_start:.0f}s")
+        win_u, win = res[0]
+        prod_u = min((u for lab, u in base.items() if lab.startswith("prod")), default=float("inf"))
+        if not isinstance(win, str) and win_u < 0.97 * prod_u:
+            best[key] = (win, round(win_u, 1), round(prod_u, 1))
+        del data, d_at, qkv, ref
+        torch.cuda.empty_cache()
+    _log(f"D17c BEST (>=3% over prod) {best}")
+    del flush
 
 
 def _tune_layer(state, weights, t0):
