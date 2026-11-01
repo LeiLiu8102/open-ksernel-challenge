@@ -406,9 +406,145 @@ G17_BOTH(0, 64, 4, 4, 2)
 G17_BOTH(1, 64, 4, 4, 2)
 G17_BOTH(1, 64, 2, 2, 4)
 G17_BOTH(0, 64, 8, 4, 2)
+
+// ---------------------------------------------------------------- g18: 4 consumer WGs x 64 rows (one tile per warp), 640 threads
+template <int MODE, int NTOK, int NMAX, int WS, int XS, int GPS>
+__device__ __forceinline__ void g18_cons(const U4* __restrict__ wsf, float gs, int ntiles, int e, int tgi, int col0,
+                                         int ce, int row0, const int* __restrict__ lst, u16* __restrict__ inter,
+                                         float* __restrict__ yout, float* __restrict__ ss, const float* __restrict__ nw1,
+                                         u32 xring, u32 wring, u32 wfull, u32 wempty, u32 xfull, u32 xempty,
+                                         u32& gw, u32& gx) {
+  constexpr int TPG = 16, NS = 64 / GPS, NT = NTOK / 8;
+  constexpr int XG = NTOK * 128, XSTG = GPS * NMAX * 128, GB = TPG * 512, WSTG = GPS * GB;
+  const int ctid = threadIdx.x - 128;
+  const int tA = ctid >> 5;                  // consumer warp = tile 0..15 (WG w holds tiles 4w..4w+3)
+  const int lane = ctid & 31;
+  const int g = lane >> 2, t = lane & 3;
+  const int ntl = min(NT, (ce - col0 + 7) >> 3);
+  const U4* spA = wsf + ((size_t)e * ntiles + tgi * TPG + tA) * (8 * 32) + lane;
+  float accA[NT * 4];
+#pragma unroll
+  for (int i = 0; i < NT * 4; ++i) accA[i] = 0.f;
+  U4 scA = ld_nc(spA), scAn = ld_nc(spA + 32);
+  const u32 one = 1u;
+  const u32 gw0 = gw, gx0 = gx;
+  const u32 wA_off = wring + tA * 512 + lane * 16;
+#pragma unroll 1
+  for (int s = 0; s < NS; ++s) {
+    const u32 bw = (gw0 + s) % WS, bx = (gx0 + s) % XS;
+    const int g0 = s * GPS;
+    if ((g0 & 7) == 0 && s > 0) {
+      scA = scAn;
+      if ((g0 >> 3) + 1 < 8) scAn = ld_nc(spA + ((g0 >> 3) + 1) * 32);
+    }
+    mbar_wait(wfull + 8 * bw, ((gw0 + s) / WS) & 1u);
+    mbar_wait(xfull + 8 * bx, ((gx0 + s) / XS) & 1u);
+    const u64 desc0 = desc_sw128(xring + bx * XSTG);
+    const u32 wsl = bw * WSTG;
+#pragma unroll
+    for (int d = 0; d < GPS; ++d) {
+      const U4 wa = lds128(wA_off + wsl + d * GB);
+      u32 sa_lo, sa_hi;
+      w_group_scales(scA, (g0 + d) & 7, sa_lo, sa_hi);
+      u32 aa[4][4];
+      g17_deq(aa, wa, sa_lo, sa_hi);
+      wg_fence();
+#pragma unroll
+      for (int j = 0; j < 4; ++j)
+        Wg<NTOK>::mma(accA, aa[j][0], aa[j][1], aa[j][2], aa[j][3], desc0 + (u64)((d * XG + 32 * j) >> 4), one);
+      wg_commit();
+      wg_wait<1>();   // the previous group is done
+      if (d == 0 && s > 0 && lane == 0) {
+        mbar_arrive(wempty + 8 * ((gw0 + s - 1) % WS));
+        mbar_arrive(xempty + 8 * ((gx0 + s - 1) % XS));
+      }
+    }
+  }
+  wg_wait<0>();
+  if (lane == 0) {
+    mbar_arrive(wempty + 8 * ((gw0 + NS - 1) % WS));
+    mbar_arrive(xempty + 8 * ((gx0 + NS - 1) % XS));
+  }
+  gw = gw0 + NS; gx = gx0 + NS;
+  w_epilogue<MODE, NT>(accA, ntl, col0, ce, row0, lst, tgi * TPG + tA, gs, g, t, inter, yout, ss, nw1);
+}
+
+template <int MODE, int NMAX, int WS, int XS, int GPS>
+__device__ __forceinline__ void gemm_g18(const char* __restrict__ wrep, const U4* __restrict__ wsf,
+                                         const float* __restrict__ gsc, const char* __restrict__ tmaps,
+                                         const int* __restrict__ cnt, const int* __restrict__ xoff,
+                                         const int* __restrict__ list, int M, u16* __restrict__ inter, int ntiles,
+                                         float* __restrict__ yout, float* __restrict__ ss, const float* __restrict__ nw1) {
+  constexpr int TPG = 16;
+  constexpr int XSTG = GPS * NMAX * 128;
+  const int tid = threadIdx.x;
+  const int lane = tid & 31;
+  char* smem = (char*)dsmem;
+  const u32 sbase = smem_u32(smem);
+  const u32 xring = (sbase + 1023u) & ~1023u;
+  const u32 wring = xring + XS * XSTG;
+  const u32 wfull = wring + WS * GPS * TPG * 512;
+  const u32 wempty = wfull + 8 * WS;
+  const u32 xfull = wempty + 8 * WS;
+  const u32 xempty = xfull + 8 * XS;
+  if (tid == 0) {
+    for (int s = 0; s < WS; ++s) { mbar_init(wfull + 8 * s, 1); mbar_init(wempty + 8 * s, 16); }
+    for (int s = 0; s < XS; ++s) { mbar_init(xfull + 8 * s, 1); mbar_init(xempty + 8 * s, 16); }
+    fence_barrier_init();
+#pragma unroll
+    for (int k = 0; k < 4; ++k) prefetch_tmap(tmaps + 128 * k);
+  }
+  __syncthreads();
+  const int c = ld_cg(cnt + lane);
+  const int cls = (c <= 16) ? 0 : (c <= 32 || NMAX == 32) ? 1 : (c <= 64 || NMAX == 64) ? 2 : 3;
+  const int tm = 16 << cls;
+  const int xo = ld_cg(xoff + lane);
+  int nch, items, pre, total;
+  w_item_prefix(c, tm, ntiles / TPG, lane, nch, items, pre, total);
+  u32 gw = 0, gx = 0;
+#define G18_ITEM \
+    const int e = __popc(__ballot_sync(FULL, pre <= item)); \
+    const int local = item - __shfl_sync(FULL, pre - items, e); \
+    const int ne = __shfl_sync(FULL, nch, e); \
+    const int ce = __shfl_sync(FULL, c, e); \
+    const int tme = __shfl_sync(FULL, tm, e); \
+    const int clse = __shfl_sync(FULL, cls, e); \
+    const int row0 = __shfl_sync(FULL, xo, e) + (local - (local / ne) * ne) * tme; \
+    const int tgi = local / ne; \
+    const int col0 = (local - tgi * ne) * tme;
+  if (tid < 128) {
+    g16_setmaxnreg_dec<24>();
+    for (int item = blockIdx.x; item < total; item += gridDim.x) {
+      G18_ITEM
+      const void* tmap = tmaps + 128 * clse;
+      if (clse == 0) g17_prod<16, NMAX, WS, XS, GPS>(wrep, tmap, ntiles, e, tgi, row0, xring, wring, wfull, wempty, xfull, xempty, gw, gx);
+      else if (clse == 1 || NMAX == 32) g17_prod<32, NMAX, WS, XS, GPS>(wrep, tmap, ntiles, e, tgi, row0, xring, wring, wfull, wempty, xfull, xempty, gw, gx);
+      else g17_prod<64, NMAX, WS, XS, GPS>(wrep, tmap, ntiles, e, tgi, row0, xring, wring, wfull, wempty, xfull, xempty, gw, gx);
+    }
+    return;
+  }
+  g16_setmaxnreg_inc<120>();
+  for (int item = blockIdx.x; item < total; item += gridDim.x) {
+    G18_ITEM
+    const int* lst = list + (size_t)e * M;
+    if (clse == 0) g18_cons<MODE, 16, NMAX, WS, XS, GPS>(wsf, gsc[e], ntiles, e, tgi, col0, ce, row0, lst, inter, yout, ss, nw1, xring, wring, wfull, wempty, xfull, xempty, gw, gx);
+    else if (clse == 1 || NMAX == 32) g18_cons<MODE, 32, NMAX, WS, XS, GPS>(wsf, gsc[e], ntiles, e, tgi, col0, ce, row0, lst, inter, yout, ss, nw1, xring, wring, wfull, wempty, xfull, xempty, gw, gx);
+    else g18_cons<MODE, 64, NMAX, WS, XS, GPS>(wsf, gsc[e], ntiles, e, tgi, col0, ce, row0, lst, inter, yout, ss, nw1, xring, wring, wfull, wempty, xfull, xempty, gw, gx);
+  }
+#undef G18_ITEM
+}
+#define G18_KERNEL(MODE, NMAX, WS, XS, GPS) \
+  extern "C" __global__ void __launch_bounds__(640, 1) g18m##MODE##_n##NMAX##_w##WS##_x##XS##_g##GPS( \
+      const char* __restrict__ wrep, const U4* __restrict__ wsf, const float* __restrict__ gsc, \
+      const char* __restrict__ tmaps, const int* __restrict__ cnt, const int* __restrict__ xoff, \
+      const int* __restrict__ list, int M, u16* __restrict__ inter, int ntiles, float* __restrict__ yout, \
+      float* __restrict__ ss, const float* __restrict__ nw1) { \
+    gemm_g18<MODE, NMAX, WS, XS, GPS>(wrep, wsf, gsc, tmaps, cnt, xoff, list, M, inter, ntiles, yout, ss, nw1); }
+G18_KERNEL(1, 64, 4, 4, 2) G18_KERNEL(2, 64, 4, 4, 2)
+G18_KERNEL(1, 64, 6, 4, 2) G18_KERNEL(2, 64, 6, 4, 2)
 """
 # g17 variants: (ILP, NMAX, WS, XS, GPS)
-G17S = [(0, 64, 4, 4, 2), (1, 64, 4, 4, 2), (1, 64, 2, 2, 4), (0, 64, 8, 4, 2)]
+G17S = [(1, 64, 4, 4, 2), (-1, 64, 4, 4, 2), (-1, 64, 6, 4, 2)]   # ILP -1 = g18 (4 consumer WGs)
 
 
 def g17_smem(ilp, nmax, ws, xs, gps):
@@ -442,7 +578,8 @@ def main():
     fns = {}
     for v in G17S:
         for mode in (1, 2):
-            fn = mod.get_function("g17m%d_i%d_n%d_w%d_x%d_g%d" % ((mode,) + v))
+            fn = mod.get_function(("g18m%d_n%d_w%d_x%d_g%d" % ((mode,) + v[1:])) if v[0] < 0 else
+                                  ("g17m%d_i%d_n%d_w%d_x%d_g%d" % ((mode,) + v)))
             fn.max_dynamic_shared_size_bytes = g17_smem(*v)
             fns[(mode,) + v] = fn
         a = fns[(1,) + v].attributes
@@ -517,7 +654,7 @@ def main():
                 args = (p(wr), p(sf), p(gs), p(tm), p(b["cnt"]), p(wk.xoff), p(b["lst"]), np.int32(m), p(wk.hs),
                         np.int32(nt), p(b["y"]), p(b["ss"]), p(mw["nw1"]))
                 with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
-                    fns[(mode,) + v]((sms,), (384,), args, shared_mem=g17_smem(*v))
+                    fns[(mode,) + v]((sms,), (640 if v[0] < 0 else 384,), args, shared_mem=g17_smem(*v))
             sub._launch_fin(mw, inp, b)
             return b["out"]
         cells = []
