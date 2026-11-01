@@ -947,3 +947,9 @@ no production code change; no judge job.
 - Date: 2026-10-31 PT. Change: `AT_PLANS[(16,1,16,2,False,1)] = v3 (2,32,64,2,6,False,8)`, `AT_PLANS[(32,1,16,2,False,1)] = v3 (2,16,64,2,6,False,4)`; all benches off.
 - Command: `OKC_WS=decode-d19 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (13/13; H100 1.6376x: d1 1.874 d16 1.581 d32 1.547 v1 1.851 v16 1.521 v32 1.494), then `python3 tools/okc_submit.py muse_decode_layer check H75b`: job `86d5ea3db67f4e30`, snapshot `dev/versions/H75b.py`.
 - Result: pending.
+
+## H76 — D14 step 3: which MoE-entry glue merges can save 3 us per shape (measured in the H75 check; no build)
+
+- Date: 2026-10-31 PT. Question: of route_kernel, routing, rmsnorm_rows and finalize, which pair can merge for >= 3 us per shape?
+- Measurement: `_bench_d14s3` in the H75 check (`f449335e7fd24b64`, numbers in the H75 entry): the main stream (pooler + pre-expert norm) is critical at every T; the side stream (router + routing + route) is 6-21 us shorter; forked - main (1.7-10.5 us) is the router GEMV's bandwidth share.
+- Decision: closed without a build. route/routing/route merges are off the critical path (0 us); the pre-expert RMSNorm folded into the G1 prologue (per-item rms over the staged x rows, gain on the x fragments, 1/rms in the epilogue) can remove at most its 2.1-2.5 us launch, below the 3 us target before counting the added per-item work; finalize inside the merged kernel (`mf` vs `m`) was already swept on the H200 (D17b/H61: `m` wins at T >= 16). The one larger main-path item is the router's bandwidth share at T = 8/128/256 (7-10 us), a router GEMV precision/plan question outside D14.
