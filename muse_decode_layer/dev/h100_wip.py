@@ -177,6 +177,7 @@ BENCH_H84 = False        # H84: stage C gate 1, W transport only (bulk-copy smem
 BENCH_H79 = False        # H79: per-item timeline of the production MoE kernels under calibrated routing
 BENCH_D19 = False        # H73 (D19 diagnostic): MoE phase split, bytes vs floor, bytes in flight, compile-time variants
 D19_T1 = False           # H74: the T=1 bucket only, with constructed routing of 1/2/3 local experts (judge d1: 2)
+BENCH_CHAIN = True       # H101: phase-chain transport bound (separate kernels vs grid-barrier persistent vs one stream)
 BENCH_LAYER_MOE = True   # H100: in-layer paired A/B of T<=16 MoE geometry plans on the H200 (calibrated inputs)
 CALIB_ROUTING = True     # H78: judge-like harness routing (reference stream structure, judge router, busiest local range)
 # H78: active local experts per scored token count implied by the TASK floors (sliding shapes, 28.3 MB per expert)
@@ -5143,7 +5144,7 @@ def prepare(weights):
                          ("fuse", _check_fused_boundary),
                          ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
-                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("calib", _calibrate_routing), ("layer-moe", _bench_layer_moe), ("h79", _bench_h79), ("h84", _bench_h84), ("c2", _bench_c2), ("h80v", _bench_h80v), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
+                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("calib", _calibrate_routing), ("layer-moe", _bench_layer_moe), ("chain", _bench_chain), ("h79", _bench_h79), ("h84", _bench_h84), ("c2", _bench_c2), ("h80v", _bench_h80v), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
                          ("attn-wide", _tune_attn_wide), ("d14s3", _bench_d14s3), ("b1t16", _bench_b1t16)):
             try:
                 fn(state, weights, t0)
@@ -7497,6 +7498,121 @@ def _bench_layer_moe(state, weights, t0):
             _log(f"H100 B{batch}L{q_len} failed: {type(exc).__name__}: {str(exc)[:200]}")
         del graphs, data
     _log(f"H100 layer-moe {time.time() - t_start:.0f}s")
+
+
+_H101_SRC = r"""
+typedef unsigned int u32;
+struct alignas(16) U4 { u32 x, y, z, w; };
+__device__ __forceinline__ U4 ldnc(const U4* p) {
+  U4 r;
+  asm volatile("ld.global.nc.L1::no_allocate.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+  return r;
+}
+__device__ __forceinline__ void pf(const void* p) { asm volatile("prefetch.global.L2 [%0];" :: "l"(p)); }
+template <int U>
+__device__ __forceinline__ u32 stream(const U4* p, long n16, long tid, long nth) {
+  u32 acc = 0;
+  long i = tid;
+  for (; i + (U - 1) * nth < n16; i += U * nth) {
+    U4 v[U];
+#pragma unroll
+    for (int u = 0; u < U; ++u) v[u] = ldnc(p + i + u * nth);
+#pragma unroll
+    for (int u = 0; u < U; ++u) acc ^= v[u].x ^ v[u].y ^ v[u].z ^ v[u].w;
+  }
+  for (; i < n16; i += nth) { U4 v = ldnc(p + i); acc ^= v.x ^ v.w; }
+  return acc;
+}
+__device__ __forceinline__ void grid_barrier(int* bar, int target) {
+  __syncthreads();
+  if (threadIdx.x == 0) {
+    __threadfence();
+    atomicAdd(bar, 1);
+    int v;
+    do { asm volatile("ld.acquire.gpu.global.s32 %0, [%1];" : "=r"(v) : "l"(bar) : "memory"); } while (v < target);
+  }
+  __syncthreads();
+}
+extern "C" __global__ void __launch_bounds__(256) phase1(const U4* p, long n16, u32* out) {
+  const u32 a = stream<8>(p, n16, (long)blockIdx.x * blockDim.x + threadIdx.x, (long)gridDim.x * blockDim.x);
+  if (a == 0x12345678u) out[0] = a;
+}
+// all phases in one persistent grid; PF: prefetch the next phase's first lines (PFB bytes per CTA) before the barrier
+extern "C" __global__ void __launch_bounds__(256) chain(const U4* const* ps, const long* n16s, int nph, int* bar, int pfb,
+                                                        u32* out) {
+  const long tid = (long)blockIdx.x * blockDim.x + threadIdx.x, nth = (long)gridDim.x * blockDim.x;
+  u32 a = 0;
+  for (int ph = 0; ph < nph; ++ph) {
+    a ^= stream<8>(ps[ph], n16s[ph], tid, nth);
+    if (ph + 1 < nph) {
+      if (pfb > 0) {
+        const char* q = (const char*)ps[ph + 1] + (long)blockIdx.x * pfb;
+        for (int o = threadIdx.x * 128; o < pfb; o += blockDim.x * 128) pf(q + o);
+      }
+      grid_barrier(bar, (ph + 1) * gridDim.x);
+    }
+  }
+  if (a == 0x12345678u) out[0] = a;
+}
+"""
+_H101_PHASES_MB = [12.6, 58.4, 39.7, 20.0, 4.2]
+
+
+def _h101_run_chain(log=print, dev="cuda"):
+    import cupy as cp
+    mod = cp.RawModule(code=_H101_SRC, options=("--std=c++17",))
+    f1, fc = mod.get_function("phase1"), mod.get_function("chain")
+    sms = torch.cuda.get_device_properties(0).multi_processor_count
+    bufs = [torch.empty(int(mb * 1e6) // 16 * 16, dtype=torch.uint8, device=dev) for mb in _H101_PHASES_MB]
+    total = torch.empty(sum(b.numel() for b in bufs), dtype=torch.uint8, device=dev)
+    out = torch.zeros(4, dtype=torch.int32, device=dev)
+    bar = torch.zeros(1, dtype=torch.int32, device=dev)
+    ptrs = torch.tensor([b.data_ptr() for b in bufs], dtype=torch.int64, device=dev)
+    n16s = torch.tensor([b.numel() // 16 for b in bufs], dtype=torch.int64, device=dev)
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=dev)
+    p = lambda t: np.uint64(t.data_ptr())  # noqa: E731
+
+    def launch(fn, grid, args):
+        with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
+            fn((grid,), (256,), args)
+
+    def timed(fn, reps=20):
+        s = torch.cuda.Stream()
+        s.wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(s):
+            fn(); fn()
+        torch.cuda.current_stream().wait_stream(s)
+        g = torch.cuda.CUDAGraph()
+        with torch.cuda.graph(g):
+            fn()
+        ts = []
+        for _ in range(reps):
+            flush.zero_()
+            a, e = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+            a.record(); g.replay(); e.record()
+            torch.cuda.synchronize()
+            ts.append(1000 * a.elapsed_time(e))
+        return statistics.median(ts)
+    empty = timed(lambda: torch.cuda._sleep(0))
+    cells = []
+    for cps in (2, 4, 8):
+        grid = sms * cps
+        sep = timed(lambda: [launch(f1, grid, (p(b), np.int64(b.numel() // 16), p(out))) for b in bufs]) - empty
+        one = timed(lambda: launch(f1, grid, (p(total), np.int64(total.numel() // 16), p(out)))) - empty
+        res = [f"{cps}/SM: separate {sep:.1f}", f"one stream {one:.1f}"]
+        for pfb in (0,):
+            def ch(pfb=pfb):
+                bar.zero_()
+                launch(fc, grid, (p(ptrs), p(n16s), np.int32(len(bufs)), p(bar), np.int32(pfb // cps), p(out)))
+            res.append(f"chain pf{pfb // 1024}K {timed(ch) - empty:.1f}")
+        cells.append(" ".join(res))
+    log(f"H101 phases MB {_H101_PHASES_MB} (total {sum(_H101_PHASES_MB):.0f}): " + " | ".join(cells) + " us")
+
+
+
+def _bench_chain(state, weights, t0):
+    if BENCH_CHAIN and cp is not None:
+        _h101_run_chain(_log)
 
 
 def _bench_d19(state, weights, t0):

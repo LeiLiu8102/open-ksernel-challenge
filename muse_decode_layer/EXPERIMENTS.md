@@ -1148,3 +1148,12 @@ no production code change; no judge job.
 - Change: `dev/h100_wip.py` = `dev/h79_wip.py` with the stage-D benches off and `BENCH_LAYER_MOE` (`_bench_layer_moe`: kernel_fn graphs on the calibrated inputs, all variants alternated over 20 rounds, cold L2; T1: (16,4)c2, (16,2)c4, (8,2)c4, (16,2)c6; T8: (16,4)c3, (8,2)c6, (16,2)c6; T16: (16,4)c4, (8,2)c6).
 - Command: `OKC_WS=decode-h100 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --file dev/h100_wip.py --tests` (13/13; H100 in-layer: T1 -0.9..+1.1%, T8 -1.0..-2.1% (w8x2c6), T16 +0.3..+3.9%), then `python3 tools/okc_submit.py muse_decode_layer check H100 --file dev/h100_wip.py`.
 - Result: pending.
+
+## H101 — Transport bound of the post-attention chain at T<=8: separate kernels vs one persistent grid vs one stream (H100; H200 in H100)
+
+- Date: 2026-11-01 PT. Question: is a persistent megakernel worth building for T<=8? Bound it with pure transport: o 12.6 -> pooler+router 58.4 -> G1 39.7 -> G2 20.0 -> unpooler 4.2 MB, dependent phases.
+- Change: `dev/h101_chain.py` (16-B `ld.nc` streams 8 in flight per thread; one kernel per phase in a graph, or one persistent grid with an atomic grid barrier between phases, optional L2 prefetch of the next phase before the barrier; vs one stream of the 135 MB); embedded in `dev/h100_wip.py` for the H200.
+- Command: `OKC_WS=decode-h101 tools/h100/run.sh --lock python muse_decode_layer/dev/h101_chain.py`.
+- Result (us; 2/4/8 CTAs per SM): separate kernels 60.6/59.0/56.8, persistent grid-barrier chain 61.1/60.4/65.1, chain + 64-256 KB next-phase L2 prefetch 62-77 (worse), one stream 50.9/50.5/50.0. The real post-attention chain at d1s (H97) takes 78.6 us.
+- Analysis: phase transitions cost only ~1.5-2 us each (7-10 us for five), and a software grid barrier saves nothing over graph-launched kernels. Of the real chain's ~21 us over the separate-kernel transport bound, ~12 us are the three glue kernels (each a full dependent launch) and ~9 us the MoE's G1->G2 structure.
+- Decision: a megakernel buys at most the launch transitions (~7-10 us on the H100 for the whole chain, minus its barriers): not built. The T<=8 levers are the specific links: glue folding (12 us), attention fixed cost (H95), MoE T1 boundary. The H200 value of this bound rides in the H100 check.
