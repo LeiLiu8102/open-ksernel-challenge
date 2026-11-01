@@ -1,0 +1,10 @@
+PTX ok, 7646 bytes
+/home/lei1liu/okc-ws/decode-h122/muse_decode_layer/dev/h122_swizzle_write.py:206: UserWarning: The given buffer is not writable, and PyTorch does not support non-writable tensors. This means you can write to the underlying (supposedly non-writable) buffer using the tensor. You may want to copy the buffer to protect its data or make it writable before converting it to a tensor. This type of warning will be suppressed for the rest of this program. (Triggered internally at /__w/pytorch/pytorch/torch/csrc/utils/tensor_new.cpp:1556.)
+  buf = torch.frombuffer(bytes(host), dtype=torch.uint8).clone().cuda()
+raw[0,:8] = [-0.0155608169734478, 0.11937254667282104, 0.12361139059066772, -0.03986702486872673, 0.07513443380594254, -0.020267091691493988, 0.13011708855628967, -0.03854414448142052]
+ref[0,:8] (A@B.T) = [-0.0155608169734478, 0.11937254667282104, 0.04543646052479744, -0.06579697877168655, -0.056576889008283615, 0.0350528284907341, 0.10640962421894073, 0.01926947571337223]
+ref.T[0,:8] (A.T@B style sanity) = [-0.1259174942970276, 0.0019229315221309662, -0.07930880784988403, 0.01861797273159027, 0.01010604202747345, -0.03354475647211075, 0.12332941591739655, 0.022835031151771545]
+raw stats: min -0.29290616512298584 max 0.2761887311935425 mean|.| 0.0625467598438263
+ref stats: min -0.29290616512298584 max 0.27618876099586487 mean|.| 0.0625467523932457
+sorted-value bijection check: max|raw_sorted - ref_sorted| = 4.470e-08 (near 0 => same value set, just permuted; large => genuinely wrong)
+reconstructed-with-known-layout max|recon - ref| = 4.470e-08 (near 0 confirms the exact (thread,reg)->(row,col) formula)
