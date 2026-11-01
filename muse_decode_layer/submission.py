@@ -166,6 +166,8 @@ ROUTER_TUNE = False      # H01: time router GEMV plans in prepare()
 TUNE_DENSE = True        # D17(a): time dense GEMV plan candidates per (layer, n, bucket) in prepare(), print tables
 DENSE_TUNE_BUDGET_S = 200.0
 DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
+TUNE_MOE_PLANS = True    # D17(b): time mw_plans candidates (family, NT, R, CTAs/SM, PDL; merged vs split) per bucket
+MOE_TUNE_BUDGET_S = 150.0
 
 
 def _log(msg):
@@ -4872,6 +4874,94 @@ def _tune_cuda_moe(state, weights, t0):
     for b, src in ((64, 128), (1 << 30, 256)):
         if src in plans:
             state["cuda_plans"][b] = plans[src]
+    if TUNE_MOE_PLANS:
+        _tune_moe_plans(state, run, gen, device, local_start, data)
+
+
+def _d17_moe_cands(bucket):
+    """mw_plans candidates for one token bucket: merged (mf: finalize inside; m: + finalize kernel) over
+    B_SPECS x CTAs/SM, and split g1/g2 pairs from the a/b/c families; each with PDL off and on."""
+    cands = []
+    for kind in ("mf", "m"):
+        for nt, r in B_SPECS:
+            if bucket <= 8 and nt > 2:
+                continue
+            for bps in (2, 3, 4):
+                cands.append({"m": (kind, nt, r, bps)})
+    specs = [("b", 1, 1), ("b", 2, 1), ("b", 2, 2), ("b", 4, 1), ("b", 4, 2), ("a", 1, 0, 0), ("a", 1, 1, 1),
+             ("a", 2, 1, 1), ("c", 1, 2), ("c", 1, 4), ("c", 2, 2)]
+    if bucket <= 8:
+        specs = [s for s in specs if s[1] <= 2]
+    for g in specs:
+        for bps in (3, 4):
+            cands.append({"g1": g + (bps,), "g2": g + (bps,)})
+    for g1, g2 in ((("b", 2, 2), ("b", 2, 1)), (("b", 4, 2), ("b", 2, 2)), (("a", 2, 1, 1), ("b", 2, 2)),
+                   (("b", 2, 2), ("c", 2, 2)), (("b", 1, 1), ("c", 1, 4))):
+        if bucket <= 8 and max(g1[1], g2[1]) > 2:
+            continue
+        cands.append({"g1": g1 + (4,), "g2": g2 + (4,)})
+    out = []
+    for c in cands:
+        out.append(dict(c, pdl=False))
+        out.append(dict(c, pdl=True))
+    return out
+
+
+def _tune_moe_plans(state, run, gen, device, local_start, data):
+    """D17(b): per token bucket, time Marlin, the production plan and every candidate (cold L2, CUDA graph),
+    gate each on error vs Marlin, print one line per bucket and a BEST summary (>= 3% over prod)."""
+    t_start = time.time()
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
+    best = {}
+    fmt = lambda p: ("M" if "m" in p else "S") + "".join(
+        f"{k}{''.join(str(v) for v in p[k])}" if k != "pdl" else "" for k in ("m", "g1", "g2") if k in p) + ("p" if p.get("pdl") else "")
+    for bucket, tokens in ((1, 1), (8, 8), (16, 16), (32, 32), (128, 128), (256, 256)):
+        if time.time() - t_start > MOE_TUNE_BUDGET_S:
+            _log("D17b out of time")
+            break
+        x = torch.randn((tokens, D_EXPERT), generator=gen, device=device).to(torch.bfloat16)
+        ids, w = _fake_routing(tokens, device, gen, local_start)
+        ref = _moe_marlin(x, w, ids, data, state)
+        prod = state["cuda_plans"].get(bucket)
+        res = []
+        try:
+            res.append((_bench_us(lambda: _moe_marlin(x, w, ids, data, state), flush, reps=15), "marlin"))
+            if prod:
+                res.append((_bench_us(lambda: run(x, ids, w, prod), flush, reps=15), "prod"))
+        except Exception as exc:  # noqa: BLE001
+            _log(f"D17b T{tokens}: baseline failed {type(exc).__name__}: {str(exc)[:120]}")
+        skipped = 0
+        for plan in _d17_moe_cands(bucket):
+            if time.time() - t_start > MOE_TUNE_BUDGET_S:
+                break
+            if prod and plan == dict(prod, pdl=bool(prod.get("pdl"))):
+                continue
+            try:
+                out = run(x, ids, w, plan)
+                torch.cuda.synchronize()
+                if _rel(out, ref) > 1.5e-2:
+                    skipped += 1
+                    continue
+                res.append((_bench_us(lambda: run(x, ids, w, plan), flush, reps=15), plan))
+            except Exception:  # noqa: BLE001
+                skipped += 1
+                torch.cuda.synchronize()
+        if not res:
+            continue
+        res.sort(key=lambda r: r[0])
+        base = {lab: u for u, lab in res if isinstance(lab, str)}
+        top = [r for r in res if not isinstance(r[1], str)][:7]
+        _log(f"D17b T{tokens}: " + " ".join(f"{lab}={u:.1f}" for lab, u in base.items())
+             + (f" prod={fmt(prod)}" if prod else "") + " | " + " ".join(f"{fmt(p)}={u:.1f}" for u, p in top)
+             + f" | n{len(res)} skip{skipped} {time.time() - t_start:.0f}s")
+        win_u, win = res[0]
+        prod_u = base.get("prod", float("inf"))
+        if not isinstance(win, str) and win_u < 0.97 * prod_u:
+            best[bucket] = (win, round(win_u, 1), round(prod_u, 1))
+        del x, ids, w, ref
+    _log(f"D17b BEST (>=3% over prod) {best}")
+    del flush
+    torch.cuda.empty_cache()
 
 
 def _moe_plans_for(tokens):
