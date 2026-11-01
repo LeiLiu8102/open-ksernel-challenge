@@ -9,7 +9,7 @@ import sys
 from pathlib import Path
 
 OUT = Path("h100_out/h97")
-SHAPES = [("d1s", 1, 1, "sliding"), ("d1f", 1, 1, "full"), ("v1s", 1, 8, "sliding"), ("v1f", 1, 8, "full")]
+SHAPES = [(n, b, l, ly) for n, b, l, ly in (("d1s", 1, 1, "sliding"), ("d1f", 1, 1, "full"), ("v1s", 1, 8, "sliding"), ("v1f", 1, 8, "full"), ("d32s", 32, 1, "sliding"), ("d32f", 32, 1, "full"))]
 
 
 def load(path, name):
@@ -30,7 +30,7 @@ def child():
     flush = torch.empty(512 << 20, dtype=torch.uint8, device="cuda")
     graphs = []
     for name, b, L, layer in SHAPES:
-        data = ref.generate_input(batch=b, ctx=80000, layer=layer, page=1, dist="soft", q_len=L, spread="fixed", seed=11)
+        data = ref.generate_input(batch=b, ctx=80000, layer=layer, page=1, dist="soft", q_len=L, spread="agentic" if b > 1 else "fixed", seed=11)
         s = torch.cuda.Stream()
         s.wait_stream(torch.cuda.current_stream())
         with torch.cuda.stream(s):

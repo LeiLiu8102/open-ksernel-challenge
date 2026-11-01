@@ -5195,7 +5195,7 @@ def prepare(weights):
                          ("fuse", _check_fused_boundary),
                          ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
-                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("calib", _calibrate_routing), ("layer-moe", _bench_layer_moe), ("chain", _bench_chain), ("h79", _bench_h79), ("h84", _bench_h84), ("c2", _bench_c2), ("h80v", _bench_h80v), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
+                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("calib", _calibrate_routing), ("layer-moe", _bench_layer_moe), ("layer-attn", _bench_layer_attn), ("chain", _bench_chain), ("h79", _bench_h79), ("h84", _bench_h84), ("c2", _bench_c2), ("h80v", _bench_h80v), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
                          ("attn-wide", _tune_attn_wide), ("d14s3", _bench_d14s3), ("b1t16", _bench_b1t16)):
             try:
                 fn(state, weights, t0)
@@ -7666,6 +7666,56 @@ def _h101_run_chain(log=print, dev="cuda"):
 def _bench_chain(state, weights, t0):
     if BENCH_CHAIN and cp is not None:
         _h101_run_chain(_log)
+
+
+
+def _bench_layer_attn(state, weights, t0):
+    """H100b: whole-layer paired A/B of the attention path (production vs FA3) on the full-attention shapes."""
+    if not BENCH_LAYER_MOE:
+        return
+    device = weights["qkv_gate"].device
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
+    gen = torch.Generator(device=device).manual_seed(104)
+    for key in ((32, 8, False), (16, 8, False), (1, 8, False), (16, 1, False), (32, 1, False), (16, 8, True)):
+        batch, q_len, sliding = key
+        prod = state["attn_mode"].get(key)
+        variants = [("prod", prod), ("fa3", ("fa3", None))]
+        data = _gen_layer_data(batch, q_len, sliding, gen, device)
+        graphs, outs = [], []
+        try:
+            for name, mode in variants:
+                state["attn_mode"][key] = mode
+                s_ = torch.cuda.Stream()
+                s_.wait_stream(torch.cuda.current_stream())
+                with torch.cuda.stream(s_):
+                    kernel_fn(data, state); kernel_fn(data, state)
+                torch.cuda.current_stream().wait_stream(s_)
+                g = torch.cuda.CUDAGraph()
+                with torch.cuda.graph(g):
+                    o = kernel_fn(data, state)
+                g.replay()
+                torch.cuda.synchronize()
+                graphs.append(g)
+                outs.append(o[0].float().clone())
+            state["attn_mode"][key] = prod
+            ts = [[] for _ in graphs]
+            for _ in range(15):
+                for i, g in enumerate(graphs):
+                    flush.zero_()
+                    a, e = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+                    a.record(); g.replay(); e.record()
+                    torch.cuda.synchronize()
+                    ts[i].append(1000 * a.elapsed_time(e))
+            m0 = statistics.median(ts[0])
+            m1 = statistics.median(ts[1])
+            pd = statistics.median(x - y for x, y in zip(ts[1], ts[0]))
+            _log(f"H100b B{batch}L{q_len}{'s' if sliding else 'f'}: prod {prod} {m0:.1f} | fa3 {m1:.1f} ({pd:+.2f}us "
+                 f"{100 * pd / m0:+.1f}%) err {_rel(outs[1], outs[0]):.1e}")
+        except Exception as exc:  # noqa: BLE001
+            state["attn_mode"][key] = prod
+            torch.cuda.synchronize()
+            _log(f"H100b {key} failed: {type(exc).__name__}: {str(exc)[:200]}")
+        del graphs, data
 
 
 def _bench_d19(state, weights, t0):
