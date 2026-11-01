@@ -1,0 +1,17 @@
+=== green: one replay, 15 kernels ===
+  t=   0.00us dur= 15.10us gap_before=  0.00us  gemv_mma
+  t=  15.23us dur=  7.97us gap_before=  0.13us  _at_slide_kernel
+  t=  23.23us dur=  7.23us gap_before=  0.03us  gemv_mma
+  t=  28.09us dur=  6.59us gap_before= -2.37us  void sglang::muse_spark_norm_residual_kernel<(long)8192, (in
+  t=  34.75us dur= 25.25us gap_before=  0.06us  gemv_mma
+  t=  35.33us dur=  4.64us gap_before=-24.67us  void at::native::vectorized_elementwise_kernel<(int)4, at::n
+  t=  41.50us dur= 16.03us gap_before=-18.50us  _router_gemv_kernel
+  t=  46.53us dur= 14.08us gap_before=-13.47us  void sglang::muse_spark::routing_kernel<sglang::muse_spark::
+  t=  59.81us dur=  3.58us gap_before= -0.80us  _rmsnorm_rows_kernel
+  t=  61.25us dur=  1.63us gap_before= -2.14us  route_kernel
+  t=  67.33us dur= 28.38us gap_before=  3.94us  gs2_n1
+  t=  67.68us dur= 18.94us gap_before=-28.03us  gm_n1_r1
+  t=  98.02us dur=  1.95us gap_before=  2.30us  finalize_kernel
+  t=  99.74us dur=  6.34us gap_before= -0.22us  gemv_mma
+  t= 100.70us dur= 10.46us gap_before= -5.38us  _ffn_boundary_kernel
+  span=111.17us sum_kernel_time=168.19us
