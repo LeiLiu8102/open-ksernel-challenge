@@ -1173,3 +1173,11 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-h103 tools/h100/run.sh --lock env H80_FILE=muse_decode_layer/dev/h103_wip.py python muse_decode_layer/dev/h80_ab.py acc2=MOE_ACC2=1@1,8,16,32,128,256`.
 - Result (paired, isolated MoE / layer, two calibrated seeds): T1 -4.3/-3.6% / -2.0/-1.9% (-2.2 us); T8 -2.7/-2.6% / -0.7/-1.0%; T16 +1.6/+0.7%; T32 -1.6/-2.3% / -0.5/-0.7%; T128 -1.7/-0.6% / -0.3/-0.5%; T256 +6.0/+9.8% (R 2 x NT 2 already has four chains; the extra 16 registers cost occupancy). In the H100 check file's in-layer A/B: T1 -1.2/-1.5%, T8 -0.7%, T32 -1.4/-0.5%.
 - Decision: small, real at T1 (2 us of a 113 us layer); the HMMA chain is not the main T<=8 latency. Rides in the H100 check; adopt per bucket where the H200 shows a gain, composed with the other plan winners.
+
+## H105/H106 — Verify-full attention: ncu and an occupancy-aimed plan sweep (H100)
+
+- Date: 2026-11-01 PT. Question: what limits `_at_attn_kernel` at v32f/v16f (1.8-1.9x the KV floor on the H200), and do plans with fewer registers per thread fix it?
+- Change: `dev/h105_attn_ncu.py` (ncu on the production `at` kernels at v32f, v16f, d1f, v1s), `dev/h106_attn_sweep.py` (32 v3 plans: splits 8/16, BLOCK_N x warps 128x8/64x4/64x8/128x4, stages 3/4, EXP16).
+- Command: `OKC_WS=decode-h105|h106 tools/h100/run.sh --lock python muse_decode_layer/dev/h105_attn_ncu.py|h106_attn_sweep.py`.
+- Result: v32f 370 us: issue 35%, tensor 24%, MUFU (xu) 33%, DRAM 55%, 192 regs/thread -> 2 CTAs x 4 warps per SM (12% warps active), stalls wait 1.0 / short-scoreboard 0.97 / barrier 0.88 / long-scoreboard 0.80 per issue; v16f the same; d1f 23.5 us (issue 29%, 6% warps active), v1s 18.4 us (tensor 1%). Sweep: no plan beats production at v32f (best other +11%); v16f best 206.4 vs 220.2 (-6%, the H200 already chose its plan in H62).
+- Decision: verify-full attention is latency-bound at 8 warps/SM by register pressure in one Triton program doing QK, softmax and PV serially; plan space exhausted on both GPUs. The fix is structural (FA3-style producer/consumer warp groups, ping-pong softmax/MMA, FP8 PV): bound ~ -110 us at v32f and -60 us at v16f on the H200 (+1.7% geomean). Ranked after the T>=128 hot-expert hybrid (H107).
