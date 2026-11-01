@@ -166,8 +166,9 @@ ROUTER_TUNE = False      # H01: time router GEMV plans in prepare()
 TUNE_DENSE = False       # D17(a): time dense GEMV plan candidates per (layer, n, bucket) in prepare(), print tables
 DENSE_TUNE_BUDGET_S = 200.0
 DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
-BENCH_D18 = True         # H71 (D18 diagnostic): H200 read-floor curve, production dense GEMMs vs floor, W-ring prototypes
+BENCH_D18 = False        # H71 (D18 diagnostic): H200 read-floor curve, production dense GEMMs vs floor, W-ring prototypes
 D18_BUDGET_S = 170.0
+BENCH_D18_GEMM = True    # H72 (D18 direction 1): Triton whole-M split-K and quack SM90 GEMM configs vs cuBLAS at T=128/256
 TUNE_ATTN_PLANS = False  # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
 ATTN_TUNE_BUDGET_S = 150.0
 FUSE_BOUNDARY = False    # D14 step 2 (H65: structural negative on the H100, kept for the record): attention/ffn boundary norms as the o/unpooler gemv_mma epilogue (T <= 16)
@@ -4922,6 +4923,7 @@ def prepare(weights):
     _log(f"base prepare {time.time() - t0:.1f}s")
     if DEV:
         for name, fn in (("dense", _check_dense), ("dense-tune", _tune_dense), ("d18", _bench_d18),
+                         ("d18-gemm", _bench_d18_gemm),
                          ("fuse", _check_fused_boundary),
                          ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
@@ -5369,6 +5371,22 @@ extern "C" __global__ void __launch_bounds__(256) rd1(const V* p, long n16, u32*
 extern "C" __global__ void __launch_bounds__(256) rd2(const V* p, long n16, u32* out) { rd<2>(p, n16, out); }
 extern "C" __global__ void __launch_bounds__(256) rd4(const V* p, long n16, u32* out) { rd<4>(p, n16, out); }
 extern "C" __global__ void __launch_bounds__(256) rd8(const V* p, long n16, u32* out) { rd<8>(p, n16, out); }
+// warm-L2 rate: n16 loads cycling over a power-of-two buffer of (mask + 1) 16 B elements
+template <int INFL> __device__ __forceinline__ void rdw(const V* __restrict__ p, long n16, long mask, u32* out) {
+    u32 acc = 0;
+    const long step = (long)gridDim.x * blockDim.x * INFL;
+    for (long i = (long)blockIdx.x * blockDim.x * INFL + threadIdx.x; i < n16; i += step) {
+        V v[INFL];
+#pragma unroll
+        for (int j = 0; j < INFL; ++j) v[j] = ldnc(p + ((i + (long)j * blockDim.x) & mask));
+#pragma unroll
+        for (int j = 0; j < INFL; ++j) acc += v[j].x + v[j].y + v[j].z + v[j].w;
+    }
+    block_sum(acc, out);
+}
+extern "C" __global__ void __launch_bounds__(256) rdw2(const V* p, long n16, long mask, u32* out) { rdw<2>(p, n16, mask, out); }
+extern "C" __global__ void __launch_bounds__(256) rdw4(const V* p, long n16, long mask, u32* out) { rdw<4>(p, n16, mask, out); }
+extern "C" __global__ void __launch_bounds__(256) rdw8(const V* p, long n16, long mask, u32* out) { rdw<8>(p, n16, mask, out); }
 
 // (c) W transport only: each CTA streams `per` consecutive SB-byte stages through an S-deep shared ring
 // (lane-issued 16 B cp.async, or one cp.async.bulk per stage), completion on one mbarrier per slot.
@@ -5592,6 +5610,123 @@ def _bench_d18(state, weights, t0):
                  + f" | floor {tbs(nb, floor_u):.2f} | prod {prod}")
     _log(f"D18 ring sums ok {ok_ring}/{n_ring}; d18 {time.time() - t_start:.0f}s")
     del flush, buf
+    torch.cuda.empty_cache()
+
+
+# H72: H100 top-5 configs per (layer, T) from dev/d18_sweep.py (Triton _bp_proj_tma_kernel plans, (kind, BN, BM, BK,
+# SK, warps, stages, REDUCE)) and dev/d18_quack.py (quack GemmConfig (tile_m, tile_n, pingpong, cluster_m, cluster_n,
+# swap_ab), split_k), each ranked by its own sweep.
+_D18_TRITON = {
+    ("qkv_gate", 128): [("t", 128, 128, 64, 4, 4, 5, 1), ("u", 128, 128, 64, 4, 4, 5, 1), ("t", 64, 128, 128, 2, 4, 4, 1),
+                        ("u", 64, 128, 64, 8, 4, 3, 1), ("t", 64, 128, 64, 8, 8, 3, 1)],
+    ("qkv_gate", 256): [("t", 64, 256, 64, 2, 4, 5, 0), ("t", 64, 256, 64, 2, 8, 5, 0), ("u", 64, 256, 64, 2, 4, 5, 0),
+                        ("t", 128, 256, 64, 4, 8, 4, 1), ("t", 64, 256, 64, 2, 4, 5, 1)],
+    ("pooler", 128): [("t", 64, 128, 128, 2, 8, 4, 0), ("t", 64, 128, 128, 2, 4, 4, 1), ("u", 64, 128, 128, 2, 8, 4, 0),
+                      ("u", 64, 128, 64, 4, 8, 4, 1)],
+    ("pooler", 256): [("t", 64, 256, 64, 2, 4, 5, 0), ("t", 64, 256, 64, 2, 8, 5, 0), ("u", 64, 256, 64, 2, 4, 5, 0)],
+    ("unpooler", 128): [("u", 64, 128, 128, 1, 4, 4, 0), ("t", 64, 128, 128, 1, 8, 4, 0), ("u", 64, 128, 64, 1, 8, 5, 0)],
+    ("unpooler", 256): [("t", 64, 256, 64, 1, 8, 5, 0), ("t", 64, 256, 64, 1, 4, 5, 0), ("u", 64, 256, 64, 1, 4, 5, 0)],
+}
+_D18_QUACK = {
+    ("qkv_gate", 128): [((128, 64, True, 1, 1, False), 2), ((128, 64, True, 1, 2, False), 2), ((128, 64, True, 1, 2, True), 2),
+                        ((128, 64, True, 1, 1, False), 1), ((128, 128, True, 1, 1, False), 4)],
+    ("qkv_gate", 256): [((128, 64, True, 2, 1, False), 1), ((128, 64, True, 1, 1, False), 1), ((128, 64, True, 1, 2, True), 1),
+                        ((128, 64, True, 1, 2, False), 1)],
+    ("pooler", 128): [((128, 64, True, 1, 2, True), 1), ((128, 64, True, 1, 1, False), 1), ((128, 64, True, 1, 2, False), 1)],
+    ("pooler", 256): [((128, 64, True, 2, 1, False), 1), ((128, 64, True, 1, 2, True), 1), ((128, 64, True, 1, 2, False), 1)],
+    ("unpooler", 128): [((128, 64, True, 1, 2, False), 1), ((128, 64, True, 1, 2, True), 1), ((128, 64, True, 1, 1, False), 1)],
+    ("unpooler", 256): [((128, 128, True, 1, 2, True), 1), ((128, 128, True, 2, 1, False), 1), ((128, 64, True, 2, 1, False), 1)],
+}
+
+
+def _bench_d18_gemm(state, weights, t0):
+    """H72 (D18 direction 1, prints only): per (layer, T) at T = 128/256, cuBLAS (production) vs the H100-best
+    Triton whole-M split-K plans and quack SM90 GEMM configs (cold L2, CUDA graph), plus the warm-L2 read rate
+    (L2 -> SM) that bounds the x re-reads of whole-M tiles."""
+    if not BENCH_D18_GEMM or cp is None or not state.get("bp"):
+        return
+    device = weights["qkv_gate"].device
+    t_start = time.time()
+    bp, sms = state["bp"], state["sms"]
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
+    tiny = torch.empty(16, dtype=torch.uint8, device=device)
+    buf = torch.empty((64 << 20) // 4, dtype=torch.int32, device=device).fill_(1)
+    out = torch.zeros(8 * sms, dtype=torch.int32, device=device)
+    ptr = lambda t: np.uint64(t.data_ptr())  # noqa: E731
+    ovh = _bench_us(lambda: _d18_launch("rd1", 1, (ptr(buf), np.int64(0), ptr(out))), flush, reps=15)
+    cells = []
+    total = 256 << 20  # bytes moved per launch: the buffer re-read cyclically
+    for mib in (4, 8, 16, 32):
+        nb = mib << 20
+        args = lambda: (ptr(buf), np.int64(total // 16), np.int64(nb // 16 - 1), ptr(out))  # noqa: E731
+        best = min((_bench_us(lambda: _d18_launch(f"rdw{i}", c * sms, args()), tiny, reps=10), c, i)
+                   for c in (2, 4, 8) for i in (2, 4, 8))
+        cells.append(f"{mib}MiB x{total // nb} {best[0]:.1f}us {total / max(best[0] - ovh, 1e-3) / 1e6:.2f}TB/s "
+                     f"({best[1]}x{best[2]})")
+    _log(f"D18g warm-L2 read (L2->SM, 256 MiB per launch over an L2-resident buffer), net of {ovh:.2f} us: "
+         + " | ".join(cells))
+    del buf
+    try:
+        from quack.gemm_config import GemmConfig, SplitKMode
+        from quack.gemm_interface import gemm_tuned
+    except Exception as exc:  # noqa: BLE001
+        gemm_tuned = None
+        _log(f"D18g quack unavailable: {type(exc).__name__}: {str(exc)[:100]}")
+    gen = torch.Generator(device=device).manual_seed(72)
+    ks = {"qkv_gate": HIDDEN, "pooler": HIDDEN, "unpooler": D_EXPERT}
+    ns = {"qkv_gate": 2304, "pooler": D_EXPERT, "unpooler": HIDDEN}
+    summary = []
+    for layer in ("qkv_gate", "pooler", "unpooler"):
+        for T in (128, 256):
+            if time.time() - t_start > D18_BUDGET_S:
+                _log("D18g out of time")
+                break
+            n, k = ns[layer], ks[layer]
+            x = torch.randn((T, k), generator=gen, device=device).to(torch.bfloat16)
+            w = state["dense"][layer][:n]
+            ref = _gemm(x, w)
+            cub = _bench_us(lambda: _dense(x, layer, n, state), flush, reps=20)
+            res = []
+            for plan in _D18_TRITON.get((layer, T), []):
+                try:
+                    o_t = torch.empty((T, n), dtype=torch.bfloat16, device=device)
+                    _bp_launch(x, bp[layer], o_t, plan, bp, False)
+                    torch.cuda.synchronize()
+                    if _rel(o_t, ref) > 2e-2:
+                        res.append((float("inf"), "tri-err"))
+                        continue
+                    res.append((_bench_us(lambda: _bp_launch(x, bp[layer], o_t, plan, bp, False), flush, reps=15),
+                                f"t:{plan[0]}{plan[1]}/{plan[3]}/{plan[4]}/{plan[5]}w{plan[6]}s{plan[7]}"))
+                except Exception as exc:  # noqa: BLE001
+                    torch.cuda.synchronize()
+                    res.append((float("inf"), f"tri-{type(exc).__name__}"))
+            for (tm, tn, pp, cm, cn, swap), sk in (_D18_QUACK.get((layer, T), []) if gemm_tuned else []):
+                if time.time() - t_start > D18_BUDGET_S:
+                    break
+                lab = f"q:{tm}x{tn}{'p' if pp else 'c'}c{cm}{cn}{'s' if swap else ''}k{sk}"
+                try:
+                    cfg = GemmConfig(tile_m=tm, tile_n=tn, pingpong=pp, cluster_m=cm, cluster_n=cn, swap_ab=swap,
+                                     device_capacity=9, is_dynamic_persistent=False, use_tma_gather=False)
+                    o_q = torch.empty((T, n), dtype=torch.bfloat16, device=device)
+                    run = lambda: gemm_tuned.fn(x, w.T, o_q, config=cfg, split_k=sk,  # noqa: E731
+                                                split_k_mode=SplitKMode.PARALLEL)
+                    run()
+                    torch.cuda.synchronize()
+                    if _rel(o_q, ref) > 2e-2:
+                        res.append((float("inf"), lab + "-err"))
+                        continue
+                    res.append((_bench_us(run, flush, reps=15), lab))
+                except Exception as exc:  # noqa: BLE001
+                    torch.cuda.synchronize()
+                    res.append((float("inf"), f"{lab}-{type(exc).__name__}"))
+            res.sort(key=lambda r: r[0])
+            ok = [r for r in res if r[0] < float("inf")]
+            summary.append(f"{layer[:4]}T{T} {cub:.1f}->{ok[0][0]:.1f} x{cub / ok[0][0]:.2f}" if ok else f"{layer[:4]}T{T} -")
+            _log(f"D18g {layer[:4]} T{T} cublas {cub:.1f} | " + " ".join(f"{u:.1f}:{lab}" for u, lab in res)
+                 + f" | {time.time() - t_start:.0f}s")
+            del x, ref
+    _log("D18g best vs cuBLAS: " + "; ".join(summary))
+    del flush
     torch.cuda.empty_cache()
 
 

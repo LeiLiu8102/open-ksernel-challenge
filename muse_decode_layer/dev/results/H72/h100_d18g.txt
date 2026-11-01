@@ -1,0 +1,8 @@
+OKC| D18g warm-L2 read (L2->SM, 256 MiB per launch over an L2-resident buffer), net of 3.90 us: 4MiB x64 29.2us 10.61TB/s (4x8) | 8MiB x32 36.2us 8.31TB/s (2x8) | 16MiB x16 41.3us 7.18TB/s (8x8) | 32MiB x8 71.2us 3.99TB/s (8x2)
+OKC| D18g qkv_ T128 cublas 28.3 | 30.0:t:t128/64/4/4w5s1 30.1:t:u128/64/4/4w5s1 30.8:t:t64/128/2/4w4s1 31.0:t:u64/64/8/4w3s1 31.2:t:t64/64/8/8w3s1 31.5:q:128x64pc11k2 31.7:q:128x64pc12sk2 31.9:q:128x64pc12k2 32.9:q:128x64pc11k1 34.2:q:128x128pc11k4 | 1s
+OKC| D18g qkv_ T256 cublas 32.6 | 35.0:q:128x64pc21k1 35.9:q:128x64pc11k1 36.0:q:128x64pc12k1 36.6:q:128x64pc12sk1 39.1:t:t64/64/2/4w5s0 39.1:t:t64/64/2/8w5s0 39.8:t:u64/64/2/4w5s0 39.9:t:t64/64/2/4w5s1 40.7:t:t128/64/4/8w4s1 | 1s
+OKC| D18g pool T128 cublas 37.4 | 39.6:t:t64/128/2/4w4s1 39.7:t:t64/128/2/8w4s0 39.8:q:128x64pc11k1 40.1:t:u64/128/2/8w4s0 40.5:q:128x64pc12sk1 41.5:q:128x64pc12k1 42.2:t:u64/64/4/8w4s1 | 1s
+OKC| D18g pool T256 cublas 42.9 | 40.4:q:128x64pc21k1 42.9:q:128x64pc12sk1 45.0:q:128x64pc12k1 45.8:t:t64/64/2/4w5s0 46.0:t:t64/64/2/8w5s0 46.3:t:u64/64/2/4w5s0 | 1s
+OKC| D18g unpo T128 cublas 36.3 | 36.5:q:128x64pc12sk1 36.5:q:128x64pc11k1 36.5:t:t64/128/1/8w4s0 36.6:t:u64/128/1/4w4s0 36.7:q:128x64pc12k1 38.8:t:u64/64/1/8w5s0 | 1s
+OKC| D18g unpo T256 cublas 39.1 | 39.2:q:128x128pc21k1 39.3:q:128x128pc12sk1 40.9:t:t64/64/1/8w5s0 41.0:q:128x64pc21k1 41.1:t:t64/64/1/4w5s0 41.2:t:u64/64/1/4w5s0 | 1s
+OKC| D18g best vs cuBLAS: qkv_T128 28.3->30.0 x0.94; qkv_T256 32.6->35.0 x0.93; poolT128 37.4->39.6 x0.94; poolT256 42.9->40.4 x1.06; unpoT128 36.3->36.5 x0.99; unpoT256 39.1->39.2 x1.00
