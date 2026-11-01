@@ -7,3 +7,4 @@ ref.T[0,:8] (A.T@B style sanity) = [-0.1259174942970276, 0.0019229315221309662, 
 raw stats: min -0.29290616512298584 max 0.2761887311935425 mean|.| 0.0625467598438263
 ref stats: min -0.29290616512298584 max 0.27618876099586487 mean|.| 0.0625467523932457
 sorted-value bijection check: max|raw_sorted - ref_sorted| = 4.470e-08 (near 0 => same value set, just permuted; large => genuinely wrong)
+reconstructed-with-known-layout max|recon - ref| = 4.470e-08 (near 0 confirms the exact (thread,reg)->(row,col) formula)

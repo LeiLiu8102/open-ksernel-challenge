@@ -226,5 +226,24 @@ def main():
     print(f"sorted-value bijection check: max|raw_sorted - ref_sorted| = {perm_err:.3e} "
           f"(near 0 => same value set, just permuted; large => genuinely wrong)", flush=True)
 
+    # Accumulator layout per a public working reference (pranjalssh/fast.cu matmul_11.cuh ST() macro):
+    # lane=tid%32, warp=tid/32, row=warp*16+lane/4 (+8 for reg groups 2,3,6,7); n_group=reg//8,
+    # col=n_group*16 + 2*(lane%4) (+8 for reg groups 4-7) (+1 for odd reg within its pair).
+    recon = torch.zeros((M, N))
+    row_off = [0, 0, 8, 8, 0, 0, 8, 8]
+    col_off = [0, 1, 0, 1, 8, 9, 8, 9]
+    for tid in range(128):
+        lane, warp = tid % 32, tid // 32
+        row_base = warp * 16 + lane // 4
+        col_base = 2 * (lane % 4)
+        for g in range(4):           # n_group (w/16)
+            for r in range(8):       # reg within the group
+                row = row_base + row_off[r]
+                col = g * 16 + col_base + col_off[r]
+                recon[row, col] = raw[tid, g * 8 + r]
+    layout_err = (recon - ref.cpu()).abs().max().item()
+    print(f"reconstructed-with-known-layout max|recon - ref| = {layout_err:.3e} "
+          f"(near 0 confirms the exact (thread,reg)->(row,col) formula)", flush=True)
+
 
 main()
