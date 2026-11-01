@@ -812,7 +812,8 @@ no production code change; no judge job.
 - Date: 2026-10-31 PT. Question: do muse_attention_decode's H100-tuned `AT_PLANS` (v3 splits/BLOCK_N/merge, sliding BLOCK_N/warps) or the production mode (bd/fused/fa3 on four shapes) lose to a variant on the H200? Full attention is 109-325 us at d16f/d32f/v16f/v32f (25-30% of those loads).
 - Change: `TUNE_ATTN_PLANS = True` (`TUNE_MOE_PLANS` back to False after H61); `_d17_attn_cands()` / `_tune_attn_plans()` run after `_tune_layer`: per scored shape (full first) time the production path, the `at` plan and 4-9 variants in isolation (`_gen_layer_data` at ctx 80000, cold L2, CUDA graph, 2e-2 gate vs the `at` plan, 150 s budget), one `D17c` line per shape + `D17c BEST`. Plan tables unchanged from H61.
 - Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests` with both sweeps on (13/13, attention sweep 116 s, prepare 137 s; H100 hints: B1 L8 full BLOCK_N 128 `(1,128,128,4,3,F,128)` 30.1 vs prod 35.1; B32 L8 full splits 8 341 vs 350; B32 L8 sliding fa3 34.9 beats every `at` variant). Then `python3 tools/okc_submit.py muse_decode_layer check H62`: job `42c8ad84121d448e`, snapshot `dev/versions/H62.py`.
-- Result: pending.
+- Result: passed 13/13, 1.6315x [1.607, 1.656] (plans unchanged from H61). Sweep 122 s on the H200 (prepare 165 s). Isolated attention us, prod vs best: B32 L8 full 333.2 vs `v3 (1,8,128,4,5,T,0)` 305.8 (-8%); B16 L8 full 172.7 vs `(1,8,128,4,6,T,16)` 158.0 (-9%); B1 L8 full 34.3 vs `(1,128,128,4,3,F,0)` 28.7 (-16%); B1 L1 full prod `bd` 25.8 vs `at (2,256,32,2,6,F,0)` 24.0 (-7%); B32 L1 sliding prod `bd` 23.1 vs `at` 22.3 (-3%); every other shape within 1% (B32 L8 sliding: fa3 32.4 beats all `at` variants). The H200 prefers BLOCK_N 128 with fewer splits where the H100 chose 32/16-32.
+- Decision: hardcode the three verify `AT_PLANS` and switch (1, 1, full) to `at`; leave (32, 1, sliding) on `bd` (0.8 us, whole-layer-chosen). Expected about -27/-15/-5.6/-1.8 us per step at v32f/v16f/v1f/d1f, about 1.1% geomean; with H59 about 1.6% over S02. Confirm with a check (H64) and submit if the check shows >= 2%.
 
 ## H63 — Upper bound for D14 step 2: the layer without the two boundary launches
 
@@ -821,3 +822,10 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-d14 tools/h100/run.sh --lock python muse_decode_layer/dev/probe_boundary_bound.py d1s d1f v1s d16s d32f`.
 - Result (H100 us, cur / no attn boundary / neither): d1s 111.0 / 106.8 / 100.2 (both save 10.7 = 9.6%); d1f 124.5 / 119.3 / 114.7 (9.8); v1s 180.8 / 174.6 / 169.2 (11.7 = 6.5%); d16s 172.6 / 169.0 / 165.3 (7.4 = 4.3%); d32f 448.1 / 444.2 / 439.0 (9.2 = 2.1%). The attention boundary alone is 3.7-6.2 us although its kernel runs 2.9-3.4 us (H60): the dependent-launch gap is the larger half.
 - Decision: D14 step 2 (boundary norms as the last-arriving-CTA epilogue of the o and unpooler `gemv_mma`, both boundaries) has a ceiling of 7-12 us per step on the H100, 3-5% at T <= 16 if the epilogue tail costs 1-2 us; on the latency-bound H200 the gaps are at least as large. This is the largest remaining P1 item; needs the user's go-ahead (gated on step 1 landing, which it did not).
+
+## H64 — Confirm the H200-chosen plans (H59 B1 + H62 attention) in one check; submit if >= 2% over S02
+
+- Date: 2026-10-31 PT. Question: does the layer with every D17 winner hardcoded (seven `BP_B1_PLANS` from H59; `AT_PLANS` for B1/B16/B32 L8 full and `attn_mode` (1, 1, full) = `at` from H62) measure >= 1.655x on the judge (2% over S02's 1.623x)? Expected about 1.6% from the isolated numbers; the check decides the submit.
+- Change: plan tables only; `TUNE_DENSE`, `TUNE_MOE_PLANS`, `TUNE_ATTN_PLANS` all False (submit-ready file).
+- Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests`, then `python3 tools/okc_submit.py muse_decode_layer check H64`.
+- Result: pending.

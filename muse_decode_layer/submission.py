@@ -145,7 +145,7 @@ TUNE = False             # also time the options per shape in prepare() and keep
 # Per-shape choices for TUNE = False (from the dev runs' harness logs).
 HARD = {
     # (batch, q_len, sliding) -> ("fa3" | "fused" | "bd", plan); H100 layer harness, 2026-10-23
-    "attn_mode": {(1, 1, True): ("at", None), (1, 1, False): ("bd", (256, 64, 4, 4, True)),
+    "attn_mode": {(1, 1, True): ("at", None), (1, 1, False): ("at", None),  # H62: at 24.0 vs bd 25.8 us (H200)
                   (16, 1, True): ("at", None), (16, 1, False): ("at", None),
                   (32, 1, True): ("bd", (8, 64, 4, 3, True)), (32, 1, False): ("at", None),
                   (1, 8, True): ("at", None), (1, 8, False): ("at", None),
@@ -166,7 +166,7 @@ ROUTER_TUNE = False      # H01: time router GEMV plans in prepare()
 TUNE_DENSE = False       # D17(a): time dense GEMV plan candidates per (layer, n, bucket) in prepare(), print tables
 DENSE_TUNE_BUDGET_S = 200.0
 DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
-TUNE_ATTN_PLANS = True   # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
+TUNE_ATTN_PLANS = False  # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
 ATTN_TUNE_BUDGET_S = 150.0
 TUNE_MOE_PLANS = False   # D17(b): time mw_plans candidates (family, NT, R, CTAs/SM, PDL; merged vs split) per bucket
 MOE_TUNE_BUDGET_S = 150.0
@@ -1295,9 +1295,9 @@ AT_PLANS = {
     (1, 8, 16, 2, True, 1): ("v3", (1, 64, 32, 8, 3, False, 0)),
     (16, 8, 16, 2, True, 1): ("v3", (1, 8, 64, 8, 3, False, 0)),
     (32, 8, 16, 2, True, 1): ("v3", (1, 4, 64, 8, 4, False, 0)),
-    (1, 8, 16, 2, False, 1): ("v3", (1, 128, 64, 4, 3, False, 128)),
-    (16, 8, 16, 2, False, 1): ("v3", (1, 16, 32, 4, 6, True, 16)),
-    (32, 8, 16, 2, False, 1): ("v3", (1, 16, 32, 4, 5, True, 16)),
+    (1, 8, 16, 2, False, 1): ("v3", (1, 128, 128, 4, 3, False, 0)),    # H62 (H200): 28.7 vs 34.3 us
+    (16, 8, 16, 2, False, 1): ("v3", (1, 8, 128, 4, 6, True, 16)),     # H62 (H200): 158.0 vs 172.7 us
+    (32, 8, 16, 2, False, 1): ("v3", (1, 8, 128, 4, 5, True, 0)),      # H62 (H200): 305.8 vs 333.2 us
 }
 
 
