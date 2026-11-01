@@ -1,0 +1,27 @@
+OKC| H78 cal B1L1s T1: target 1.9 | seeds act [2, 2, 2, 3, 2, 3, 3, 2] | pick s0 start 32 routes 2 act 2 top3 1.00 max 1 top6 [1, 1, 0, 0, 0, 0]
+OKC| H78 cal B1L1f T1: target 1.9 | seeds act [2, 2, 2, 2, 2, 2, 2, 2] | pick s0 start 64 routes 2 act 2 top3 1.00 max 1 top6 [1, 1, 0, 0, 0, 0]
+OKC| H78 cal B1L8s T8: target 5.6 | seeds act [10, 5, 6, 7, 9, 7, 10, 9] | pick s2 start 0 routes 11 act 6 top3 0.64 max 3 top6 [3, 2, 2, 2, 1, 1]
+OKC| H78 cal B1L8f T8: target 5.6 | seeds act [7, 7, 6, 8, 10, 9, 7, 8] | pick s2 start 224 routes 13 act 6 top3 0.77 max 5 top6 [5, 3, 2, 1, 1, 1]
+OKC| H78 cal B16L1s T16: target 5.7 | seeds act [5, 4, 9, 9, 6, 6, 5, 4] | pick s5 start 64 routes 21 act 6 top3 0.86 max 9 top6 [9, 7, 2, 1, 1, 1]
+OKC| H78 cal B16L1f T16: target 5.7 | seeds act [12, 10, 10, 5, 6, 6, 7, 6] | pick s5 start 0 routes 24 act 6 top3 0.79 max 10 top6 [10, 5, 4, 2, 2, 1]
+OKC| H78 cal B32L1s T32: target 6.7 | seeds act [6, 9, 11, 8, 7, 11, 8, 12] | pick s4 start 32 routes 49 act 7 top3 0.71 max 15 top6 [15, 11, 9, 6, 6, 1]
+OKC| H78 cal B32L1f T32: target 6.7 | seeds act [6, 12, 10, 8, 8, 11, 11, 9] | pick s0 start 0 routes 48 act 6 top3 0.79 max 17 top6 [17, 13, 8, 5, 4, 1]
+OKC| H78 cal B16L8s T128: target 13.8 | seeds act [17, 20, 21, 17, 17, 18, 19, 17] | pick s4 start 0 routes 162 act 17 top3 0.59 max 40 top6 [40, 34, 22, 15, 14, 7]
+OKC| H78 cal B16L8f T128: target 13.8 | seeds act [20, 18, 19, 18, 19, 17, 20, 18] | pick s5 start 0 routes 175 act 17 top3 0.57 max 46 top6 [46, 29, 24, 15, 12, 10]
+OKC| H78 cal B32L8s T256: target 15.9 | seeds act [23, 19, 21, 21, 24, 21, 22, 23] | pick s1 start 0 routes 316 act 19 top3 0.58 max 76 top6 [76, 66, 41, 33, 23, 13]
+OKC| H78 cal B32L8f T256: target 15.9 | seeds act [24, 19, 21, 22, 21, 22, 22, 21] | pick s1 start 0 routes 337 act 19 top3 0.62 max 87 top6 [87, 82, 41, 25, 20, 16]
+OKC| H78 CALIB_SEEDS = {(1, 1, True): 0, (1, 1, False): 0, (1, 8, True): 2, (1, 8, False): 2, (16, 1, True): 5, (16, 1, False): 5, (32, 1, True): 4, (32, 1, False): 0, (16, 8, True): 4, (16, 8, False): 5, (32, 8, True): 1, (32, 8, False): 1} (14s)
+OKC| D19 MB/expert G1 18.87 G2 9.44; times us net of replay 4.48; floor(MB)=1.41+MB/3.94; bt = merged - (G1+G2+fin); L2x = sum ceil(routes_e/TM) / active; fly = KB/SM in flight (W ring + x ring)
+OKC| D19 T1: L2 A2 ch2 Mmf113 | route -0.2 G1 20.4 (38MB 1.85TB/s x1.86) G2 13.4 (19MB 1.41 x2.16) fin 1.2 | total 38.0 sum 35.0 bt 2.9 (8%) x2.41 floor | L2x 1.00 | fly W48K x48K (3/SM occ5)
+OKC| D19d T1: prod 38.0 (same-module 39.1) | [11w8x4 r95s0o5] c2=36.2 c3=39.1 c4=38.4 c5=38.8 [11w16x4 r126s0o4] c2=35.6 c3=38.2 c4=37.6 [11w8x8 r95s0o2] c1=39.6 c2=44.7 [11w8x2 r119s0o8] c4=35.7 c6=37.9 c8=38.4 [11w16x2 r157s0o6] c4=35.0 c6=37.6 Mm113=40.2 Sb113/b113=40.7 Sb114/b114=40.9 Sc123/c123=44.2 Sc124/c124=41.1 Sc143/c143=42.0 Sc144/c144=46.8 Sa1003/a1003=57.0 Sa1004/a1004=57.3 Sa1113/a1113=49.8 Sa1114/a1114=46.4
+OKC| D19 T8: L11 A6 ch6 Mmf114 | route 0.2 G1 52.2 (113MB 2.17TB/s x1.73) G2 28.2 (57MB 2.01 x1.79) fin 2.0 | total 79.9 sum 82.4 bt -2.5 (-3%) x1.79 floor | L2x 1.00 | fly W64K x64K (4/SM occ5)
+OKC| D19d T8: prod 79.9 (same-module 79.7) | [11w8x4 r95s0o5] c3=74.8 c4=79.7 c5=81.3 [11w16x4 r126s0o4] c3=75.1 c4=80.7 [11w8x8 r95s0o2] c1=91.4 c2=84.8 [11w16x8 r126s0o2] c1=85.2 c2=81.7
+OKC| D19 T16: L21 A6 ch7 Mm114 | route 0.3 G1 51.3 (113MB 2.21TB/s x1.70) G2 28.9 (57MB 1.96 x1.83) fin 1.8 | total 78.9 sum 82.0 bt -3.1 (-4%) x1.77 floor | L2x 1.17 | fly W64K x64K (4/SM occ5)
+OKC| D19d T16: prod 78.9 (same-module 78.9) | [11w8x4 r96s0o5] c3=81.3 c4=78.9 c5=82.2 [11w16x4 r128s0o4] c3=81.2 c4=78.4 [11w8x8 r99s0o2] c1=98.6 c2=85.0 [11w16x8 r128s16o2] c1=94.7 c2=84.0
+OKC| D19 T32: L49 A7 ch7 Mm214 | route 0.1 G1 60.4 (132MB 2.19TB/s x1.73) G2 33.7 (66MB 1.96 x1.85) fin 3.3 | total 91.6 sum 97.4 bt -5.8 (-6%) x1.77 floor | L2x 1.00 | fly W64K x128K (4/SM occ4)
+OKC| D19d T32: prod 91.6 (same-module 91.4) | [21w8x4 r126s0o4] c3=94.1 c4=91.4 [21w16x4 r162s0o3] c3=93.5 [21w8x8 r120s0o2] c1=107.4 c2=96.1 [21w16x8 r160s0o1] c1=107.1
+OKC| D19 T128: L162 A17 ch22 Mm214 | route 0.6 G1 146.3 (321MB 2.19TB/s x1.77) G2 83.1 (160MB 1.93 x1.97) fin 4.2 | total 214.4 sum 233.5 bt -19.1 (-9%) x1.74 floor | L2x 1.29 | fly W64K x128K (4/SM occ4)
+OKC| D19d T128: prod 214.4 (same-module 214.2) | [21w8x4 r126s0o4] c3=224.4 c4=214.2 [21w16x4 r162s0o3] c3=214.6 [21w8x8 r120s0o2] c1=263.0 c2=216.1 [21w16x8 r160s0o1] c1=247.5 [41w8x4 r164s0o2] c2=251.6 [42w8x4 r248s0o2] c2=240.5 [41w8x8 r154s0o1] c1=239.2
+OKC| D19 T256: L316 A19 ch32 Sb223/b223p | route 0.8 G1 178.0 (359MB 2.01TB/s x1.93) G2 103.5 (179MB 1.73 x2.21) fin 5.1 | total 283.1 pdl 285.8 sum 286.6 bt -3.5 (-1%) x2.05 floor | L2x 1.68 | fly W96K x96K (3/SM occ3)
+OKC| D19d T256: prod 283.1 (same-module 284.4) | [22w8x4 r162s0o3] c3=284.4 [22w16x4 r250s0o2] c2=314.5 [22w8x8 r162s0o1] c1=335.5 [22w16x8 r250s0o1] c1=317.2 [41w8x4 r158s0o2] c2=342.8 [42w8x4 r242s0o2] c2=316.6 [41w8x8 r128s16o2] c1=400.4 c2=322.3
+OKC| D19 compiles 17 (44s); d19 45s

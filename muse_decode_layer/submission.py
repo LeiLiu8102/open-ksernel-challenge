@@ -171,8 +171,13 @@ DENSE_TUNE_BUCKETS = (1, 8, 16, 32)
 BENCH_D18 = False        # H71 (D18 diagnostic): H200 read-floor curve, production dense GEMMs vs floor, W-ring prototypes
 D18_BUDGET_S = 170.0
 BENCH_D18_GEMM = False   # H72 (D18 direction 1): Triton whole-M split-K and quack SM90 GEMM configs vs cuBLAS at T=128/256
-BENCH_D19 = False        # H73 (D19 diagnostic): MoE phase split, bytes vs floor, bytes in flight, compile-time variants
-D19_T1 = True            # H74: the T=1 bucket only, with constructed routing of 1/2/3 local experts (judge d1: 2)
+BENCH_D19 = True         # H73 (D19 diagnostic): MoE phase split, bytes vs floor, bytes in flight, compile-time variants
+D19_T1 = False           # H74: the T=1 bucket only, with constructed routing of 1/2/3 local experts (judge d1: 2)
+CALIB_ROUTING = True     # H78: judge-like harness routing (reference stream structure, judge router, busiest local range)
+# H78: active local experts per scored token count implied by the TASK floors (sliding shapes, 28.3 MB per expert)
+CALIB_TARGET_ACTIVE = {1: 1.9, 8: 5.6, 16: 5.7, 32: 6.7, 128: 13.8, 256: 15.9}
+CALIB_SEEDS = {}         # (batch, q_len, sliding) -> generator seed chosen on the H200 (filled from H78)
+CALIB_N_SEEDS = 8
 D19_BUDGET_S = 150.0
 TUNE_ATTN_PLANS = False  # D17(c): time attention plan variants (splits, BLOCK_N, merge) per scored shape vs production
 ATTN_TUNE_BUDGET_S = 150.0
@@ -4973,7 +4978,7 @@ def prepare(weights):
                          ("fuse", _check_fused_boundary),
                          ("qk", _check_qk), ("ffn", _check_ffn),
                          ("router", _check_router), ("moe", _check_marlin_side),
-                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
+                         ("cuda-moe", _tune_cuda_moe), ("layer", _tune_layer), ("calib", _calibrate_routing), ("d19", _bench_d19), ("attn-tune", _tune_attn_plans),
                          ("attn-wide", _tune_attn_wide), ("d14s3", _bench_d14s3), ("b1t16", _bench_b1t16)):
             try:
                 fn(state, weights, t0)
@@ -6032,6 +6037,81 @@ def _d19_regs(fn):
 D19_SHAPES = ((1, 1, 1), (8, 1, 8), (16, 16, 1), (32, 32, 1), (128, 16, 8), (256, 32, 8))  # (bucket, batch, q_len)
 
 
+# H78: the reference input generator's residual-stream structure (TASK/reference.py "Input distribution"): a fixed
+# mean direction and rank-4 shared structure from STREAM_SEED; verify draft rows keep DRAFT_SHARE of it.
+_CALIB_STREAM = {"seed": 5354, "mean": 0.7, "shared": 0.9, "rank": 4, "draft": 0.6}
+
+
+def _calib_stream(batch, q_len, gen, device):
+    c = _CALIB_STREAM
+    g = torch.Generator().manual_seed(c["seed"])
+    mean = torch.randn((HIDDEN,), generator=g).to(device)
+    shared = torch.randn((c["rank"], HIDDEN), generator=g).to(device)
+    tokens = batch * q_len
+    coef = torch.randn((tokens, c["rank"]), generator=gen, device=device)
+    scale = torch.ones((batch, q_len, 1), device=device)
+    if 1 < q_len <= 8:
+        scale[:, 1:] = c["draft"]
+    scale = scale.reshape(tokens, 1)
+    return (scale * (c["mean"] * mean + math.sqrt(c["shared"] / c["rank"]) * coef @ shared)
+            + (1 - c["shared"] * scale * scale).sqrt() * torch.randn((tokens, HIDDEN), generator=gen, device=device))
+
+
+def _route_stats(ids, start):
+    loc = (ids.long() - start) % N_EXPERTS
+    loc = loc[loc < LOCAL_EXPERTS]
+    c = torch.bincount(loc.flatten(), minlength=LOCAL_EXPERTS)
+    routes = int(c.sum())
+    top = c.sort(descending=True).values
+    return {"routes": routes, "active": int((c > 0).sum()), "top3": float(top[:3].sum()) / max(routes, 1),
+            "max": int(top[0]), "counts": c}
+
+
+def _calibrate_routing(state, weights, t0):
+    """H78: per scored shape, judge-like inputs (reference stream structure) routed by this GPU's router through
+    kernel_fn; local_start = the busiest 32-expert range (as the judge's case_fields); per shape the seed whose
+    active local experts are nearest the TASK-floor target (ties: top-3 share nearest the seeds' median). Stores
+    state["calib"][(batch, q_len, sliding)] = {seed, ids, start, stats} and prints one line per shape."""
+    if not CALIB_ROUTING or "mw" not in state:
+        return
+    global _PDL_TOKENS_OK
+    device = weights["qkv_gate"].device
+    t_start = time.time()
+    state["calib"] = {}
+    pdl_saved = _PDL_TOKENS_OK
+    try:
+        for batch, q_len, sliding in sorted(SCORED, key=lambda k: (k[0] * k[1], not k[2])):
+            T = batch * q_len
+            seeds = [CALIB_SEEDS[(batch, q_len, sliding)]] if (batch, q_len, sliding) in CALIB_SEEDS else \
+                list(range(CALIB_N_SEEDS))
+            rows = []
+            for seed in seeds:
+                gen = torch.Generator(device=device).manual_seed(7800 + seed)
+                data = _gen_layer_data(batch, q_len, sliding, gen, device)
+                stream = _calib_stream(batch, q_len, gen, device)
+                data["stream"] = stream
+                data["attn_input"] = (stream * torch.rsqrt(stream.pow(2).mean(-1, keepdim=True) + RMS_EPS)).to(torch.bfloat16)
+                ids = kernel_fn(data, state)[2].to(torch.int32).contiguous()
+                pairs = torch.bincount((ids.long() // LOCAL_EXPERTS).flatten(), minlength=N_EXPERTS // LOCAL_EXPERTS)
+                start = LOCAL_EXPERTS * int(pairs.argmax())
+                rows.append((seed, ids, start, _route_stats(ids, start)))
+                del data
+            target = CALIB_TARGET_ACTIVE[T]
+            med = statistics.median(r[3]["top3"] for r in rows)
+            seed, ids, start, st = min(rows, key=lambda r: (abs(r[3]["active"] - target), abs(r[3]["top3"] - med)))
+            state["calib"][(batch, q_len, sliding)] = {"seed": seed, "ids": ids,
+                                                      "start": torch.tensor([start], dtype=torch.int32, device=device),
+                                                      "stats": st}
+            top = st["counts"].sort(descending=True).values[:6].tolist()
+            _log(f"H78 cal B{batch}L{q_len}{'s' if sliding else 'f'} T{T}: target {target} | seeds act "
+                 f"{[r[3]['active'] for r in rows]} | pick s{seed} start {start} "
+                 f"routes {st['routes']} act {st['active']} top3 {st['top3']:.2f} max {st['max']} top6 {top}")
+    finally:
+        _PDL_TOKENS_OK = pdl_saved
+    seeds = ", ".join(f"{k}: {v['seed']}" for k, v in state["calib"].items())
+    _log(f"H78 CALIB_SEEDS = {{{seeds}}} ({time.time() - t_start:.0f}s)")
+
+
 def _bench_d19(state, weights, t0):
     """H73 (D19 diagnostic, prints only): per token bucket, with routing from the layer's own router and routing
     module on harness inputs: (a) phase split route / G1 / G2 / finalize vs the production plan; (b) bytes and
@@ -6046,7 +6126,12 @@ def _bench_d19(state, weights, t0):
     t_start = time.time()
     gen = torch.Generator(device=device).manual_seed(73)
     cases = []   # (bucket, ids, local_start, run the variants)
-    if D19_T1:
+    if CALIB_ROUTING and state.get("calib"):
+        for bucket, batch, q_len in D19_SHAPES:
+            c = state["calib"].get((batch, q_len, True))
+            if c is not None:
+                cases.append((bucket, c["ids"], c["start"], True))
+    elif D19_T1:
         zero = torch.zeros((1,), dtype=torch.int32, device=device)
         for n_local in (2, 1, 3):  # one token: n_local local experts (of 0..31) + non-local ones
             row = [5, 19, 27][:n_local] + [40 + 23 * j for j in range(TOP_K - n_local)]
