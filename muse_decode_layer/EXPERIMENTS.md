@@ -827,5 +827,5 @@ no production code change; no judge job.
 
 - Date: 2026-10-31 PT. Question: does the layer with every D17 winner hardcoded (seven `BP_B1_PLANS` from H59; `AT_PLANS` for B1/B16/B32 L8 full and `attn_mode` (1, 1, full) = `at` from H62) measure >= 1.655x on the judge (2% over S02's 1.623x)? Expected about 1.6% from the isolated numbers; the check decides the submit.
 - Change: plan tables only; `TUNE_DENSE`, `TUNE_MOE_PLANS`, `TUNE_ATTN_PLANS` all False (submit-ready file).
-- Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests`, then `python3 tools/okc_submit.py muse_decode_layer check H64`: job `e6a3778affdf404e`, snapshot `dev/versions/H64.py` (H100 13/13, prepare 1.9 s).
+- Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests`, then `python3 tools/okc_submit.py muse_decode_layer check H64`: job `e6a3778affdf404e`, snapshot `dev/versions/H64.py` (H100 13/13, prepare 1.9 s; H100 `--scored` geomean 1.5707x: d1 1.782x d16 1.571x d32 1.401x v1 1.765x v16 1.479x v32 1.467x).
 - Result: pending.
