@@ -173,10 +173,10 @@ FUSE_MAX_TOKENS = 16
 # D15 (H58/H66): programmatic dependent launch on the layer's own kernels. Every PDL-launched kernel reads its
 # dependent inputs only after griddepcontrol.wait, with .cg loads (never .nc). Groups can be switched off.
 PDL_CHAIN = True
-PDL_MAX_TOKENS = 1 << 30   # PDL only for shapes with at most this many tokens (set per kernel_fn call)
+PDL_MAX_TOKENS = 8         # PDL only for shapes with at most this many tokens (H68: T >= 16 regressed 3-6% on the H200)
 _PDL_TOKENS_OK = True
 PDL_GEMV = True      # gemv_mma (B1) through cuLaunchKernelEx
-PDL_GEMV_O = True    # ... also for the o projection, whose predecessor is the long attention kernel
+PDL_GEMV_O = False   # not for the o projection: its predecessor is the long attention kernel (H68: v1f +3.7%)
 PDL_MOE = True       # merged / split expert kernels at every bucket (production already used PDL at T=256)
 PDL_TRITON = True    # qk_prep, rmsnorm, ffn boundary
 PDL_ATTN = False     # attention kernels: PDL-launching them costs 3-5% on the full-attention shapes (H67 A/B); their successors still use PDL
