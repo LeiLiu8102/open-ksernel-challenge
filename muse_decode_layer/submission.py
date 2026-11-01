@@ -5866,7 +5866,8 @@ def _tune_cuda_moe(state, weights, t0):
             key = (spec[1], spec[2]) + tuple(plan["geo"])
             if key not in mw["geo"]:
                 kg = _KernelsD19(spec[1], spec[2], plan["geo"][0], plan["geo"][1], pdl=True)
-                mw["geo"][key] = dict(mw, k=kg, nth=32 * plan["geo"][1])
+                # no "geo" in the copy: a reference cycle breaks the judge's recursive state-size count (H74b)
+                mw["geo"][key] = dict({k: v for k, v in mw.items() if k != "geo"}, k=kg, nth=32 * plan["geo"][1])
                 _log(f"moe geometry {key} compiled in {kg.compile_s:.1f}s, pdl {kg.pdl is not None}")
     state["mw"] = mw
     torch.cuda.synchronize()
@@ -6567,7 +6568,8 @@ def _tune_attn_wide(state, weights, t0):
         except Exception as exc:  # noqa: BLE001
             _log(f"H75 {key}: baseline failed {type(exc).__name__}: {str(exc)[:120]}")
             continue
-        skipped, cands = 0, _attn_wide_cands(key, choice)
+        skipped, cands, why = 0, _attn_wide_cands(key, choice), ""
+
         deadline = t_start + per_shape * (i + 1)
         for cand in cands:
             if time.time() > deadline:
@@ -6575,16 +6577,21 @@ def _tune_attn_wide(state, weights, t0):
             try:
                 out = _at_run(d_at, cand).view(tokens, 1024)
                 torch.cuda.synchronize()
-                if _rel(out, ref) > 2e-2:
+                err = _rel(out, ref)
+                if err > 2e-2:
                     skipped += 1
+                    why = why or f"{fmt(cand)} err {err:.1e}"
                     continue
                 res.append((_bench_us(lambda: _at_run(d_at, cand), flush, reps=10), cand))
-            except Exception:  # noqa: BLE001
+            except Exception as exc:  # noqa: BLE001
                 skipped += 1
+                why = why or f"{fmt(cand)} {type(exc).__name__}: {str(exc)[:80]}"
                 torch.cuda.synchronize()
         res.sort(key=lambda r: r[0])
         base = {lab: u for u, lab in res if isinstance(lab, str)}
         top = [r for r in res if not isinstance(r[1], str)][:6]
+        if why:
+            _log(f"H75 first skip: {why}")
         _log(f"H75 B{batch} L{q_len} {'sl' if sliding else 'full'}: " + " ".join(f"{lab}={u:.1f}" for lab, u in base.items())
              + " | " + " ".join(f"{fmt(c)}={u:.1f}" for u, c in top)
              + f" | n{len(res) - 2}/{len(cands)} skip{skipped} {time.time() - t_start:.0f}s")
