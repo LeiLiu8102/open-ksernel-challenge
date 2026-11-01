@@ -180,8 +180,9 @@ class SubmitWorkflowTests(unittest.TestCase):
             with self.subTest(force=force):
                 args = self.args()
                 args.force = force
-                jobs = [{"problem": "muse_attention_decode", "job_id": "other-done",
-                         "status": "done", "submitted_at": time.time()}]
+                jobs = [{"problem": "muse_attention_decode", "job_id": f"other-done-{i}",
+                         "status": "done", "submitted_at": time.time()}
+                        for i in range(okc_submit.MAX_PER_DAY)]
                 with mock.patch.object(okc_submit, "okc_json", return_value=jobs) as call:
                     with self.assertRaisesRegex(SystemExit, "project budget"):
                         okc_submit._submit_locked(args, self.common_dir)

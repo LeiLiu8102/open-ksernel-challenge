@@ -27,7 +27,9 @@ from zoneinfo import ZoneInfo
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OKC = os.path.expanduser("~/.okc/bin/okc")
-MAX_PER_DAY, MAX_IN_FLIGHT = 1, 1
+# Project-wide cap per PT day across all problems. The judge's own limits are 10 scored runs and 20
+# checks per problem per day; 12 keeps a sweep-per-check cadence possible with one job in flight.
+MAX_PER_DAY, MAX_IN_FLIGHT = 12, 1
 INTENT_VERSION = 2
 RECOVERY_CLOCK_SKEW_SECONDS = 120
 RECOVERY_ACCEPTANCE_WINDOW_SECONDS = 300

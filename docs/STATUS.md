@@ -1,19 +1,21 @@
-# Current state — 2026-10-31 PT (session handoff)
+# Current state — 2026-10-31 PT (analysis session, no GPU work)
 
-Endpoint: `lei1liu@89.169.103.238` (user restarted the VM; ED25519 `SHA256:lNbGYAezgw3IylY3st5Nb7mbUwnmjy1ud2pbqGDmPxs` and RSA `SHA256:zjzTVBZqhfol32462Q/6aYceQ7yfsR+cV6m63HVIgXU` identical to the prior trusted machine, hostname `computeinstance-e00ptp7a57z5qkc4t7`, GPU idle, lock free).
+Endpoint: `lei1liu@89.169.103.238` (user restarted the VM; ED25519 `SHA256:lNbGYAezgw3IylY3st5Nb7mbUwnmjy1ud2pbqGDmPxs` and RSA `SHA256:zjzTVBZqhfol32462Q/6aYceQ7yfsR+cV6m63HVIgXU` identical to the prior trusted machine, hostname `computeinstance-e00ptp7a57z5qkc4t7`, GPU idle, lock free). The H100 is ours and unlimited; the judge H200 allows 10 scored runs and 20 checks per problem per day (reset 00:00 UTC); submissions close 2026-11-04 23:59 PT.
 
-Scope was reset on 2026-10-30 (see `AGENTS.md`): main line is the W4A16 grouped GEMM for T>=16 in `muse_moe_w4a16`, transferred into `muse_decode_layer`; second line is T<=8 launch fusion in decode; the other three problems are frozen.
+Scope was reset again on 2026-10-31 (see `AGENTS.md`): P0 is choosing every hardcoded plan on the H200 through `okc check` sweeps (decode Backlog D17), P1 is glue fusion at every token count (D14 widened), P3 the PDL chain (D15). New from-scratch MoE/attention/dense kernels are parked until after the deadline. Realistic target: 1.80-1.90x.
 
-| Problem | Judged best | Local candidate | Known leader |
+| Problem | Judged best | Board 2026-10-31 (ours / top-10 cutoff / first) | Local candidate |
 |---|---|---|---|
-| muse_decode_layer | S02 `1.623x` (H33, 2026-10-31) | = judged | `2.10x` (2026-10-25) |
-| muse_moe_w4a16 | S02 `1.8059x` (E04) | H40 static, `1.018x` over E04 on H100 (E05 check on H200: parity); family WT (TMA/wgmma) parked at parity | `2.55x` (2026-10-25) |
-| muse_attention_decode | S03 `1.5875x` (H29) | = judged | unknown |
-| muse_bf16_proj | S01 `1.2426x` (H16) | = judged | `1.51x` (2026-10-23) |
-| muse_prefill_layer | S01 `1.3130x` (E04) | H42, `1.013x` over S01, not submitted; does not count for overall | unknown |
+| muse_decode_layer | S02 `1.623x` (H33, 2026-10-31) | rank 612 / `2.379x` / `2.469x` | = judged |
+| muse_moe_w4a16 | S02 `1.8059x` (E04) | rank 661 / `2.593x` / `2.764x` | H40 static `1.018x` over E04 on H100 (H200 parity); WT parked |
+| muse_attention_decode | S03 `1.5875x` (H29) | rank 758 / `2.910x` / `3.339x` | = judged |
+| muse_bf16_proj | S01 `1.2426x` (H16) | rank 801 / `1.605x` / `1.652x` | = judged |
+| muse_prefill_layer | S01 `1.3130x` (E04) | rank 532 / `2.013x` / `2.240x` | H42 `1.013x` over S01, not submitted |
 
-Decode-layer S01 profile by component (weighted per load): MoE 36-73%, dense projections 20-44%, attention 10-27%, glue 3-15%. MoE kernel vs its byte floor: 3.2x at T=1, 2.0-2.3x at T=128, 3.6-3.9x at T=256. Modelled: MoE at 1.5x floor alone gives about `1.94x` overall; plus half the glue and 20% on projections about `2.2x`.
+Judged S02 by load (weighted us ours/SGLang, speedup, x floor): d1 `6188/10741 1.74 2.4x`, d16 `11567/19362 1.67 2.0x`, d32 `14613/22268 1.52 2.0x`, v1 `9350/16659 1.78 2.4x`, v16 `22850/35314 1.55 2.6x`, v32 `34030/50936 1.50 3.1x`. Components: MoE 31-60% of a load (2.7x floor at T=1, 2.0x at T=8, 1.2-1.3x at T=16/32, 2.3x at T=128, ~2.9x at T=256), dense projections 19-41% (3.2 TB/s on H200, 66% of peak), full attention 12-22% (1.7-1.8x floor), glue 20-30 us per shape (4-15%). Model: MoE at 1.5x floor everywhere about `1.86x`; plus half the glue `1.95x`; plus dense at 85% of peak `2.05x`. Top-10 needs leader-level kernels in all three.
 
-Judge jobs 2026-10-30/31 PT: MoE E05 check `f83251d8b72b498f` (WT at bs>=128: 1.728x, no H200 transfer), decode S02 submit `0cb48a0a63864e51` (1.623x, board best). Real judge limits are 10 runs + 20 checks per problem per day; kernel submissions close 2026-11-04 23:59 PT.
+Key finding of the session: the H200 is latency-bound where the H100 is bandwidth-bound (layer 1.16x faster on H200 for 1.43x bandwidth), and every plan in `submission.py` (`HARD`, `BP_B1_PLANS`, `mw_plans`) is an H100 result from 2026-10-23 with `TUNE = False`. Workflow changes made: `tools/okc_submit.py` project budget raised from 1 to 12 jobs per PT day (one in flight unchanged); small probes need no preregistration or coordinator check-in; H entries are cut to 12 lines; the board is read at the start of every session.
 
-Handoff for the next session (2026-10-31): `muse_decode_layer/submission.py` == `dev/versions/S02.py` (judged 1.623x). Next work, in order: decode Backlog D14 (replace the vendor attention boundary with an own Triton kernel, then fuse the two boundary norms into the o/unpooler GEMV epilogues), then D15 (PDL chain, WIP in `dev/versions/h58_pdl_chain_wip.py`, deterministic test failure to bisect). The MoE grouped-GEMM line (muse_moe_w4a16 H53-H57) is parked: three data-movement designs reach only parity with production, and production is latency-bound on the judge. VM endpoint was `lei1liu@89.169.103.238` at the end of the session; verify host-key fingerprints after any restart (they have matched the same machine through three IP changes).
+Judge jobs 2026-10-30/31 PT: MoE E05 check `f83251d8b72b498f` (WT at bs>=128: 1.728x, no H200 transfer), decode S02 submit `0cb48a0a63864e51` (1.623x, board best).
+
+Handoff for the next session: `muse_decode_layer/submission.py` == `dev/versions/S02.py`. Start with D17(a): widen `_bp_candidates()`/`BP_B1_PLANS` candidates toward deeper prefetch and more CTAs per SM, enable the in-`prepare()` sweep, send one `okc check`, read the table from `log_tail`, hardcode, confirm with a second check, submit if >=2% over S02. Run D17(b) (MoE `mw_plans` per bucket, merged vs split at T=256) in the next check. D14 step 1 (own attention-boundary kernel) can be developed on the H100 in parallel. Verify host-key fingerprints after any VM restart.

@@ -2,27 +2,35 @@
 
 Five Muse Spark kernel problems, developed on one rented H100 and scored on the judge's H200. Converse in Chinese; code, logs and commits in English. Read this file fully; load problem context only for the work you own.
 
-## Scope (reset 2026-10-30)
+## Scope (reset 2026-10-31)
 
-Only the overall board matters, and it is scored through `muse_decode_layer`. The judged decode profile shows the MoE expert GEMM at 57-73% of the two heaviest loads, running 2.2-3.9x above its byte floor, and 14-16 serial launches at tokens<=8 against a 40 us floor. Work is therefore ordered:
+The user's goal is top-10 on the overall board. The overall board ranks identically to `muse_decode_layer`, so the bar is the decode top-10 cutoff: `2.379x` on 2026-10-31 (first `2.469x`; we are `1.623x` at rank 612; component boards, top-10 vs ours: MoE `2.59x` vs `1.81x`, attention `2.91x` vs `1.59x`, bf16 `1.61x` vs `1.24x`). Run `okc leaderboard muse_decode_layer` (read-only, no quota) at the start of every session and never plan against a stale leader number. Honest expectation: the ordered work below yields about `1.80-1.90x` by the 2026-11-04 deadline; the bar needs MoE at 1.5x floor everywhere, half the glue, dense at 85% of peak and full attention at 1.3x floor together. Take the largest certain gains first and report the gap to the bar in every status update.
 
-1. **Main line:** a production-grade W4A16 grouped GEMM for T>=16 (TMA/cp.async staged X shared by the CTA, per-lane NVFP4 dequant into WGMMA A fragments, 128-row W tiles, per-item token width). Built in `muse_moe_w4a16`, measured on the real bs256/bs128 cohorts, then dispatched from `muse_decode_layer`.
-2. **Second line:** launch fusion for the T<=8 decode path (projection chain, boundary norms, routing, finalize).
-3. **Frozen:** `muse_bf16_proj`, `muse_attention_decode`, `muse_prefill_layer` get no GPU time unless the main line needs them.
+Judged S02 by load (weighted us ours/SGLang, speedup, x floor): d1 `6188/10741 1.74 2.4x`, d16 `11567/19362 1.67 2.0x`, d32 `14613/22268 1.52 2.0x`, v1 `9350/16659 1.78 2.4x`, v16 `22850/35314 1.55 2.6x`, v32 `34030/50936 1.50 3.1x`. Components: MoE 31-60% of a load (`2.7x` floor at T=1, `2.0x` at T=8, `1.2-1.3x` at T=16/32, `2.3x` at T=128, `2.9x` at T=256 after removing PDL overlap), dense projections 19-41% (3.2 TB/s on H200, 66% of peak), full attention 12-22% (`1.7-1.8x` floor, weight 16 only), glue 20-30 us in every shape (4-15%). Model: MoE at 1.5x floor everywhere gives about `1.86x`; plus half the glue about `1.95x`; plus dense at 85% of peak about `2.05x`.
+
+Cross-cutting fact: the H200 is latency-bound where the H100 is bandwidth-bound (the layer runs only 1.16x faster on H200 for 1.43x the bandwidth; MoE E05 showed the same). Every hardcoded plan in `muse_decode_layer/submission.py` (`HARD`, `BP_B1_PLANS`, `mw_plans`) was tuned on the H100 on 2026-10-23 with `TUNE = False`; no plan has ever been chosen on the H200. Work is ordered by expected load-time saving per GPU-hour:
+
+1. **P0, H200-side plan tuning (decode Backlog D17).** In-`prepare()` sweeps printed from `okc check` runs, then hardcoded. Dense GEMV plans (bytes in flight per SM), MoE family/NT/CTA-per-SM per token bucket including merged-vs-split at T=256, attention splits. No new kernel. Expected 3-6%.
+2. **P1, glue fusion at every T (D14, widened).** Own attention-boundary kernel replacing the two vendor `norm_residual` launches, then boundary norms as last-arriving-CTA epilogues of the o/unpooler GEMVs, then route/routing/rmsnorm/finalize merges. The counter pattern already runs in production (`_bp_epilogue`, router split-K). Expected 4-5%.
+3. **P2, MoE T=128/256** only through P0's retune of the existing families (`m`, `b`, H40 static, WT). No from-scratch grouped GEMM before the deadline: H15-H57 across two problems reached parity at best.
+4. **P3, PDL chain (D15)** only if the H58 bisect takes under two hours. 1-3% on T<=8.
+5. **Frozen:** `muse_bf16_proj`, `muse_attention_decode`, `muse_prefill_layer`, `muse_moe_w4a16` kernels get no new designs; plan retunes inside the decode layer are allowed.
 
 ## How we decide
 
-- A GPU experiment must plausibly move at least one load of the target problem by 5%, or be a required correctness/profiling step of the main line. Nothing else runs.
-- Build to completion. A new kernel is compared with production only once it has the full production work (all stages, real routing, real epilogue). A slow intermediate result is a profiling task, not a verdict.
-- "Closed" means a proven structural bound (bytes, registers, launch capacity), never "my implementation lost". Historical Backlog closures of WGMMA, TMA, cluster and shared-W designs are implementation failures and are open.
-- Iterate with one input seed and paired cold-L2 timing. Multi-seed/multi-router confirmation is for promotion only. A composed candidate promotes with full `bench.py --tests --scored` on H100, >=2% over the judged best, then one judge job.
-- Price in weighted load time. Prefer the change with the largest expected load-time saving per GPU-hour.
+- A GPU experiment must plausibly move at least one decode load by 2%, or be a step of P0/P1. Nothing else runs before the deadline.
+- Tune on the target GPU. The H100 is ours and unlimited: use it for correctness, bisection and paired cold-L2 A/B ranking of designs. Final plan values come from an H200 sweep in `prepare()` (300 s; `log_tail` returns the last 16K chars, about 11K usable) sent as `okc check`, then hardcoded for the scored run.
+- Checks are asynchronous, not an iteration loop: the judge queue has taken 1-2 h per job. Never block H100 work on a check. Send a check that carries a whole sweep (or a candidate) and keep working; read the table when it returns and queue the next one (one in flight, tool-enforced). 4-8 decode checks per day (limit 20) is the background ceiling, not a quota to fill. Design iteration, bisection and A/B stay on the H100.
+- Small probes and sweeps need no preregistration ceremony or coordinator check-in. An agent implements and runs anything inside P0/P1 within its GPU budget. Coordination is required only for a scored `submit` and for edits to another problem's kernels.
+- Build to completion. A new kernel is compared with production only once it has the full production work. "Closed" means a proven structural bound, never "my implementation lost"; parked from-scratch designs stay parked until after 2026-11-04.
+- Iterate with one input seed and paired cold-L2 timing. Multi-seed/multi-router confirmation is for promotion only. A composed candidate promotes with full `bench.py --tests --scored` on H100, >=2% over the judged best, then one judge job. A candidate whose only change is H200-chosen plan values may go to `okc check` after `bench.py --tests` alone.
+- Price in weighted load time (sliding 46, full 16; geomean over six loads, so 1% of any load is worth the same).
 
 ## How we log (keep it short)
 
-- `EXPERIMENTS.md` per problem: a Backlog of at most 30 lines, then append-only H entries. An H entry is at most 12 lines: question, what changed (file/kernel), command, result numbers, decision. No narrative, no restated history, no policy discussion. Evidence lives in `dev/results/Hxx/`.
+- `EXPERIMENTS.md` per problem: a Backlog of at most 30 lines, then append-only H entries. An H entry is at most 12 lines: question, what changed (file/kernel), command, result numbers, decision. No narrative, no restated history, no policy discussion. Evidence lives in `dev/results/Hxx/`. The main session cuts longer entries. Scoping without GPU time is one Backlog line, not an H entry; a transport-failure retry reuses the H id with a one-line note.
 - One commit per experiment (preregistration of the probe is fine; the queue freezes HEAD). Path-limit `git add`/`git commit`; never `git add -A`.
-- `LEARNINGS.md`: only transferable technical facts, one short bullet each. `docs/STATUS.md`: a dated half-page snapshot.
+- `LEARNINGS.md`: only transferable technical facts, one short bullet each. `docs/STATUS.md`: a dated half-page snapshot with the current board numbers.
 - Reports to the user: numbers, decision, next step. Three paragraphs maximum.
 
 ## H100 and judge (safety, unchanged)
@@ -30,8 +38,15 @@ Only the overall board matters, and it is scored through `muse_decode_layer`. Th
 - Every CUDA-capable command goes through `tools/h100/run.sh --lock` with a unique `OKC_WS`; the queue (`tools/h100/ready_queue.py add/work/wait/finish/status`) is the only scheduler. Read `tools/h100/PROBES.md` for the Probe harness.
 - Set `OKC_H100` explicitly (current endpoint in `docs/STATUS.md`). A host-key mismatch is a stop: report fingerprints, never edit `known_hosts` blindly or disable checking. Identical fingerprints on a new IP after a user restart are the same machine.
 - VM lifecycle is user-only. No performance calibration after a restart; verify hostname, GPU idle and lock free, then continue.
-- Judge (real limits: 10 scored runs and 20 checks per problem per day; kernel submissions close 2026-11-04 23:59 PT): `okc check` is our only H200 measurement and may be used as such, at most one job in flight per problem, each with a pending H/E entry, sent only via `python3 tools/okc_submit.py <problem> <check|submit> <entry>`; archive with `tools/okc_archive.py`. Scored `submit` only for a candidate that passed full H100 tests and is expected to beat the judged best.
+- Judge (real limits: 10 scored runs and 20 checks per problem per day, reset 00:00 UTC; kernel submissions close 2026-11-04 23:59 PT): `okc check` is our only H200 measurement and is the plan-tuning instrument. One job in flight project-wide, each with a pending H/E entry, sent only via `python3 tools/okc_submit.py <problem> <check|submit> <entry>` (its project budget is 12 jobs per PT day since 2026-10-31; it was 1); archive with `tools/okc_archive.py`. Scored `submit` only for a candidate that passed full H100 tests and is expected to beat the judged best. `okc leaderboard`, `okc jobs`, `okc status` are free.
 - Real, upstreamable gains only: no timing/harness tampering, cached outputs or disallowed precision. Lossless repacking in `prepare()` is allowed. Hardcode plans before submission.
+
+## What to read (bounded; the logs are 150-240 KB each)
+
+- Session start: this file, then `python3 tools/workflow_context.py muse_decode_layer` (STATUS + Backlog + an index of entries, about 8 KB), then `okc leaderboard muse_decode_layer`. That is the whole startup read.
+- Never read a full `EXPERIMENTS.md` or `LEARNINGS.md`. Fetch one entry with `tools/workflow_context.py <problem> --entry H57` and learnings by keyword with `--learning <word>`. `tools/h100/PROBES.md` only when writing a Probe manifest.
+- Never read all of `muse_decode_layer/submission.py` (5,000 lines). Sections: Triton glue/attention kernels 172-770, SGLang modules 771-840, attention block 841-1407 (`sync_attn.py`), bf16 GEMV block 1410-2654 (`sync_bf16.py`; `gemv_mma` B1 at 2330, `BP_B1_PLANS` at 2643), MoE block 2657-3855 (`sync_moe.py`; `HARD["mw_plans"]` at 146), layer pieces 3858-4378 (`_dense` dispatch ~3909, router ~4140, MoE route ~4297), prepare and harness 4379-end. Grep a name, then read the range you need.
+- Subagent briefs name the entry ids and line ranges to read; they do not paste history.
 
 ## Files
 
