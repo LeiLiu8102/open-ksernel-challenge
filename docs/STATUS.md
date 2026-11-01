@@ -1,6 +1,8 @@
-# Current state — 2026-10-31 PT (late: D18 and D19 exceptions, both closed)
+# Current state — 2026-10-31 PT (final for the D18/D19/finishing round; no new items opened)
 
-D19 (MoE expert GEMMs, changes inside the production kernels only) closed by H73, rule branch 4: no compile-time variant >= 5%, merged faster than its phases at T <= 8, T=256 L2 re-read 1.33x; experts at 1.26-1.54x the real floor (actual active experts at the H200's measured 3.94 TB/s; the old 2.0-2.9x figures used the TASK table's 19 experts at 4.8 TB/s and are wrong for decode), realistic remaining MoE room 3-5%; dense at 1.1-1.7x the real floor (H71). Final expectation: judged best S03 `1.6465x`; the remaining finishing work (B1 at T=16, at most 22 us / 2.2%; D14 step 3 glue merges; attention wide sweep) is worth about 1-2% together, so the end state is about `1.65-1.68x`, `1.42-1.44x` short of the 2.379x top-10 cutoff. submission.py = H72-closure state (kernel_fn = H70, all benches off).
+**Judged best: S04 `1.6610x` [1.636, 1.686]** (job `b69c2e6b68814fcb`, `dev/versions/S04.py` == `submission.py`), rank 599; top-10 cutoff `2.380x` (gap 1.43x), first `2.484x`. Loads: d1 1.781, d16 1.696, d32 1.551, v1 1.843, v16 1.550, v32 1.569. S04 = H70 + H75's decode full-attention plans (BLOCK_N 64: d16f 254 -> 242 us, d32f 369 -> 323 us).
+
+Closed this round, by measurement on the H200 (5-minute checks): D18 dense kernel family (H71/H72: dense at 1.1-1.7x the real floor; Triton/quack 0.90-1.06x cuBLAS at T=128/256; smem rings no better than register loads); D19 MoE inside the production kernels (H73/H74/H74c: experts at 1.26-1.54x the real floor; T=1 is parallelism-starved and a 2-warp plan wins 11.7% isolated but loses 0.6-1.2 us in-layer under PDL); attention wide sweep (H75: only d16f/d32f moved, submitted as S04); D14 step 3 (H76: the main stream is critical, route/routing are off it, the pre-expert norm is at most 2.1-2.5 us); B1 at T=16 (H77: no single limiter; x re-reads not it, per-token MMA/x 8-17%, 12-bit decode 5-25% off its floor, no plan lever left). Final expectation: about `1.66x` is the end state for in-scope work; the remaining levers are structural (new decode/MMA schemes, CUTLASS-class split-K GEMMs, MoE scheduling under PDL) and each is below 1% geomean or unproven. Benches in `submission.py` are all off.
 
 Late session: the user opened D18 (new dense-projection kernel family, AGENTS.md Scope item 5) and raised `okc_submit.py` to 20 jobs per day; checks now return in about 5 minutes. H71 measured the H200 read floor (1.41 us + MB/3.94 TB/s), every dense GEMM vs floor (B1 1.11-1.44x, cuBLAS T128/256 1.14-1.67x; all gaps closed would be +8.3%, about 1.78x) and smem-ring transports (no better than register loads, direction 2 rejected). H72: Triton and quack GEMMs reach only 0.90-1.06x cuBLAS at T=128/256 on the H200, so direction 1 is closed under the 15% gate. `submission.py` kernel_fn = H70 (D18 benches off); judged best S03 1.6465x; checks H71 1.627x, H72 1.646x (same code). Largest uncovered dense gap: B1 at T=16 (22 us, 2.2% geomean upper bound).
 
@@ -12,7 +14,7 @@ Scope (`AGENTS.md`, reset 2026-10-31): P0 choose every hardcoded plan on the H20
 
 | Problem | Judged best | Board 2026-10-31 (ours / top-10 cutoff / first) | Local candidate |
 |---|---|---|---|
-| muse_decode_layer | S03 `1.6465x` (H64 plans, 2026-10-31) | rank 603 / `2.379x` / `2.469x` | = judged; D14 step 2 (fused boundary epilogue) in development |
+| muse_decode_layer | S04 `1.6610x` (H75b, 2026-10-31) | rank 599 / `2.380x` / `2.484x` | = judged; no open items |
 | muse_moe_w4a16 | S02 `1.8059x` (E04) | rank 661 / `2.593x` / `2.764x` | H40 static `1.018x` over E04 on H100 (H200 parity); WT parked |
 | muse_attention_decode | S03 `1.5875x` (H29) | rank 758 / `2.910x` / `3.339x` | = judged |
 | muse_bf16_proj | S01 `1.2426x` (H16) | rank 801 / `1.605x` / `1.652x` | = judged |

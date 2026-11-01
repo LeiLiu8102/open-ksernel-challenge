@@ -178,7 +178,7 @@ TUNE_ATTN_PLANS = False  # D17(c): time attention plan variants (splits, BLOCK_N
 ATTN_TUNE_BUDGET_S = 150.0
 TUNE_ATTN_WIDE = False   # H75: wide attention plan sweep (v3 splits x BLOCK_N x warps x merge x stages x hpc x qk_fp8 on
 ATTN_WIDE_BUDGET_S = 175.0  # d16f/d32f/v16f/v32f; slide BLOCK_N x warps x stages on d16s/d32s)
-BENCH_B1T16 = True       # H77: what limits gemv_mma (B1) at T=16: x re-reads, 12-bit decode or MMA issue
+BENCH_B1T16 = False      # H77: what limits gemv_mma (B1) at T=16: x re-reads, 12-bit decode or MMA issue
 BENCH_D14S3 = False      # H76: MoE-entry glue critical path (main: pooler + pre-expert norm; side: router, routing, route)
 FUSE_BOUNDARY = False    # D14 step 2 (H65: structural negative on the H100, kept for the record): attention/ffn boundary norms as the o/unpooler gemv_mma epilogue (T <= 16)
 FUSE_MAX_TOKENS = 16
