@@ -66,6 +66,13 @@ if os.environ.get("PROBE_PDL"):
             sub.PDL_CHAIN = flag
         return apply
     VARIANTS = {"pdl": _pdl(True), "nopdl": _pdl(False)}
+if os.environ.get("PROBE_PDL2"):  # D15: which PDL group hurts the full-attention shapes
+    def _pdl2(chain, attn, o):
+        def apply(st):
+            sub.PDL_CHAIN, sub.PDL_ATTN, sub.PDL_GEMV_O = chain, attn, o
+        return apply
+    VARIANTS = {"all": _pdl2(True, True, True), "noattn": _pdl2(True, False, True), "no_o": _pdl2(True, True, False),
+                "noattn_no_o": _pdl2(True, False, False), "nopdl": _pdl2(False, True, True)}
 if os.environ.get("PROBE_FUSE"):  # D14 step 2: boundary epilogues on/off
     def _fuse(flag):
         def apply(st):

@@ -174,9 +174,10 @@ FUSE_MAX_TOKENS = 16
 # dependent inputs only after griddepcontrol.wait, with .cg loads (never .nc). Groups can be switched off.
 PDL_CHAIN = True
 PDL_GEMV = True      # gemv_mma (B1) through cuLaunchKernelEx
+PDL_GEMV_O = True    # ... also for the o projection, whose predecessor is the long attention kernel
 PDL_MOE = True       # merged / split expert kernels at every bucket (production already used PDL at T=256)
 PDL_TRITON = True    # qk_prep, rmsnorm, ffn boundary
-PDL_ATTN = True      # attention kernels (bd, bd-combine, at v3, at slide)
+PDL_ATTN = False     # attention kernels: PDL-launching them costs 3-5% on the full-attention shapes (H67 A/B); their successors still use PDL
 _HAS_GDC = hasattr(getattr(tl, "extra", None), "cuda") and hasattr(tl.extra.cuda, "gdc_wait")
 
 
@@ -2974,7 +2975,7 @@ class _bp_b1_Packed:
         assert bool(((dec == bits) | ~inwin).all()), "12-bit decode mismatch"
 
 
-def _bp_b1_launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False, fuse=0, fargs=None):
+def _bp_b1_launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False, fuse=0, fargs=None, pdl=True):
     """cfg = (ntok, R, RW, KW, U, S): R x RW row blocks and KW K-slices per CTA, U k-block pairs in flight
     per warp, S split-K CTAs. x [m, K] bf16; hi/lo: _bp_b1_Packed (k-permuted); out [m, n] (bf16, or f32 with lo)."""
     ntok, R, RW, KW, U, S = cfg
@@ -2997,7 +2998,7 @@ def _bp_b1_launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False, fuse=0, farg
             p(src.a), p(src.b), np.int32(src.base), p(src.esc_off), p(src.esc_kp), p(src.esc_val),
             p(x), p(out), p(ws), p(cnt), np.int32(m), np.int32(n), np.int32(K), np.int32(K // S)) + extra
     grid = (n // 16 // (R * RW), S)
-    if PDL_CHAIN and PDL_GEMV and not (cluster and S > 1) and _pdl_launcher() is not None:
+    if pdl and PDL_CHAIN and PDL_GEMV and not (cluster and S > 1) and _pdl_launcher() is not None:
         _pdl_launcher().launch(_fptr(fn), grid, 32 * R * KW, smem, torch.cuda.current_stream().cuda_stream, args)
         return out
     fn(grid, (32 * R * KW,), args, shared_mem=smem, stream=stream)
@@ -4300,7 +4301,7 @@ def _bp_b1_project(x, layer, n, state, plan):
         hi, lo, dtype = state["b1_packed"][(layer, n)], None, torch.bfloat16
     out = torch.empty((x.shape[0], n), dtype=dtype, device=x.device)
     return _bp_b1_launch(x.contiguous(), hi, out, state["cuda_ws"], state["cuda_cnt"],
-                         cfg, lo, cluster=cluster)
+                         cfg, lo, cluster=cluster, pdl=PDL_GEMV_O or layer != "o")
 
 
 def _fuse_plan(state, layer, n, tokens):
