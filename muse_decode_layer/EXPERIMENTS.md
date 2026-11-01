@@ -877,3 +877,10 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (13/13; H100 1.6184x: d1 1.870 d16 1.512 d32 1.543 v1 1.833 v16 1.515 v32 1.484; H64 was 1.5707x), then `python3 tools/okc_submit.py muse_decode_layer check H69`: job `9cf926a0d3394f9a`, snapshot `dev/versions/H69.py`.
 - Result: passed 13/13, 1.6265x [1.602, 1.651] (S03 1.6465x). Ours vs S03 (us): d1s 96.1 vs 95.4, d1f 106.9 vs 106.5, v1s 143.7 vs 145.0, v1f 158.3 vs 145.3 (+9%), d16s 170.3 vs 162.9 (+4.5%), d16f 274.2 vs 253.8 (+8%), v16s 334.3 vs 327.2, v16f 455.6 vs 455.5, T = 32 within 1%.
 - Analysis: T = 16 shapes ran no PDL launch at all in H69 yet are +5-8% in H67, H68 and H69 alike, and the H100 scored d16 fell 1.571 -> 1.512 with the port: the common factor is the `.nc` -> `.cg` change of the x loads applied to every launch. At T = 16 the B1 GEMVs re-read x once per CTA (512 CTAs x 16 tokens x K: 134 MB of L1-cacheable traffic for qkv); `.cg` sends all of it to L2. Decision: `.cg` only in the build used for PDL launches (`XLD_CG` compile flag; B1 per key, MoE module built twice), `.nc` otherwise -> H70. PDL itself at T <= 8 is worth about 1-2% on d1s/d1f/v1s.
+
+## H70 — D15 PDL at T <= 8 with `.cg` loads only in the PDL builds (check; submit if not below S03)
+
+- Date: 2026-10-31 PT. Question: with the always-on `.cg` x loads removed (H69 analysis), does the judge read the H100 gain? H100 scored 1.6353x (H64 1.5707x, +4.1%): d1 1.877 d16 1.581 d32 1.545 v1 1.844 v16 1.519 v32 1.489; d16 back from 1.512 to 1.581.
+- Change: `XLD_CG` compile flag: `gemv_mma` (B1) compiled per key with `.cg` x loads only when launched with PDL, `.nc` otherwise; the MoE module built twice (`fn`/`fn_cg`, chosen by the launch's `pdl`); `PDL_MAX_TOKENS = 8`, `PDL_GEMV_O = False`, `PDL_ATTN = False` as H69. MoE compile 2x (42 s on the H100 host, uncached).
+- Command: `OKC_WS=decode-d17 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --tests --scored` (13/13), then `python3 tools/okc_submit.py muse_decode_layer check H70`.
+- Result: pending.

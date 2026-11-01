@@ -2219,7 +2219,11 @@ __device__ __forceinline__ u32 ldg32s(const void* p) {
 }
 __device__ __forceinline__ u32 ldg_x(const bf16_t* p) {
     u32 r;
-    asm volatile("ld.global.cg.u32 %0, [%1];" : "=r"(r) : "l"(p));  // x: written by the PDL predecessor -> no .nc
+#if XLD_CG   // PDL launch: x is being written by the predecessor until griddepcontrol.wait, so no read-only path
+    asm volatile("ld.global.cg.u32 %0, [%1];" : "=r"(r) : "l"(p));
+#else
+    asm volatile("ld.global.nc.u32 %0, [%1];" : "=r"(r) : "l"(p));
+#endif
     return r;
 }
 __device__ __forceinline__ int ld_pin(const int* p) {
@@ -2243,7 +2247,11 @@ __device__ __forceinline__ void ldsm_x2(u32 addr, u32& r0, u32& r1) {
 }
 __device__ __forceinline__ uint4 ldg_x128(const bf16_t* p) {
     uint4 r;
-    asm volatile("ld.global.cg.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));  // x: .cg (PDL)
+#if XLD_CG
+    asm volatile("ld.global.cg.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+#else
+    asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
+#endif
     return r;
 }
 __device__ __forceinline__ u32 prmt(u32 a, u32 b, u32 sel) {
@@ -2904,12 +2912,12 @@ gemv_mma(const char* wa, const char* wb, int base, const int* esc_off, const int
 _bp_b1_modules = {}
 
 
-def _bp_b1_kernel(ntok, R, RW, KW, U, hilo, out_f32, comp, cluster, fuse=0):
-    key = (ntok, R, RW, KW, U, hilo, out_f32, comp, cluster, fuse, FUSE_MODE if fuse else 0)
+def _bp_b1_kernel(ntok, R, RW, KW, U, hilo, out_f32, comp, cluster, fuse=0, xcg=0):
+    key = (ntok, R, RW, KW, U, hilo, out_f32, comp, cluster, fuse, FUSE_MODE if fuse else 0, xcg)
     if key not in _bp_b1_modules:
         opts = ("--std=c++17", "-arch=sm_90", f"-DNTOK={ntok}", f"-DR={R}", f"-DRW={RW}", f"-DKW={KW}", f"-DU={U}",
                 f"-DHILO={int(hilo)}", f"-DOUTF32={int(out_f32)}", f"-DCOMP={int(comp)}", f"-DCLUSTER={cluster}",
-                f"-DFUSE={int(fuse)}", f"-DFUSE_MODE={FUSE_MODE if fuse else 0}")
+                f"-DFUSE={int(fuse)}", f"-DFUSE_MODE={FUSE_MODE if fuse else 0}", f"-DXLD_CG={int(xcg)}")
         _bp_b1_modules[key] = cp.RawModule(code=_bp_b1_SRC, options=opts).get_function("gemv_mma")
     return _bp_b1_modules[key]
 
@@ -2989,7 +2997,9 @@ def _bp_b1_launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False, fuse=0, farg
     n = out.shape[1]
     hilo = lo is not None
     assert hi.kperm, "the _bp_b1_kernel reads k-permuted fragments"
-    fn = _bp_b1_kernel(ntok, R, RW, KW, U, hilo, out.dtype == torch.float32, hi.comp, S if cluster and S > 1 else 0, fuse)
+    use_pdl = bool(pdl and _pdl_on() and PDL_GEMV and not (cluster and S > 1) and _pdl_launcher() is not None)
+    fn = _bp_b1_kernel(ntok, R, RW, KW, U, hilo, out.dtype == torch.float32, hi.comp, S if cluster and S > 1 else 0, fuse,
+                       int(use_pdl))
     smem = KW * R * RW * 16 * ntok * 4
     if smem > 48 * 1024:
         fn.max_dynamic_shared_size_bytes = smem
@@ -3004,7 +3014,7 @@ def _bp_b1_launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False, fuse=0, farg
             p(src.a), p(src.b), np.int32(src.base), p(src.esc_off), p(src.esc_kp), p(src.esc_val),
             p(x), p(out), p(ws), p(cnt), np.int32(m), np.int32(n), np.int32(K), np.int32(K // S)) + extra
     grid = (n // 16 // (R * RW), S)
-    if pdl and _pdl_on() and PDL_GEMV and not (cluster and S > 1) and _pdl_launcher() is not None:
+    if use_pdl:
         _pdl_launcher().launch(_fptr(fn), grid, 32 * R * KW, smem, torch.cuda.current_stream().cuda_stream, args)
         return out
     fn(grid, (32 * R * KW,), args, shared_mem=smem, stream=stream)
@@ -3084,7 +3094,11 @@ __device__ __forceinline__ U4 ld_stream(const U4* p) {
 }
 __device__ __forceinline__ U4 ld_nc(const void* p) {
   U4 r;
-  asm volatile("ld.global.cg.v4.u32 {%0,%1,%2,%3}, [%4];"  /* activations: .cg not .nc under PDL */
+  #if XLD_CG
+  asm volatile("ld.global.cg.v4.u32 {%0,%1,%2,%3}, [%4];"   /* PDL launch: activations are not read-only */
+#else
+  asm volatile("ld.global.nc.v4.u32 {%0,%1,%2,%3}, [%4];"
+#endif
                : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
   return r;
 }
@@ -4094,26 +4108,30 @@ class _Kernels:
         import cupy as cp
         self.cp = cp
         t0 = time.time()
-        self.mod = cp.RawModule(code=CUDA_SRC, options=("--std=c++17",))
+        # Two builds: .nc activation loads for plain launches, .cg for PDL launches (H66/H69).
+        self.mod = cp.RawModule(code=CUDA_SRC, options=("--std=c++17", "-DXLD_CG=0"))
         self.fn = {name: self.mod.get_function(name) for name in KERNEL_NAMES}
-        for mode in (1, 2):
-            for nt, xm, asg in A_SPECS:
-                n = _smem_bytes(("a", nt, xm, asg, 1))
-                if n > 48 * 1024:
-                    self._set_smem(self.fn[_kname(mode, ("a", nt, xm, asg))], n)
+        self.mod_cg = cp.RawModule(code=CUDA_SRC, options=("--std=c++17", "-DXLD_CG=1"))
+        self.fn_cg = {name: self.mod_cg.get_function(name) for name in KERNEL_NAMES}
+        for fns in (self.fn, self.fn_cg):
+            for mode in (1, 2):
+                for nt, xm, asg in A_SPECS:
+                    n = _smem_bytes(("a", nt, xm, asg, 1))
+                    if n > 48 * 1024:
+                        self._set_smem(fns[_kname(mode, ("a", nt, xm, asg))], n)
+                for nt, r in B_SPECS:
+                    n = _smem_bytes(("b", nt, r, 1))
+                    if n > 48 * 1024:
+                        self._set_smem(fns[_kname(mode, ("b", nt, r))], n)
+                for nt, ks in C_SPECS:
+                    n = _smem_bytes(("c", nt, ks, 1))
+                    if n > 48 * 1024:
+                        self._set_smem(fns[_kname(mode, ("c", nt, ks))], n)
             for nt, r in B_SPECS:
                 n = _smem_bytes(("b", nt, r, 1))
                 if n > 48 * 1024:
-                    self._set_smem(self.fn[_kname(mode, ("b", nt, r))], n)
-            for nt, ks in C_SPECS:
-                n = _smem_bytes(("c", nt, ks, 1))
-                if n > 48 * 1024:
-                    self._set_smem(self.fn[_kname(mode, ("c", nt, ks))], n)
-        for nt, r in B_SPECS:
-            n = _smem_bytes(("b", nt, r, 1))
-            if n > 48 * 1024:
-                self._set_smem(self.fn[f"gm_n{nt}_r{r}"], n)
-                self._set_smem(self.fn[f"gmf_n{nt}_r{r}"], n)
+                    self._set_smem(fns[f"gm_n{nt}_r{r}"], n)
+                    self._set_smem(fns[f"gmf_n{nt}_r{r}"], n)
         self.compile_s = time.time() - t0
         self.pdl = None
         try:
@@ -4137,7 +4155,7 @@ class _Kernels:
     def launch(self, name, grid, block, args, smem=0, pdl=False):
         stream = torch.cuda.current_stream().cuda_stream
         if pdl and self.pdl is not None:
-            self.pdl.launch(_fptr(self.fn[name]), grid, block, smem, stream, args)
+            self.pdl.launch(_fptr(self.fn_cg[name]), grid, block, smem, stream, args)
             return
         cp = self.cp
         with cp.cuda.ExternalStream(stream):
