@@ -21,3 +21,4 @@ Written by `tools/okc_submit.py`; results are archived by `tools/okc_archive.py`
 | H74 | check | `ea99cede02f14664` | 2026-10-31 21:22 PDT | `dev/versions/H74.py` | `d5d4b7d10c198911` |
 | H74b | check | `6be841c80de14c40` | 2026-10-31 21:29 PDT | `dev/versions/H74b.py` | `cbec00579784b8cf` |
 | H74c | check | `c57816392c23416f` | 2026-10-31 21:33 PDT | `dev/versions/H74c.py` | `9b42d63553992a87` |
+| H75 | check | `f449335e7fd24b64` | 2026-10-31 21:41 PDT | `dev/versions/H75.py` | `10f58cf7b7ac63f5` |
