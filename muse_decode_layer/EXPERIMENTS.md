@@ -1157,3 +1157,11 @@ no production code change; no judge job.
 - Result (us; 2/4/8 CTAs per SM): separate kernels 60.6/59.0/56.8, persistent grid-barrier chain 61.1/60.4/65.1, chain + 64-256 KB next-phase L2 prefetch 62-77 (worse), one stream 50.9/50.5/50.0. The real post-attention chain at d1s (H97) takes 78.6 us.
 - Analysis: phase transitions cost only ~1.5-2 us each (7-10 us for five), and a software grid barrier saves nothing over graph-launched kernels. Of the real chain's ~21 us over the separate-kernel transport bound, ~12 us are the three glue kernels (each a full dependent launch) and ~9 us the MoE's G1->G2 structure.
 - Decision: a megakernel buys at most the launch transitions (~7-10 us on the H100 for the whole chain, minus its barriers): not built. The T<=8 levers are the specific links: glue folding (12 us), attention fixed cost (H95), MoE T1 boundary. The H200 value of this bound rides in the H100 check.
+
+## H102 — Hot/cold expert split at T=128/256: large-chunk kernel for hot experts concurrent with production's for cold (H100)
+
+- Date: 2026-11-01 PT. Question: H73/H78's NT 4 variants lost because they applied NT 4 (2 CTAs/SM) to every expert; does a hot-only NT 4 kernel (experts with > TH routes; half the passes) running concurrently with a cold-only production NT 2 kernel on a second stream beat production?
+- Change: `dev/h102_wip.py` (`MOE_FILTER` 1 hot / 2 cold, `MOE_HOTTH` in `gemm_b`'s expert counts); `dev/h102_ab.py` (route -> [G1 hot || G1 cold] -> [G2 hot || G2 cold] -> finalize, graph with two streams; calibrated routing, two seeds).
+- Command: `OKC_WS=decode-h102 tools/h100/run.sh --lock python muse_decode_layer/dev/h102_ab.py`.
+- Result (isolated MoE vs production): T256 +6..+34% (best th32 hot41x1 +6.0% / +24.6% on the two seeds), T128 +6..+35% (best th16 hot41x1 +6.3/+9.0%). Errors < 1e-3.
+- Decision: closed: splitting the grid between two concurrent kernels costs more (each kernel's tail, the G1 -> G2 join of both, half the slots for the cold bulk) than the hot experts' halved passes save; with the core issue-bound per pass (H89), fewer passes for 6 hot experts are worth < 10% of the MoE and the partition loses it.
