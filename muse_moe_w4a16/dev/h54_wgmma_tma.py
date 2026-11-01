@@ -45,7 +45,8 @@ def main() -> None:
             return t.view(*t.shape[:-1], 64, 64)[..., pos].reshape(t.shape)
 
         summary = {}
-        for bs in (256, 128, 16):
+        shapes = [int(a) for a in sys.argv[1:]] or [256, 128, 16]
+        for bs in shapes:
             data = reference.generate_input(bs, "ep8", seed=777)
             ce = production_counts(data)["expert_counts"]
             inp = sub._prep_inputs(data)

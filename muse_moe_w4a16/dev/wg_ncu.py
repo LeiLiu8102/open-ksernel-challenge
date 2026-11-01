@@ -16,7 +16,7 @@ sys.path.insert(0, str(HERE))
 sys.path.insert(0, str(ROOT / "tools" / "h100"))
 BASE = HERE / "versions/submission_h40_static.py"
 NCU = "/usr/local/cuda/bin/ncu"
-VARIANT = next((a for a in sys.argv[1:] if not a.startswith("--")), "n64_b2")
+VARIANT = next((a for a in sys.argv[1:] if not a.startswith("--")), "n32_b3")
 TMA = "--cpasync" not in sys.argv
 METRICS = [
     "gpu__time_duration.sum", "dram__bytes_read.sum", "dram__bytes_write.sum",
@@ -56,6 +56,21 @@ def child() -> None:
     wb = sub._alloc(256, "cuda")
     sub._launch_route(state, inp, cb)
     sub._launch_route(state, inp, wb)
+    if "--prod-small" in sys.argv:
+        bs = 1 if "--bs8" not in sys.argv else 8
+        data = reference.generate_input(bs, "ep8", seed=9001 if bs == 1 else 9002)
+        flush = torch.ones(256 << 20, dtype=torch.uint8, device="cuda")
+        torch.cuda.synchronize()
+        cudart = torch.cuda.cudart()
+        cudart.cudaProfilerStart()
+        for _ in range(2):
+            flush.zero_()
+            torch.cuda.synchronize()
+            sub._run_mine(data, state)
+            torch.cuda.synchronize()
+        cudart.cudaProfilerStop()
+        print("CHILD_DONE", flush=True)
+        return
     if TMA:
         import wg_tma
         wg = wg_tma.WtKernels(sub, state)
@@ -89,9 +104,12 @@ def main() -> None:
     out = Path("h100_out/wg_ncu")
     out.mkdir(parents=True, exist_ok=True)
     log = out / f"{VARIANT}.csv"
-    cmd = [NCU, "--profile-from-start", "off", "--target-processes", "all", "--kernel-name", "regex:gw1_|gt1_|gb1_",
-           "--launch-count", "3", "--cache-control", "none", "--metrics", ",".join(METRICS), "--csv", "--page", "raw",
-           "--log-file", str(log), sys.executable, str(Path(__file__).resolve()), "--child", VARIANT] + (["--cpasync"] if not TMA else [])
+    small = "--prod-small" in sys.argv
+    extra = [a for a in sys.argv[1:] if a in ("--cpasync", "--prod-small", "--bs8")]
+    cmd = [NCU, "--profile-from-start", "off", "--target-processes", "all",
+           "--kernel-name", "regex:gmf_|gm_|route_kernel|finalize" if small else "regex:gw1_|gt1_|gb1_",
+           "--launch-count", "4" if small else "3", "--cache-control", "none", "--metrics", ",".join(METRICS), "--csv", "--page", "raw",
+           "--log-file", str(log), sys.executable, str(Path(__file__).resolve()), "--child", VARIANT] + extra
     run = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, check=False)
     print(run.stdout[-3000:], flush=True)
     text = log.read_text() if log.exists() else ""

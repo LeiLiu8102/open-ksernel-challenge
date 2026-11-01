@@ -60,6 +60,12 @@ def setp(bucket, plan):
 
 # PROBE_VARIANTS='{"name": [bucket, {"g1": [...], "g2": [...], "pdl": true}], ...}' (JSON; lists become tuples)
 VARIANTS = {"cur": lambda st: None}
+if os.environ.get("PROBE_PDL"):
+    def _pdl(flag):
+        def apply(st):
+            sub.PDL_CHAIN = flag
+        return apply
+    VARIANTS = {"pdl": _pdl(True), "nopdl": _pdl(False)}
 if os.environ.get("PROBE_AT"):  # muse_attention_decode's kernels (their plan) for every probed shape
     VARIANTS["at"] = lambda st: st["attn_mode"].update({k: ("at", None) for k in list(st["attn_mode"])})
     VARIANTS["fa3"] = lambda st: st["attn_mode"].update({k: ("fa3", None) for k in list(st["attn_mode"])})

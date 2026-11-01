@@ -8,7 +8,7 @@ Leaderboard at start (2026-10-23): first place `2.3353×`, tenth `2.1615×`, 472
 
 ## Backlog (next steps; keep current)
 
-State 2026-10-30: judged best E04 `1.8059x` (S02). Local `submission.py` = `dev/versions/submission_h40_static.py` (H41 `1.018x` over E04, not submitted). New main line: family WT, a TMA/mbarrier/wgmma grouped GEMM (`dev/wg_tma.py`, candidate `dev/versions/wt_candidate.py`, H53). On H100 it is bit-exact with production and at parity at bs256, slower at bs16-128; H100 is HBM-pattern-bound at ~2.4 TB/s for every design tried, while the judged H200 result of production equals its H100 time (L2/issue-bound there). E05 (judge check, 2026-10-30) showed WT does NOT transfer: bs256 352.9 us vs production 338.5, bs128 296 vs 245; the judge GPU is latency-bound and production keeps more bytes in flight. H55 (deeper ring, padding, merged) found no lever; WT is parked. Work moves to the decode-layer T<=8 path and the MoE bs1/bs8 kernel.
+State 2026-10-30: judged best E04 `1.8059x` (S02). Local `submission.py` = `dev/versions/submission_h40_static.py` (H41 `1.018x` over E04, not submitted). New main line: family WT, a TMA/mbarrier/wgmma grouped GEMM (`dev/wg_tma.py`, candidate `dev/versions/wt_candidate.py`, H53). On H100 it is bit-exact with production and at parity at bs256, slower at bs16-128; H100 is HBM-pattern-bound at ~2.4 TB/s for every design tried, while the judged H200 result of production equals its H100 time (L2/issue-bound there). E05 (judge check, 2026-10-30) showed WT does NOT transfer: bs256 352.9 us vs production 338.5, bs128 296 vs 245; the judge GPU is latency-bound and production keeps more bytes in flight. H55 (deeper ring, padding, merged) found no lever; WT is parked. H56 (cross-CTA split-K at bs1-32) also lost: production's merged register-ring kernel stays for every bucket. Work moves to the decode-layer T<=8 glue path.
 
 Open:
 - **M-WT1 (P1): H200 transfer of family WT.** E05 check with WT at bs>=128. If bs256/bs128 improve materially on H200, extend WT downward (bs16/32) and merge G1->G2 into one persistent launch; if not, profile the H200 result before more H100 work.
@@ -636,3 +636,14 @@ Retained facts (details by H id): H15/H17/H19-H22/H26-H30 were first-draft WGMMA
 - Question: does more W in flight per SM (16-stage ring, 112 KB) or breaking the 256 KiB power-of-two region stride lift the ~2.3 TB/s plateau; does a merged G1->G2 persistent kernel fix small-M tails?
 - Results (H100 full path us, production in parentheses): n32_b3 bs256 310 (314) 1.02x, bs128 266 (238) 0.89x, bs16 135.5 (105) 0.77x; n32_w16_b2 (128 regs, 120-144 B spills) 0.70/0.64/0.54x; padding changed nothing (<1%); merged 1.03/0.87/0.76x, output within 2e-5 of the two-launch path (atomic order).
 - Decision: close the WT line for now (parked, not a mechanism bound). Three data-movement designs (register ring, cp.async, TMA/mbarrier) all plateau at 2.2-2.6 TB/s on H100; the judge H200 (E05) is latency-bound and favours production's 4 CTA x 4 warp x 8-group register ring. WT is correct and at parity at bs256 only; it is not worth the remaining 4 days versus the decode-layer T<=8 path (glue + MoE bs1/bs8), where the S01 profile shows 24 us of glue and a MoE kernel at 2.9x its floor on a 98 us shape.
+
+## H56 — Family MS: production merged items split over K across CTAs (last arriver finishes)
+
+- Date: 2026-10-31 PT. Code: `dev/h56_split_merged.py` (`bs_item`/`gemm_ms`, KS=2/4, fused finalize variants), no production change.
+- Question: ncu showed the bs1 merged kernel at 13% warps active (~8 warps/SM) with the G2 phase on half the SMs; do 2-4x more items via cross-CTA split-K fill the machine?
+- Result (H100 full path us, production in parentheses): bs1 seed777 (3 experts) 49.7 (41.0) 0.82x, seed9001 (2 experts) 34.9 (35.0) 1.00x; bs8 97.7 (84.3) 0.86x / 79.6 (70.4) 0.89x; bs16 120.8 (105.3) 0.87x; bs32 201.5 (169.3) 0.84x; KS=4 worse than KS=2. Outputs correct (checker passes, rel 2e-5..4e-4 vs production from accumulation order).
+- Decision: close. More concurrent half-length streams do not help; consistent with H10 (in-CTA split-K equal at bs1) and H52 (more CTAs/SM regresses). bs1/bs8 remain at ~1.5-2 TB/s with the fixed route/finalize/launch costs on top; production's register-ring design stays. Family WT at bs1/bs8 is 2x/1.45x slower than production (H54 rerun: bs1 83 vs 41 us, bs8 124 vs 86 us).
+
+## H57 — Small-M plan sweep with existing kernels (NOT RUN)
+
+- `dev/h57_small_m_plans.py` prepared (mc/c/a plans at bs1/bs8). Not run: H10 already measured mc == mf at bs1 and the H56 result closes the concurrency hypothesis. Keep as a ready probe if the bs1 question is reopened.
