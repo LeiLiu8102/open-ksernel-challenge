@@ -173,6 +173,8 @@ FUSE_MAX_TOKENS = 16
 # D15 (H58/H66): programmatic dependent launch on the layer's own kernels. Every PDL-launched kernel reads its
 # dependent inputs only after griddepcontrol.wait, with .cg loads (never .nc). Groups can be switched off.
 PDL_CHAIN = True
+PDL_MAX_TOKENS = 1 << 30   # PDL only for shapes with at most this many tokens (set per kernel_fn call)
+_PDL_TOKENS_OK = True
 PDL_GEMV = True      # gemv_mma (B1) through cuLaunchKernelEx
 PDL_GEMV_O = True    # ... also for the o projection, whose predecessor is the long attention kernel
 PDL_MOE = True       # merged / split expert kernels at every bucket (production already used PDL at T=256)
@@ -181,12 +183,16 @@ PDL_ATTN = False     # attention kernels: PDL-launching them costs 3-5% on the f
 _HAS_GDC = hasattr(getattr(tl, "extra", None), "cuda") and hasattr(tl.extra.cuda, "gdc_wait")
 
 
+def _pdl_on():
+    return PDL_CHAIN and _PDL_TOKENS_OK
+
+
 def _pdl_triton_kw():
-    return {"launch_pdl": True} if (_HAS_GDC and PDL_CHAIN and PDL_TRITON) else {}
+    return {"launch_pdl": True} if (_HAS_GDC and _pdl_on() and PDL_TRITON) else {}
 
 
 def _pdl_attn_kw():
-    return {"launch_pdl": True} if (_HAS_GDC and PDL_CHAIN and PDL_ATTN) else {}
+    return {"launch_pdl": True} if (_HAS_GDC and _pdl_on() and PDL_ATTN) else {}
 FUSE_MODE = 1            # 0 exact two barriers (ordered sums); 1 fp32-atomic sums, two barriers; 2 atomic, one barrier (rs from the
                          # expansion sum(alpha s + beta p rf)^2 with p unrounded: h/r within bf16 rounding of the vendor)
 TUNE_MOE_PLANS = False   # D17(b): time mw_plans candidates (family, NT, R, CTAs/SM, PDL; merged vs split) per bucket
@@ -2998,7 +3004,7 @@ def _bp_b1_launch(x, hi, out, ws, cnt, cfg, lo=None, cluster=False, fuse=0, farg
             p(src.a), p(src.b), np.int32(src.base), p(src.esc_off), p(src.esc_kp), p(src.esc_val),
             p(x), p(out), p(ws), p(cnt), np.int32(m), np.int32(n), np.int32(K), np.int32(K // S)) + extra
     grid = (n // 16 // (R * RW), S)
-    if pdl and PDL_CHAIN and PDL_GEMV and not (cluster and S > 1) and _pdl_launcher() is not None:
+    if pdl and _pdl_on() and PDL_GEMV and not (cluster and S > 1) and _pdl_launcher() is not None:
         _pdl_launcher().launch(_fptr(fn), grid, 32 * R * KW, smem, torch.cuda.current_stream().cuda_stream, args)
         return out
     fn(grid, (32 * R * KW,), args, shared_mem=smem, stream=stream)
@@ -4640,7 +4646,7 @@ def _cuda_moe_route(x, topk_ids, topk_weights, local_start, plan, state):
 def _cuda_moe(x, topk_weights, topk_ids, local_start, bufs, plan, state):
     """x: pre-normed expert input [T, 4096] BF16 -> expert output [T, 4096] BF16."""
     mw = state["mw"]
-    mw["pdl"] = ((PDL_CHAIN and PDL_MOE) or bool(plan.get("pdl"))) and mw["k"].pdl is not None
+    mw["pdl"] = ((_pdl_on() and PDL_MOE) or bool(plan.get("pdl"))) and mw["k"].pdl is not None
     inp = (x, topk_ids, topk_weights, local_start)
     if "m" in plan:
         _launch_merged(mw, plan["m"], inp, bufs)
@@ -4735,8 +4741,10 @@ def _l2_prefetch(nbytes_pooler, state):
 
 
 def kernel_fn(data, state):
+    global _PDL_TOKENS_OK
     cfg = data["config"]
     batch, length, tokens = cfg["batch"], cfg["q_len"], cfg["tokens"]
+    _PDL_TOKENS_OK = tokens <= PDL_MAX_TOKENS
     dense = state["dense"]
     qkv = _dense(data["attn_input"], "qkv_gate", 2304, state)
     window = cfg["window"]
