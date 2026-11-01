@@ -1,0 +1,10 @@
+sms=132 ITERS=65536 SMEM=16384
+WARPS=1 CTAS/SM=1 grid=132: 5754.0 us/iter-batch | 0.77 TB/s in (quant) 3.08 TB/s out (bf16) | 5.9 values/clk/SM (target 26-32)
+WARPS=1 CTAS/SM=2 grid=264: 5786.6 us/iter-batch | 1.53 TB/s in (quant) 6.12 TB/s out (bf16) | 11.7 values/clk/SM (target 26-32)
+WARPS=1 CTAS/SM=3 grid=396: 5754.6 us/iter-batch | 2.31 TB/s in (quant) 9.24 TB/s out (bf16) | 17.7 values/clk/SM (target 26-32)
+WARPS=2 CTAS/SM=1 grid=132: 6509.3 us/iter-batch | 1.36 TB/s in (quant) 5.44 TB/s out (bf16) | 10.4 values/clk/SM (target 26-32)
+WARPS=2 CTAS/SM=2 grid=264: 6578.1 us/iter-batch | 2.69 TB/s in (quant) 10.77 TB/s out (bf16) | 20.6 values/clk/SM (target 26-32)
+WARPS=2 CTAS/SM=3 grid=396: 9925.3 us/iter-batch | 2.68 TB/s in (quant) 10.71 TB/s out (bf16) | 20.5 values/clk/SM (target 26-32)
+WARPS=4 CTAS/SM=1 grid=132: 6581.4 us/iter-batch | 2.69 TB/s in (quant) 10.77 TB/s out (bf16) | 20.6 values/clk/SM (target 26-32)
+WARPS=4 CTAS/SM=2 grid=264: 9993.3 us/iter-batch | 3.55 TB/s in (quant) 14.18 TB/s out (bf16) | 27.1 values/clk/SM (target 26-32)
+WARPS=4 CTAS/SM=3 grid=396: 13315.7 us/iter-batch | 3.99 TB/s in (quant) 15.97 TB/s out (bf16) | 30.5 values/clk/SM (target 26-32)

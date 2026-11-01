@@ -1,0 +1,29 @@
+==PROF== Connected to process 40793 (/usr/bin/python3.12)
+warmup done, launching the profiled kernel once
+==PROF== Profiling "dequant_bw": 0%....50%....100% - 1 pass
+done
+==PROF== Disconnected from process 40793
+[40793] python3.12@127.0.0.1
+  void dequant_bw<4, 4096>(const U4 *, unsigned int *) (264, 1, 1)x(128, 1, 1), Context 1, Stream 7, Device 0, CC 9.0
+    Section: Command line profiler metrics
+    -------------------------------------------------------- ----------- ------------
+    Metric Name                                              Metric Unit Metric Value
+    -------------------------------------------------------- ----------- ------------
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.avg                        0
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.max                        0
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.min                        0
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_ld.sum                        0
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.avg                  1572864
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.max                  1572864
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.min                  1572864
+    l1tex__data_bank_conflicts_pipe_lsu_mem_shared_op_st.sum                207618048
+    smsp__inst_executed_op_shared_ld.avg                            inst         8192
+    smsp__inst_executed_op_shared_ld.max                            inst         8192
+    smsp__inst_executed_op_shared_ld.min                            inst         8192
+    smsp__inst_executed_op_shared_ld.sum                            inst      4325376
+    smsp__inst_executed_op_shared_st.avg                            inst        32770
+    smsp__inst_executed_op_shared_st.max                            inst        32770
+    smsp__inst_executed_op_shared_st.min                            inst        32770
+    smsp__inst_executed_op_shared_st.sum                            inst     17302560
+    -------------------------------------------------------- ----------- ------------
+
