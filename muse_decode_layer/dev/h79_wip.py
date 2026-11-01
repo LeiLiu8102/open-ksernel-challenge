@@ -7181,7 +7181,7 @@ template <int N> __device__ __forceinline__ void g16_setmaxnreg_dec() { asm vola
 template <int N> __device__ __forceinline__ void g16_setmaxnreg_inc() { asm volatile("setmaxnreg.inc.sync.aligned.u32 %0;" :: "n"(N)); }
 
 // smem: [X ring XS x (4 * NMAX * 128)] [W ring WS x 16384] [Wfull WS][Wempty WS][Xfull XS][Xempty XS] (8 B each)
-template <int NTOK, int NMAX, int WS, int XS>
+template <int NTOK, int NMAX, int WS, int XS, int TPG>
 __device__ __forceinline__ void g16_item(const char* __restrict__ wrep, const U4* __restrict__ wsf, float gs,
                                          const void* __restrict__ tmap, int ntiles, int e, int tgi, int col0, int ce,
                                          int row0, const int* __restrict__ lst, u16* __restrict__ inter,
@@ -7190,10 +7190,11 @@ __device__ __forceinline__ void g16_item(const char* __restrict__ wrep, const U4
   constexpr int NT = NTOK / 8;
   constexpr int XG = NTOK * 128;            // bytes of one 64-K group of X
   constexpr int XSTG = 4 * NMAX * 128;      // X stage stride
-  constexpr int WSTG = 16384;
+  constexpr int GB = TPG * 512;             // one K group of the CTA's TPG tiles
+  constexpr int WSTG = 4 * GB;
   if (producer) {
     if ((threadIdx.x & 127) == 0) {
-      const char* wsrc = wrep + ((size_t)e * (ntiles / 8) + tgi) * (WG_STRIDE * 4096);
+      const char* wsrc = wrep + ((size_t)e * (ntiles / TPG) + tgi) * (WG_STRIDE * GB);
 #pragma unroll 1
       for (int s = 0; s < 16; ++s) {
         const u32 bw = gw % WS, bx = gx % XS;
@@ -7211,12 +7212,12 @@ __device__ __forceinline__ void g16_item(const char* __restrict__ wrep, const U4
     }
     return;
   }
-  const int ctid = threadIdx.x - 128;        // consumer thread 0..255
-  const int cw = ctid >> 5;                  // consumer warp 0..7 = tile within the CTA's 8 tiles
+  const int ctid = threadIdx.x - 128;        // consumer thread
+  const int cw = ctid >> 5;                  // consumer warp = tile within the CTA's TPG tiles
   const int lane = ctid & 31;
   const int g = lane >> 2, t = lane & 3;
   const int ntl = min(NT, (ce - col0 + 7) >> 3);
-  const int tile = tgi * 8 + cw;
+  const int tile = tgi * TPG + cw;
   const size_t tix = (size_t)e * ntiles + tile;
   const U4* sp = wsf + tix * (8 * 32) + lane;
   float acc[NT * 4];
@@ -7235,7 +7236,7 @@ __device__ __forceinline__ void g16_item(const char* __restrict__ wrep, const U4
     const u64 desc0 = desc_sw128(xring + bx * XSTG);
 #pragma unroll
     for (int d = 0; d < 4; ++d) {
-      const U4 w = lds128(wring + bw * WSTG + d * 4096 + cw * 512 + lane * 16);
+      const U4 w = lds128(wring + bw * WSTG + d * GB + cw * 512 + lane * 16);
       u32 s_lo, s_hi;
       w_group_scales(sc, (s & 1) * 4 + d, s_lo, s_hi);
       const u32 wv[4] = {w.x, w.y, w.z, w.w};
@@ -7274,7 +7275,7 @@ __device__ __forceinline__ void g16_item(const char* __restrict__ wrep, const U4
   w_epilogue<1, NT>(acc, ntl, col0, ce, row0, lst, tile, gs, g, t, inter, nullptr, nullptr, nullptr);
 }
 
-template <int NMAX, int WS, int XS, int PREG, int CREG>
+template <int NMAX, int WS, int XS, int PREG, int CREG, int TPG>
 __device__ __forceinline__ void gemm_g16(const char* __restrict__ wrep, const U4* __restrict__ wsf,
                                          const float* __restrict__ gsc, const char* __restrict__ tmaps,
                                          const int* __restrict__ cnt, const int* __restrict__ xoff,
@@ -7286,13 +7287,13 @@ __device__ __forceinline__ void gemm_g16(const char* __restrict__ wrep, const U4
   const u32 sbase = smem_u32(smem);
   const u32 xring = (sbase + 1023u) & ~1023u;
   const u32 wring = xring + XS * XSTG;
-  const u32 wfull = wring + WS * 16384;
+  const u32 wfull = wring + WS * 4 * TPG * 512;
   const u32 wempty = wfull + 8 * WS;
   const u32 xfull = wempty + 8 * WS;
   const u32 xempty = xfull + 8 * XS;
   if (tid == 0) {
-    for (int s = 0; s < WS; ++s) { mbar_init(wfull + 8 * s, 1); mbar_init(wempty + 8 * s, 8); }
-    for (int s = 0; s < XS; ++s) { mbar_init(xfull + 8 * s, 1); mbar_init(xempty + 8 * s, 8); }
+    for (int s = 0; s < WS; ++s) { mbar_init(wfull + 8 * s, 1); mbar_init(wempty + 8 * s, TPG); }
+    for (int s = 0; s < XS; ++s) { mbar_init(xfull + 8 * s, 1); mbar_init(xempty + 8 * s, TPG); }
     fence_barrier_init();
 #pragma unroll
     for (int k = 0; k < 4; ++k) prefetch_tmap(tmaps + 128 * k);
@@ -7305,7 +7306,7 @@ __device__ __forceinline__ void gemm_g16(const char* __restrict__ wrep, const U4
   const int tm = 16 << cls;
   const int xo = ld_cg(xoff + lane);
   int nch, items, pre, total;
-  w_item_prefix(c, tm, 512 / 8, lane, nch, items, pre, total);
+  w_item_prefix(c, tm, 512 / TPG, lane, nch, items, pre, total);
   u32 gw = 0, gx = 0;
   for (int item = blockIdx.x; item < total; item += gridDim.x) {
     const int e = __popc(__ballot_sync(FULL, pre <= item));
@@ -7319,7 +7320,7 @@ __device__ __forceinline__ void gemm_g16(const char* __restrict__ wrep, const U4
     const int col0 = (local - tgi * ne) * tme;
     const int* lst = list + (size_t)e * M;
     const void* tmap = tmaps + 128 * clse;
-#define G16_CALL(NTK) g16_item<NTK, NMAX, WS, XS>(wrep, wsf, gsc[e], tmap, 512, e, tgi, col0, ce, row0 + col0, lst, inter, \
+#define G16_CALL(NTK) g16_item<NTK, NMAX, WS, XS, TPG>(wrep, wsf, gsc[e], tmap, 512, e, tgi, col0, ce, row0 + col0, lst, inter, \
                                                   xring, wring, wfull, wempty, xfull, xempty, gw, gx, producer)
     if (clse == 0) G16_CALL(16);
     else if (clse == 1 || NMAX == 32) G16_CALL(32);
@@ -7328,18 +7329,19 @@ __device__ __forceinline__ void gemm_g16(const char* __restrict__ wrep, const U4
 #undef G16_CALL
   }
 }
-#define G16_KERNEL(NMAX, WS, XS, MINB, PREG, CREG) \
-  extern "C" __global__ void __launch_bounds__(384, MINB) g16_n##NMAX##_w##WS##_x##XS##_b##MINB( \
+#define G16_KERNEL(NMAX, WS, XS, MINB, PREG, CREG, TPG) \
+  extern "C" __global__ void __launch_bounds__(128 + 32 * TPG, MINB) g16_n##NMAX##_w##WS##_x##XS##_b##MINB##_t##TPG( \
       const char* __restrict__ wrep, const U4* __restrict__ wsf, const float* __restrict__ gsc, \
       const char* __restrict__ tmaps, const int* __restrict__ cnt, const int* __restrict__ xoff, \
       const int* __restrict__ list, int M, u16* __restrict__ inter) { \
-    gemm_g16<NMAX, WS, XS, PREG, CREG>(wrep, wsf, gsc, tmaps, cnt, xoff, list, M, inter); }
-G16_KERNEL(64, 8, 3, 1, 40, 232)
-G16_KERNEL(128, 6, 2, 1, 40, 232)
-G16_KERNEL(32, 4, 2, 2, 24, 104)
-G16_KERNEL(64, 3, 2, 2, 24, 104)
+    gemm_g16<NMAX, WS, XS, PREG, CREG, TPG>(wrep, wsf, gsc, tmaps, cnt, xoff, list, M, inter); }
+G16_KERNEL(64, 8, 3, 1, 40, 232, 8)
+G16_KERNEL(32, 4, 2, 2, 24, 104, 8)
+G16_KERNEL(64, 4, 3, 1, 24, 120, 16)
+G16_KERNEL(32, 5, 3, 1, 24, 120, 16)
+G16_KERNEL(128, 3, 2, 1, 24, 120, 16)
 """
-_G16_GEOS = [(64, 8, 3, 1), (128, 6, 2, 1), (32, 4, 2, 2), (64, 3, 2, 2)]
+_G16_GEOS = [(64, 8, 3, 1, 8), (32, 4, 2, 2, 8), (64, 4, 3, 1, 16), (32, 5, 3, 1, 16), (128, 3, 2, 1, 16)]
 
 
 def _bench_c2(state, weights, t0):
@@ -7357,14 +7359,19 @@ def _bench_c2(state, weights, t0):
                                  _launch_fin=_launch_fin)
     wk = wg.WtKernels(shim, mw)
     mod = cp.RawModule(code=wk.src + _G16_SRC.replace("WG_STRIDE", str(wg.WG_STRIDE)), options=("--std=c++17", "-arch=sm_90a"))
-    smem = lambda nmax, ws, xs, minb: 1024 + xs * 4 * nmax * 128 + ws * 16384 + 16 * (ws + xs)  # noqa: E731
+    smem = lambda nmax, ws, xs, minb, tpg: 1024 + xs * 4 * nmax * 128 + ws * 4 * tpg * 512 + 16 * (ws + xs)  # noqa: E731
     fns = {}
     for geo in _G16_GEOS:
-        fn = mod.get_function("g16_n%d_w%d_x%d_b%d" % geo)
+        fn = mod.get_function("g16_n%d_w%d_x%d_b%d_t%d" % geo)
         fn.max_dynamic_shared_size_bytes = smem(*geo)
         fns[geo] = fn
     _log(f"H87 WT + g16 compiled in {time.time() - t_start:.0f}s; regs " + " ".join(
-        f"n{g[0]}w{g[1]}x{g[2]}b{g[3]}:{_d19_regs(f)[0]}/{_d19_regs(f)[1]}" for g, f in fns.items()))
+        f"n{g[0]}w{g[1]}x{g[2]}b{g[3]}t{g[4]}:{_d19_regs(f)[0]}/{_d19_regs(f)[1]}" for g, f in fns.items()))
+    nw, nt_ = mw["w13q"].shape[0], mw["w13q"].shape[1]
+    r16 = mw["w13q"].view(nw, nt_ // 16, 16, 64, 32, 4).permute(0, 1, 3, 2, 4, 5)
+    w13r16 = torch.zeros((nw, nt_ // 16, wg.WG_STRIDE, 16, 32, 4), dtype=mw["w13q"].dtype, device=mw["w13q"].device)
+    w13r16[:, :, :64] = r16
+    del r16
     device = mw["w13q"].device
     sms = state["sms"]
     flush = torch.empty(512 << 20, dtype=torch.uint8, device=device)
@@ -7393,19 +7400,19 @@ def _bench_c2(state, weights, t0):
         ref_hs = wk.hs[:rows].clone()
         cells = []
         for geo, fn in fns.items():
-            args = (p(wk.w13r), p(mw["w13s"]), p(mw["g13"]), p(wk.tmap_x), p(b["cnt"]), p(wk.xoff), p(b["lst"]),
+            args = (p(wk.w13r if geo[4] == 8 else w13r16), p(mw["w13s"]), p(mw["g13"]), p(wk.tmap_x), p(b["cnt"]), p(wk.xoff), p(b["lst"]),
                     np.int32(m), p(wk.hs))
 
             def run(fn=fn, geo=geo, args=args):
                 with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
-                    fn((sms * geo[3],), (384,), args, shared_mem=smem(*geo))
+                    fn((sms * geo[3],), (128 + 32 * geo[4],), args, shared_mem=smem(*geo))
             try:
                 wk.hs.zero_()
                 run()
                 torch.cuda.synchronize()
                 err = _rel(wk.hs[:rows], ref_hs)
                 u = _bench_us(run, flush, reps=10) - ovh
-                cells.append(f"g16 n{geo[0]}w{geo[1]}x{geo[2]}b{geo[3]} {u:.1f}us {st['active'] * e1 / u / 1e6:.2f}TB/s"
+                cells.append(f"g16 n{geo[0]}w{geo[1]}x{geo[2]}b{geo[3]}t{geo[4]} {u:.1f}us {st['active'] * e1 / u / 1e6:.2f}TB/s"
                              + (f" ERR {err:.0e}" if err > 1e-6 else ""))
             except Exception as exc:  # noqa: BLE001
                 torch.cuda.synchronize()
