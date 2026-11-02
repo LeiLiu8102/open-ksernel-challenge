@@ -1505,7 +1505,9 @@ no production code change; no judge job.
 - Date: 2026-11-01 PT. State: `dev/h145_wgs_merged.py` = `dev/h128_compose.py` + the self-contained block of `dev/wgs_bench_h200.py --emit` (merged G1+G2 persistent kernel `_WGS_MSRC`, repack, `_bench_wgs_merged` run in the DEV loop before the wiring) + `_wgs_setup` (compile the merged kernel once, SC6 only when w13 and w2 scale bytes are both in 0x40..0x7F, per-bucket `_WgsMerged` runners with persistent staging, gate per bucket: rel err vs production < 2e-3 on that bucket's calibrated routing, else production) + `_cuda_moe` branch (`plan["wgs"]`: production route -> merged kernel -> production finalize, `mw["pdl"]=False`). Buckets: 256 and 128. `dev/h144_wgs_t128.py` is the two-launch (H143) variant with both buckets. No judge job sent for H144/H145.
 - H100: 13/13 for both; setup 5 s with warm NVRTC caches (judge: NVRTC ~25 s for the merged module + the bench's two more, prepare was 65 s before WGS). Bench table in prepare (H100): cal256 prod 287.9 -> 2-launch 257.0 (0.895x) -> merged 241.0 (0.839x), cal128 0.965x, cal256f 0.825x, cal128f 0.980x, hot 0.558x, cold 0.931x. `--scored` (1 rep): geomean h143 (two-launch, T=256) 1.6294 -> h145 (merged, T=256+128) 1.6436 (+0.9%); verify16 26319 -> 25632 us, verify32 31165 -> 30418 us.
 - Missing: the judge's H200 table for the merged kernel and the in-layer check; no per-bucket A/B of T=128 alone; prepare total time on the judge (bench + setup compile both modules; set `WGS_BENCH=False` / drop `_bench_wgs_merged` from the DEV list for a scored candidate to save about 50 s of NVRTC); run `dev/h141_determinism.py` on it before submitting (the merged kernel's fp32 reds are not bit-reproducible).
-- Result: not sent.
+- Determinism (W06b): h145 differs across repetitions 0.7-1.4x as much as S05 on the WGS shapes: passed.
+- Command: `python3 tools/okc_submit.py muse_decode_layer check H145 --file dev/h145_wgs_merged.py` (bench on, to read the H200 table; est. prepare ~165 s vs H143's 69 s).
+- Result: pending.
 
 ## S06 — Scored submission of `dev/h143_wgs_s06.py` (S05 + two-launch WGS MoE on the T=256 bucket)
 
