@@ -1,0 +1,20 @@
+# full path, dirty (zero_) flush, +determinism
+skinny: regs 147 local 0 smem 143744 flags []
+b1q1s T1 routes 2 active 2 max 1 | G1 err 1.6e-04/1.6e-04 mismatch 3/3 of 8192 | FULL err 3.7e-04 | DET elements differing from rep 0 (11 reps): sk max 0 mean 0, prod max 0 mean 0 of 4096; y differing 0, ss differing 2 | prod_full 37.1 sk_full 36.8 x0.995 | kernel 31.9
+b1q1f T1 routes 2 active 2 max 1 | G1 err 3.6e-08/3.6e-08 mismatch 3/3 of 8192 | FULL err 4.9e-05 | DET elements differing from rep 0 (11 reps): sk max 2 mean 0, prod max 2 mean 1 of 4096; y differing 0, ss differing 2 | prod_full 37.4 sk_full 37.1 x0.999 | kernel 31.9
+b1q8s T8 routes 11 active 6 max 3 | G1 err 1.4e-05/1.4e-05 mismatch 19/19 of 45056 | FULL err 9.9e-05 | DET elements differing from rep 0 (11 reps): sk max 1 mean 1, prod max 5 mean 2 of 32768; y differing 0, ss differing 10 | prod_full 86.1 sk_full 78.5 x0.916 | kernel 72.0
+b1q8f T8 routes 13 active 6 max 5 | G1 err 1.5e-05/1.5e-05 mismatch 27/27 of 53248 | FULL err 4.0e-04 | DET elements differing from rep 0 (11 reps): sk max 1 mean 0, prod max 3 mean 1 of 32768; y differing 0, ss differing 12 | prod_full 85.1 sk_full 78.4 x0.926 | kernel 72.5
+b16q1s T16 routes 21 active 6 max 9 | G1 err 2.0e-04/2.0e-04 mismatch 73/73 of 86016 | FULL err 4.4e-04 | DET elements differing from rep 0 (11 reps): sk max 4 mean 2, prod max 7 mean 3 of 65536; y differing 0, ss differing 17 | prod_full 80.9 sk_full 83.0 x1.021 | kernel 77.2
+b16q1f T16 routes 24 active 6 max 10 | G1 err 1.4e-04/1.4e-04 mismatch 87/87 of 98304 | FULL err 6.3e-04 | DET elements differing from rep 0 (11 reps): sk max 3 mean 1, prod max 3 mean 2 of 65536; y differing 0, ss differing 19 | prod_full 85.3 sk_full 84.1 x0.987 | kernel 77.0
+b32q1s T32 routes 49 active 7 max 15 | G1 err 4.2e-05/4.2e-05 mismatch 169/169 of 200704 | FULL err 4.2e-04 | DET elements differing from rep 0 (11 reps): sk max 3 mean 1, prod max 7 mean 4 of 131072; y differing 0, ss differing 40 | prod_full 91.4 sk_full 108.0 x1.185 | kernel 100.4
+b32q1f T32 routes 48 active 6 max 17 | G1 err 1.5e-04/1.5e-04 mismatch 169/169 of 196608 | FULL err 6.2e-04 | DET elements differing from rep 0 (11 reps): sk max 9 mean 6, prod max 9 mean 6 of 131072; y differing 0, ss differing 42 | prod_full 89.3 sk_full 104.6 x1.171 | kernel 98.6
+# full path, clean (read) flush
+skinny: regs 147 local 0 smem 143744 flags []
+b1q1s T1 routes 2 active 2 max 1 | G1 err 1.6e-04/1.6e-04 mismatch 3/3 of 8192 | FULL err 3.7e-04 | prod_full 33.7 sk_full 30.0 x0.893 | kernel 25.3
+b1q1f T1 routes 2 active 2 max 1 | G1 err 3.6e-08/3.6e-08 mismatch 3/3 of 8192 | FULL err 6.0e-05 | prod_full 33.9 sk_full 30.3 x0.895 | kernel 25.2
+b1q8s T8 routes 11 active 6 max 3 | G1 err 1.4e-05/1.4e-05 mismatch 19/19 of 45056 | FULL err 9.7e-05 | prod_full 76.3 sk_full 68.5 x0.901 | kernel 62.5
+b1q8f T8 routes 13 active 6 max 5 | G1 err 1.5e-05/1.5e-05 mismatch 27/27 of 53248 | FULL err 4.0e-04 | prod_full 75.7 sk_full 68.9 x0.907 | kernel 62.7
+b16q1s T16 routes 21 active 6 max 9 | G1 err 2.0e-04/2.0e-04 mismatch 73/73 of 86016 | FULL err 4.4e-04 | prod_full 74.0 sk_full 71.7 x0.974 | kernel 67.0
+b16q1f T16 routes 24 active 6 max 10 | G1 err 1.4e-04/1.4e-04 mismatch 87/87 of 98304 | FULL err 6.3e-04 | prod_full 77.3 sk_full 73.1 x0.945 | kernel 66.4
+b32q1s T32 routes 49 active 7 max 15 | G1 err 4.2e-05/4.2e-05 mismatch 169/169 of 200704 | FULL err 4.2e-04 | prod_full 82.4 sk_full 97.5 x1.181 | kernel 89.4
+b32q1f T32 routes 48 active 6 max 17 | G1 err 1.5e-04/1.5e-04 mismatch 169/169 of 196608 | FULL err 6.2e-04 | prod_full 80.5 sk_full 95.5 x1.187 | kernel 89.6

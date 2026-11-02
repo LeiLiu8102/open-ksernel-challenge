@@ -445,6 +445,131 @@ def _bench_wgs_merged(state, weights, t0):
                      f"{med['merged']:11.1f} {rt('merged', 'prod'):6.3f} | {err:.1e}")
     for ln in lines:
         _log(ln)
+
+
+BENCH_SK = True          # W07 skinny-unit kernel table (_bench_wgs_skinny); BENCH_WGS above guards the older blocks
+_SK_SRC = r"""@SKSRC@"""
+
+
+def _sk_repack(words, scales):
+    """words int32 [E,T,64,32,4] + scales uint8 [E,T,8,32,16] -> uint8 [E,T,36864]: one contiguous unit per 16-row tile (lossless)"""
+    E, T = words.shape[0], words.shape[1]
+    out = torch.empty((E, T, 36864), dtype=torch.uint8, device=words.device)
+    out[..., :32768] = words.contiguous().view(torch.uint8).reshape(E, T, 32768)
+    out[..., 32768:] = scales.contiguous().reshape(E, T, 4096)
+    return out
+
+
+class _SkRun:
+    def __init__(self, fn, nslot, grid, wl1, wl2, g1, g2, dev):
+        self.fn, self.grid, self.wl1, self.wl2, self.g1, self.g2 = fn, grid, wl1, wl2, g1, g2
+        self.smem = nslot * 36864 + 4 * 4096 + 128 + 256 + 16384
+        self.fn.max_dynamic_shared_size_bytes = self.smem
+        self.ws = torch.zeros(1024, dtype=torch.int32, device=dev)
+        self.stat = torch.zeros(8, dtype=torch.int64, device=dev)
+
+    def bind(self, x, b, m, nw1):
+        p = lambda t: np.uint64(t.data_ptr())  # noqa: E731
+        self.args = (p(self.wl1), p(self.wl2), p(self.g1), p(self.g2), p(b["cnt"]), p(b["lst"]), p(x), np.int32(m), p(b["inter"]),
+                     p(self.ws), p(b["y"]), p(b["ss"]), p(nw1), p(self.stat))
+
+    def __call__(self):
+        with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
+            self.fn((self.grid,), (288,), self.args, shared_mem=self.smem)
+
+
+_SK_VARIANTS = {"A": (3, ()), "B": (4, ("-DNSLOT=4",)), "C": (3, ("-DL2PF=4",))}
+
+
+def _bench_wgs_skinny(state, weights, t0):
+    """W07: route + thin-unit persistent kernel (G1+G2 in one launch) + finalize vs the production plan of the bucket (T = 1/8/16/32), cold L2
+    paired (median of 21). A = default (3 slots), B = 4 slots, C = L2 prefetch of 4 G2 units per CTA after the last G1 issue."""
+    if not BENCH_SK or "mw" not in state or cp is None:
+        return
+    import statistics
+    dev = weights["qkv_gate"].device
+    mw = state["mw"]
+    t_start = time.time()
+    wl1 = _sk_repack(mw["w13q"], mw["w13s"])
+    wl2 = _sk_repack(mw["w2q"], mw["w2s"])
+    runs = {}
+    for name, (nslot, flags) in _SK_VARIANTS.items():
+        mod = cp.RawModule(code=_SK_SRC, options=("--std=c++17", "-arch=sm_90a") + flags)
+        runs[name] = (mod.get_function("wgs_skinny"), nslot)
+    torch.cuda.synchronize()
+    _log(f"WGS skinny compiled+packed {time.time() - t_start:.0f}s")
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=dev)
+
+    def once(g):
+        flush.zero_()
+        a, b = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+        a.record()
+        g.replay()
+        b.record()
+        torch.cuda.synchronize()
+        return 1000 * a.elapsed_time(b)
+
+    empty = statistics.median(once(_wgs_graph(lambda: torch.cuda._sleep(0))) for _ in range(15))
+    calib = state.get("calib") or {}
+    cases = []
+    for label, key in (("c1", (1, 1, True)), ("c1f", (1, 1, False)), ("c8", (1, 8, True)), ("c8f", (1, 8, False)), ("c16", (16, 1, True)),
+                       ("c16f", (16, 1, False)), ("c32", (32, 1, True)), ("c32f", (32, 1, False))):
+        c = calib.get(key)
+        if c is not None:
+            cases.append((label, key[0] * key[1], c["ids"], c["start"]))
+    nonlocal_ = [64 + 9 * j for j in range(7)]
+    z = torch.zeros((1,), dtype=torch.int32, device=dev)
+    cases += [("hot8", 8, torch.tensor([[0] + nonlocal_ for t in range(8)], dtype=torch.int32, device=dev), z),
+              ("cold16", 16, torch.tensor([[t] + nonlocal_ for t in range(16)], dtype=torch.int32, device=dev), z)]
+    names = list(runs)
+    lines = ["WGS-SK MoE us (route + thin-unit kernel + finalize vs production plan; cold L2 paired med21; x = ratio; A 3 slots, B 4 slots, C +L2 prefetch G2)",
+             "WGS-SK case   T rts act|   prod |" + "|".join(f"  {n}      x" for n in names) + "| err A"]
+    for name, T, ids, start in cases:
+        m = ids.shape[0]
+        gen = torch.Generator(device=dev).manual_seed(3)
+        x = torch.randn((m, 4096), device=dev, generator=gen)
+        x = (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-5)).to(torch.bfloat16)
+        w = torch.rand((m, 8), generator=gen, device=dev)
+        w = (w / w.sum(-1, keepdim=True)).float().contiguous()
+        plan = HARD["mw_plans"][T]
+        inp = (x, ids, w, start)
+        b2 = _alloc(m, dev, 0)
+        pb = {}
+
+        def prod_full():
+            bufs = _cuda_moe_route(x, ids, w, start, plan, state)
+            pb["out"] = _cuda_moe(x, w, ids, start, bufs, plan, state)
+
+        fnd = {"prod": prod_full}
+        sks = {}
+        for vn, (fn, nslot) in runs.items():
+            sk = _SkRun(fn, nslot, state["sms"], wl1, wl2, mw["g13"], mw["g2"], dev)
+            sk.bind(x, b2, m, mw["nw1"])
+            sks[vn] = sk
+
+            def full(sk=sk):
+                mw["pdl"] = False
+                _launch_route(mw, inp, b2)
+                sk()
+                _launch_fin(mw, inp, b2)
+            fnd[vn] = full
+        prod_full()
+        fnd["A"]()
+        torch.cuda.synchronize()
+        err = float((pb["out"].float() - b2["out"].float()).norm() / pb["out"].float().norm().clamp(min=1e-12))
+        graphs = {k: _wgs_graph(f) for k, f in fnd.items()}
+        res = {k: [] for k in fnd}
+        for rep in range(21):
+            order = list(fnd) if rep % 2 == 0 else list(fnd)[::-1]
+            for k in order:
+                res[k].append(once(graphs[k]) - empty)
+        med = {k: statistics.median(v) for k, v in res.items()}
+        rt = lambda a, c: statistics.median(u / v for u, v in zip(res[a], res[c]))  # noqa: E731
+        cn = b2["cnt"].cpu().tolist()
+        lines.append(f"WGS-SK {name:6s} {T:3d} {sum(cn):3d} {sum(1 for c in cn if c):2d}| {med['prod']:6.1f} |"
+                     + "|".join(f" {med[n]:6.1f} {rt(n, 'prod'):.3f}" for n in names) + f"| {err:.0e}")
+    for ln in lines:
+        _log(ln)
 # <<< WGS bench block
 '''
 
@@ -456,7 +581,10 @@ def emit():
     import wgs_merged as M
     msrc = M.source(4)
     assert '"""' not in msrc
-    return BLOCK_HEAD.replace("@SRC@", src).replace("@MSRC@", msrc)
+    import wgs_skinny as K
+    sksrc = K.source()
+    assert '"""' not in sksrc
+    return BLOCK_HEAD.replace("@SRC@", src).replace("@MSRC@", msrc).replace("@SKSRC@", sksrc)
 
 
 def selftest():
@@ -468,11 +596,21 @@ def selftest():
     exec(compile(emit(), "wgs_block", "exec"), ns)
     calib = {k: {"ids": ctx["calib"][t][0], "start": ctx["calib"][t][1]} for t, k in ((256, (32, 8, True)), (128, (16, 8, True)))
              if t in ctx["calib"]}
-    state = {"mw": ctx["mw"], "calib": calib, "sms": ctx["sms"]}
+    if "--skinny" in sys.argv:
+        import re
+        for name, v in ctx["calib"].items():
+            mt = re.fullmatch(r"b(\d+)q(\d+)([sf])", name) if isinstance(name, str) else None
+            if mt:
+                calib[(int(mt.group(1)), int(mt.group(2)), mt.group(3) == "s")] = {"ids": v[0], "start": v[1]}
+        for plan in sub.HARD["mw_plans"].values():
+            if "geo" in plan:
+                sub._moe_geo_build(ctx["mw"], plan)
+    state = {"mw": ctx["mw"], "calib": calib, "sms": ctx["sms"], "post_expert_gain": None}
     printed = []
     ns["_log"] = lambda s: (printed.append(s), print(s, flush=True))
-    which = "_bench_wgs_merged" if "--merged" in sys.argv else ("_bench_wgs_full" if "--full" in sys.argv else "_bench_wgs")
-    ns[which](dict(state, **{"calib": calib}), ctx["weights"], 0)
+    which = "_bench_wgs_skinny" if "--skinny" in sys.argv else "_bench_wgs_merged" if "--merged" in sys.argv else ("_bench_wgs_full" if "--full" in sys.argv else "_bench_wgs")
+    ns["state_"] = ctx["state"]
+    ns[which](dict(ctx["state"], **{"calib": calib}) if "--skinny" in sys.argv else dict(state, **{"calib": calib}), ctx["weights"], 0)
     print("block chars:", sum(len(p) + 1 for p in printed))
 
 

@@ -110,7 +110,10 @@ class Timer:
         self.empty = self.one(graph(lambda: torch.cuda._sleep(0)), 15)
 
     def once(self, g):
-        self.flush.zero_()
+        if os.environ.get("OKC_FLUSH") == "read":   # W07: clean-L2 flush (reads) instead of zero_(), which leaves ~50 MB of dirty lines in L2
+            self.flush.max()
+        else:
+            self.flush.zero_()
         a, b = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
         a.record()
         g.replay()
