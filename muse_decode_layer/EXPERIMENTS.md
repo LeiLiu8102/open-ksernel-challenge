@@ -1474,4 +1474,11 @@ no production code change; no judge job.
 - Change: `dev/h139_attn_add_slide.py` = `dev/h138_attn_add.py` + constexpr `ADD` in `_at_slide_kernel` (atomic-add scaled partials into a persistent zeroed [M_PAD, D] tile per (request, kv head), last arriver reads one tile, normalizes, re-zeroes); 13/13 on the H100.
 - Command: `--scored` alternated with h138, 2 reps (`dev/results/H138/ab_slide.txt`); then `okc_submit.py ... check H139 --file dev/h139_attn_add_slide.py` after H138's check returns.
 - H100 result: d1 sliding layer 101.1/100.8 -> 99.6/99.0 us (-1.4..-1.8), decode1 6502/6493 -> 6427/6400 (-1.2/-1.4%), d16s 175.6 -> 174.6; geomean 1.6116/1.6137 (H138) -> 1.6194/1.6196 (+0.4%), i.e. +0.8% over S05's plans (1.6064).
-- Result: pending.
+- Result (job ab11eff706f84484, H200): FAILED the judge's repeated recheck (returncode 112): 13/13 tests passed and 11 of 12 timed cases passed, then on verify 32 full, repetition 6: "routing: token 247 routed to an expert whose biased score is 7.08e-02 below its 8th best (> 0.05)". Cause class: run-to-run nondeterminism. H141 (`dev/h141_determinism.py`, 12 repetitions on the same state, H100): the S05 plans already differ between repetitions (2396 / 8551 hidden elements, max |d| 2.3e-2..3.1e-2 bf16 steps, from the existing split-K / counter atomics), the additive-merge build differs in 10179 / 23826 elements (about 4x more, same max |d|) in the full cases, so the routing-tie tail that the 0.05 bound polices is hit more often.
+
+## H141 — Run-to-run determinism of kernel_fn (S05 plans vs additive attention merge) (H100)
+
+- Date: 2026-11-01 PT. Question: why did H139 fail the judge's per-repetition routing recheck while its tests passed?
+- Change: `dev/h141_determinism.py` (same input, 12 repetitions, outputs compared bitwise).
+- Result: see H139. Elements that differ across repetitions (full b32 q8 / full b16 / sliding b32 q8 / sliding b1): S05 plans 2396-8551 / 296-1062 / 1688-5905 / 12-1011; h139 10179-23826 / 7757-13840 / 1587-5622 / 12-1011. Max |d| unchanged (2.3e-2..3.1e-2).
+- Decision: fp32 `red` atomics in the attention merge (H138/H139) raise the nondeterminism ~4x on full-attention shapes; H138's check passed once (1.6831x) but is the same risk class and is not submitted. A deterministic fixed-reference merge (per-split scaled partials summed by the merger in split order, no max exchange) keeps the sign-free scaling but needs the partial reads back; not built. Judge reruns of the S05 plans have so far passed 3 of 3 scored/check runs.
