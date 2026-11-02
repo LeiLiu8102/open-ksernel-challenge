@@ -1,0 +1,27 @@
+rr: regs 96 local 32
+snake: regs 96 local 32
+stk0: regs 96 local 32
+cal256 T256 routes 316 active 19 max 76 | prod 179.6us x1.000 | rr 158.5us x0.888 | snake 168.3us x0.936 | stk0 160.6us x0.893 | best 2.26 TB/s
+    rr err 0.0e+00/0.0e+00 mismatch 0/0 of 1294336
+    snake err 0.0e+00/0.0e+00 mismatch 0/0 of 1294336
+    stk0 err 0.0e+00/0.0e+00 mismatch 0/0 of 1294336
+cal128 T128 routes 162 active 17 max 40 | prod 147.3us x1.000 | rr 143.4us x0.970 | snake 138.5us x0.935 | stk0 138.8us x0.948 | best 2.32 TB/s
+    rr err 0.0e+00/0.0e+00 mismatch 0/0 of 663552
+    snake err 0.0e+00/0.0e+00 mismatch 0/0 of 663552
+    stk0 err 3.1e-08/3.1e-08 mismatch 2/2 of 663552
+hot T256 routes 256 active 4 max 64 | prod 96.0us x1.000 | rr 49.5us x0.515 | snake 49.5us x0.516 | stk0 49.8us x0.518 | best 1.53 TB/s
+    rr err 0.0e+00/0.0e+00 mismatch 0/0 of 1048576
+    snake err 0.0e+00/0.0e+00 mismatch 0/0 of 1048576
+    stk0 err 0.0e+00/0.0e+00 mismatch 0/0 of 1048576
+cold T256 routes 32 active 16 max 2 | prod 124.9us x1.000 | rr 121.9us x0.975 | snake 121.7us x0.975 | stk0 121.2us x0.970 | best 2.49 TB/s
+    rr err 0.0e+00/0.0e+00 mismatch 0/0 of 131072
+    snake err 0.0e+00/0.0e+00 mismatch 0/0 of 131072
+    stk0 err 0.0e+00/0.0e+00 mismatch 0/0 of 131072
+cal256f T256 routes 337 active 19 max 87 | prod 189.7us x1.000 | rr 164.5us x0.869 | snake 168.2us x0.890 | stk0 159.8us x0.843 | best 2.24 TB/s
+    rr err 0.0e+00/0.0e+00 mismatch 0/0 of 1380352
+    snake err 0.0e+00/0.0e+00 mismatch 0/0 of 1380352
+    stk0 err 4.2e-08/4.2e-08 mismatch 2/2 of 1380352
+cal128f T128 routes 175 active 17 max 46 | prod 142.3us x1.000 | rr 142.0us x0.999 | snake 136.6us x0.961 | stk0 138.5us x0.972 | best 2.35 TB/s
+    rr err 0.0e+00/0.0e+00 mismatch 0/0 of 716800
+    snake err 0.0e+00/0.0e+00 mismatch 0/0 of 716800
+    stk0 err 1.3e-07/1.3e-07 mismatch 13/13 of 716800

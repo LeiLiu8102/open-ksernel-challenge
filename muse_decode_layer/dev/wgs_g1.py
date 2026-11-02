@@ -14,8 +14,11 @@ import os
 import subprocess
 import sys
 
-import numpy as np
-import torch
+try:
+    import numpy as np
+    import torch
+except ImportError:   # source emission works without them
+    np = torch = None
 
 sys.path.insert(0, "muse_decode_layer/dev")
 import wgs_common as C  # noqa: E402

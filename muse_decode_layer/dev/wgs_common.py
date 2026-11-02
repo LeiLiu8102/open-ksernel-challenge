@@ -10,8 +10,11 @@ import statistics
 import sys
 import time
 
-import numpy as np
-import torch
+try:
+    import numpy as np
+    import torch
+except ImportError:   # source emission works without them
+    np = torch = None
 
 CACHE = os.path.expanduser("~/okc-cache/wgs_calib.pt")
 KEYS = {256: (32, 8, True), 128: (16, 8, True), "256f": (32, 8, False), "128f": (16, 8, False)}

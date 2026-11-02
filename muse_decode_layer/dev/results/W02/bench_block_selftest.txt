@@ -1,0 +1,8 @@
+WGS compiled+packed 0s
+WGS G1 us (cold L2, paired median21; x = ratio to the production G1 plan; err = rel L2 vs production)
+WGS case      routes act max |    prod |      rr         x |     stk         x | err rr / stk
+WGS cal256      316  19  76 |   179.0 |   158.7  0.887 |   160.8  0.898 | 0.0e+00 / 0.0e+00
+WGS cal128      162  17  40 |   146.6 |   144.7  0.993 |   138.5  0.942 | 0.0e+00 / 3.1e-08
+WGS hot         256   4  64 |    95.6 |    50.0  0.522 |    49.6  0.515 | 0.0e+00 / 0.0e+00
+WGS cold         32  16   2 |   124.2 |   121.0  0.976 |   121.0  0.978 | 0.0e+00 / 0.0e+00
+block chars: 587

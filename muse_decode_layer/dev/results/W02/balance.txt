@@ -1,0 +1,10 @@
+    finisher (sum over WGs, us): spin 0 fence 0 sums+epilogue 0, count 0
+    finisher (sum over WGs, us): spin 272 fence 0 sums+epilogue 26, count 48
+cal256 T256 routes 316 active 19 max 76 | prod 179.8us x1.000 | rr 166.3us x0.923 | stk0 166.5us x0.924 | best 2.16 TB/s
+    [rr] stages/CTA min 80 med 80 max 96 (units min 5 max 6) span 158.5us end-skew mean idle 7.9% last-first 29.2us | tables ready at med 2.6 max 2.9us, x-write done med 151.2 max 158.4us (inc 2.9 ld 9.2 bar 9.8) | finisher wait sum 0us max 0.0us
+    [stk0] stages/CTA min 80 med 80 max 84 (units min 5 max 5) span 158.0us end-skew mean idle 7.7% last-first 27.6us | tables ready at med 2.3 max 2.5us, x-write done med 147.6 max 157.8us (inc 2.7 ld 8.2 bar 8.8) | finisher wait sum 0us max 0.0us
+    finisher (sum over WGs, us): spin 0 fence 0 sums+epilogue 0, count 0
+    finisher (sum over WGs, us): spin 289 fence 0 sums+epilogue 46, count 64
+cal128 T128 routes 162 active 17 max 40 | prod 146.8us x1.000 | rr 149.5us x1.012 | stk0 145.9us x0.993 | best 2.20 TB/s
+    [rr] stages/CTA min 64 med 64 max 80 (units min 4 max 5) span 139.5us end-skew mean idle 12.5% last-first 28.0us | tables ready at med 2.2 max 2.4us, x-write done med 120.3 max 139.4us (inc 2.5 ld 6.3 bar 8.0) | finisher wait sum 0us max 0.0us
+    [stk0] stages/CTA min 64 med 64 max 68 (units min 4 max 4) span 136.1us end-skew mean idle 11.4% last-first 26.8us | tables ready at med 2.2 max 2.5us, x-write done med 120.4 max 136.0us (inc 2.5 ld 6.0 bar 7.0) | finisher wait sum 0us max 0.0us
