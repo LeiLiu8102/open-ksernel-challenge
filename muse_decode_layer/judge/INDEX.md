@@ -4,7 +4,6 @@ Archived by `tools/okc_archive.py`; one JSON per terminal job in this folder. Ti
 
 | job | mode | submitted | status | speedup | 95% interval | loads |
 |---|---|---|---|---|---|---|
-| `f003ab9b4d3e413d` | check | 10-23 21:27 | passed | 1.0131x | [0.998, 1.028] | decode 1 1.022, decode 16 1.009, decode 32 1.011, verify 1 1.025, verify 16 1.007, verify 32 1.005 |
 | `4460efa158ba427f` | check | 10-23 21:44 | passed | 1.0760x | [1.060, 1.092] | decode 1 1.085, decode 16 1.093, decode 32 1.156, verify 1 1.066, verify 16 1.035, verify 32 1.026 |
 | `2fafa7af24c54d97` | check | 10-23 21:57 | passed | 1.1847x | [1.167, 1.202] | decode 1 1.318, decode 16 1.265, decode 32 1.110, verify 1 1.242, verify 16 1.087, verify 32 1.107 |
 | `e67c0767f5b64415` | check | 10-23 22:37 | passed | 1.3775x | [1.357, 1.398] | decode 1 1.420, decode 16 1.410, decode 32 1.248, verify 1 1.315, verify 16 1.440, verify 32 1.445 |
@@ -31,3 +30,9 @@ Archived by `tools/okc_archive.py`; one JSON per terminal job in this folder. Ti
 | `86d5ea3db67f4e30` | check | 10-31 21:49 | passed | 1.6733x | [1.648, 1.698] | decode 1 1.800, decode 16 1.704, decode 32 1.623, verify 1 1.842, verify 16 1.551, verify 32 1.543 |
 | `b69c2e6b68814fcb` | run | 10-31 21:54 | passed | 1.6610x | [1.636, 1.686] | decode 1 1.781, decode 16 1.696, decode 32 1.551, verify 1 1.843, verify 16 1.550, verify 32 1.569 |
 | `a375e05ff42c40c1` | check | 10-31 21:58 | passed | 1.6474x | [1.623, 1.672] | decode 1 1.786, decode 16 1.708, decode 32 1.554, verify 1 1.838, verify 16 1.529, verify 32 1.500 |
+| `e4e1cd4be2bc4a0b` | check | 11-01 00:00 | passed | 1.6480x | [1.623, 1.673] | decode 1 1.776, decode 16 1.695, decode 32 1.562, verify 1 1.812, verify 16 1.524, verify 32 1.544 |
+| `1a68627666914b78` | check | 11-01 00:05 | passed | 1.6703x | [1.645, 1.695] | decode 1 1.791, decode 16 1.700, decode 32 1.553, verify 1 1.815, verify 16 1.591, verify 32 1.590 |
+| `9dc62baecebe4382` | check | 11-01 00:18 | passed | 1.6544x | [1.630, 1.679] | decode 1 1.792, decode 16 1.690, decode 32 1.553, verify 1 1.811, verify 16 1.562, verify 32 1.541 |
+| `2b5fcdbd92ed4f98` | check | 11-01 16:10 | passed | 1.6579x | [1.633, 1.683] | decode 1 1.788, decode 16 1.694, decode 32 1.550, verify 1 1.829, verify 16 1.541, verify 32 1.568 |
+| `ecc4d07541ce4cd1` | check | 11-01 16:51 | passed | 1.6655x | [1.641, 1.690] | decode 1 1.803, decode 16 1.698, decode 32 1.555, verify 1 1.816, verify 16 1.566, verify 32 1.577 |
+| `fbc008241928498f` | check | 11-01 17:18 | passed | 1.6569x | [1.632, 1.682] | decode 1 1.814, decode 16 1.710, decode 32 1.548, verify 1 1.841, verify 16 1.529, verify 32 1.530 |

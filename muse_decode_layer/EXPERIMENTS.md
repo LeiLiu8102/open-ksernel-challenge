@@ -1400,7 +1400,7 @@ no production code change; no judge job.
 - Change: `dev/h128_compose.py` = `dev/h100_compose.py` (all benches off) with `HARD["mw_plans"]`: T1 merged (mf,1,1,3) + geo (8,4,MOE_ACC2=1); T8 (mf,1,1,4) + the same geo; T16 (mf,1,1,4); T32 (mf,2,1,4); T128/T256 unchanged.
 - Command: `OKC_WS=decode-h128 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --file dev/h128_compose.py --tests` (13/13), `--scored` vs `dev/h100_compose.py` back to back, then `python3 tools/okc_submit.py muse_decode_layer check H128 --file dev/h128_compose.py`.
 - H100 scored (geomean 1.6068x vs 1.5962x, +0.7%): decode1 6521 vs 6665 us (-2.2%), decode16 13503 vs 13601 (-0.7%), decode32 17419 vs 17670 (-1.4%), verify1 10202 vs 10299 (-0.9%), verify16/32 unchanged.
-- Result: pending.
+- Result (job fbc008241928498f, H200): check 1.6569x [1.632, 1.682] vs S04 1.6610x and the same-plan noise scale (H100 1.6579, H100b 1.6655): not below-noise better, below S04 -> not submitted. Per shape vs S04 (us): d1 93.0/104.0 (94.1/104.7), d16 155.7/246.9 (156.0/242.9), d32 185.9/351.5 (180.9/348.2), v1 144.0/153.7 (145.6/149.6), v16 324.1/444.1 (340.2/474.4), v32 457.4/743.3 (435.0/725.8); the T1/T8 shapes the plans touch move -1.1/-0.7 us (d1), -1.6/+4.1 (v1), i.e. inside the +-2-5 us shape noise the judge shows between identical-plan runs. The ~1% the plan table predicts is below what one check can resolve. Decision: no submit; the plans stay in `dev/h128_compose.py` as an ingredient for the next composed candidate.
 
 ## H131 — PDL recipe (spec 3): gemv_mma launch_dependents after the last weight issue instead of at kernel start (H100)
 
