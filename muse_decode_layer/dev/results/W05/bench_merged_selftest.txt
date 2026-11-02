@@ -1,0 +1,8 @@
+WGS merged compiled+packed 2s, SC6 True
+WGS MERGED MoE us (route + one persistent G1/G2 launch + finalize; cold L2 paired median21; x = ratio to production's plan)
+WGS case      routes act |  prod full |  wgs 2-launch      x |  wgs merged      x | err merged
+WGS cal256      316  19 |     289.9 |        257.1  0.888 |       241.1  0.832 | 2.6e-05
+WGS cal128      162  17 |     213.5 |        218.9  1.022 |       207.5  0.968 | 3.3e-05
+WGS hot         256   4 |     166.4 |        102.4  0.616 |        92.0  0.551 | 7.2e-05
+WGS cold         32  16 |     197.9 |        189.3  0.956 |       184.4  0.930 | 2.2e-05
+block chars: 615

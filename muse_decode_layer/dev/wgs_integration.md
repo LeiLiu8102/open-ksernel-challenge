@@ -35,6 +35,18 @@ no PDL attribute (the kernels use no griddepcontrol yet).
 - Numerics: G1 equals production bit for bit except on units split between CTAs (fp32 red order: <= 1.3e-7 rel, 2-13 bf16 per 0.7-1.4 M); G2 adds the
   fp32 sum-of-squares red order. Not bit-reproducible run to run on the split units; well inside the checker tolerance on every set tried.
 
+## The merged kernel (W05) - the one to ship for T=256
+`wgs_merged` (source `_WGS_MSRC` in the emitted block, `-DSC6=0|1` only; `_bench_wgs_merged` is its bench) runs G1 and G2 units in one persistent
+launch, so the full path is `_cuda_moe_route(...)` (unchanged) -> `mg()` -> `_launch_fin(...)` (unchanged); `mw["pdl"] = False` as above. Args, in order:
+`wl1` (`_wgs_repack(w13q, w13s, sc6)`), `wl2` (`_wgs_repack(w2q, w2s, sc6)`), `gsc1` (`mw["g13"]`), `gsc2` (`mw["g2"]`), `xa` and `xb` (two scratch bf16
+[m*8+576, 4096], zero-init once per (bucket, m)), `cnt`, `lst`, `x` (pre-normed token rows), `M` (= T), `ws` (int32[2048] zero-init once: exit counter,
+x-ready and per-job done counters double-buffered by launch parity, fix counters), `fix` (float32 [(160+2)*4*4096] zero-init once), `yout` (`b["y"]`), `ssum`
+(`b["ss"]`, zeroed by the route kernel), `nw1` (`mw["nw1"]`). Grid = `state["sms"]`, block 640, dynamic smem `_WGS_SMEM`; no `inter` buffer is needed (G1 writes
+G2's x operand directly). Memory on top of production: wl1 0.60 GB + wl2 0.30 GB (SC6: 0.59 + 0.29), xa/xb 21 MB each at T=256. The kernel is
+deterministic up to the fp32 order of the sum-of-squares reds (err vs production ~1e-5 rel L2 on the final output).
+H100 numbers (full path, ratio to production's plan): cal256 0.83, cal256f 0.83, cal128 0.96, cal128f 0.99, hot 0.55, cold 0.92. Use it for the T=256 bucket
+(H100 gate 15% met); T=128 is a marginal 0.96-0.99 on the H100, decide from the H200 table. Compile: 1 module (~25 s) for the merged kernel.
+
 ## Routing in prepare() (do not read ~/okc-cache)
 The cache only saves the H100 dev runs the layer prepare. In the judge's prepare use what exists: `state["calib"][(batch, q_len, sliding)]` =
 `{"ids": int32 [T,8], "start": int32 [1], "stats": ...}` written by `_calibrate_routing` (flag CALIB_ROUTING, runs in the DEV loop before the benches).

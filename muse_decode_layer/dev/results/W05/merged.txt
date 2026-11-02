@@ -1,0 +1,7 @@
+merged: regs 96 local 56 SC6 True
+cal256 T256 routes 316 active 19 | FULL prod 286.1 split 257.2 (x0.898) merged 241.0 (x0.841) | kernel only 231.1 route 2.0 fin 6.2 | err merged 1.3e-05/1.9e-05
+cal128 T128 routes 162 active 17 | FULL prod 215.1 split 220.0 (x1.024) merged 206.9 (x0.964) | kernel only 201.5 route 1.3 fin 5.0 | err merged 2.2e-05/2.1e-05
+hot T256 routes 256 active 4 | FULL prod 166.3 split 102.6 (x0.616) merged 92.2 (x0.554) | kernel only 85.4 route 2.0 fin 4.5 | err merged 6.6e-05/6.6e-05
+cold T256 routes 32 active 16 | FULL prod 199.9 split 188.4 (x0.945) merged 184.2 (x0.920) | kernel only 178.4 route 1.7 fin 2.5 | err merged 3.8e-05/9.2e-06
+cal256f T256 routes 337 active 19 | FULL prod 294.3 split 257.2 (x0.876) merged 243.6 (x0.828) | kernel only 234.5 route 1.8 fin 6.3 | err merged 1.5e-05/1.7e-05
+cal128f T128 routes 175 active 17 | FULL prod 211.2 split 222.0 (x1.050) merged 209.0 (x0.987) | kernel only 204.5 route 1.3 fin 5.1 | err merged 3.1e-05/3.0e-05
