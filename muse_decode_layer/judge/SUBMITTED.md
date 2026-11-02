@@ -35,3 +35,4 @@ Written by `tools/okc_submit.py`; results are archived by `tools/okc_archive.py`
 | S05 | submit | `0185ec6b2443408f` | 2026-11-01 18:30 PST | `dev/versions/S05.py` | `96c287a456110844` |
 | H138 | check | `da2f2e0500134b00` | 2026-11-01 19:08 PST | `dev/versions/H138.py` | `2b50890953ff8890` |
 | H139 | check | `ab11eff706f84484` | 2026-11-01 19:31 PST | `dev/versions/H139.py` | `c9e0018048f507ad` |
+| H140 | check | `6f6235a4534b4a16` | 2026-11-01 19:58 PST | `dev/versions/H140.py` | `2363cc316f4b06b1` |
