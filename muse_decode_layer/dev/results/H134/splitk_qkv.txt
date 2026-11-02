@@ -1,0 +1,8 @@
+qkv_gate T=1: 11.7us nt4 S1 ns4 b1 (72 CTAs) | 12.1us nt4 S1 ns3 b2 (72 CTAs) | 12.1us nt4 S1 ns3 b1 (72 CTAs) | 13.1us nt2 S1 ns4 b1 (144 CTAs) | 13.2us nt2 S1 ns3 b2 (144 CTAs) | 13.3us nt2 S2 ns2 b2 (288 CTAs)
+   best S=1: 11.7 us nt4 ns4
+qkv_gate T=8: 15.1us nt4 S1 ns4 b1 (72 CTAs) | 15.4us nt4 S1 ns3 b2 (72 CTAs) | 15.6us nt4 S1 ns3 b1 (72 CTAs) | 15.7us nt2 S1 ns4 b1 (144 CTAs) | 15.8us nt2 S1 ns3 b2 (144 CTAs) | 15.9us nt2 S2 ns2 b2 (288 CTAs)
+   best S=1: 15.1 us nt4 ns4
+qkv_gate T=16: 19.2us nt4 S1 ns4 b1 (72 CTAs) | 19.3us nt2 S1 ns3 b2 (144 CTAs) | 19.6us nt2 S1 ns3 b1 (144 CTAs) | 19.7us nt2 S2 ns2 b2 (288 CTAs) | 19.8us nt4 S1 ns3 b1 (72 CTAs) | 20.4us nt4 S2 ns2 b2 (144 CTAs)
+   best S=1: 19.2 us nt4 ns4
+qkv_gate T=32: 29.1us nt4 S1 ns3 b1 (72 CTAs) | 30.9us nt2 S1 ns2 b2 (144 CTAs) | 39.7us nt2 S2 ns2 b2 (288 CTAs) | 41.8us nt4 S2 ns3 b1 (144 CTAs) | 43.2us nt2 S1 ns4 b1 (144 CTAs) | 44.3us nt2 S1 ns3 b1 (144 CTAs)
+   best S=1: 29.1 us nt4 ns3

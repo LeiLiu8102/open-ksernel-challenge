@@ -32,6 +32,9 @@ struct alignas(64) TMap { u64 v[16]; };
 #ifndef PDL
 #define PDL 0
 #endif
+#ifndef MINB
+#define MINB 1
+#endif
 #define NPRE 2
 #define MT ((TOKR + 15) / 16)
 #define UPS 8
@@ -88,18 +91,22 @@ __device__ __forceinline__ void decode8(u32 l0, u32 l1, u32 c, u32 base4, u32& r
   r3 = prmt(l1, h47, 0x7362);
 }
 
-extern "C" __global__ void __launch_bounds__(288, 1) sk2_gemv(
+extern "C" __global__ void __launch_bounds__(288, MINB) sk2_gemv(
     const char* __restrict__ wq, const __grid_constant__ TMap tmap_x, const u16* __restrict__ xg,
     const int* __restrict__ esc_off, const int* __restrict__ esc_rk, const u32* __restrict__ esc_val,
-    u16* __restrict__ out, int T, int N, int K, u32 base4, int NS) {
+    u16* __restrict__ out, int T, int N, int K, u32 base4, int NS, float* __restrict__ ws, int* __restrict__ cnt) {
   extern __shared__ __align__(1024) char smem[];
   __shared__ float escsum[TOKR][RROWS];
   const u32 ring = smem_u32(smem);
   const u32 full0 = ring + NS * STAGE_BYTES;
   const u32 empty0 = full0 + NS * 8;
   const int tid = threadIdx.x, warp = tid >> 5, lane = tid & 31;
-  const int nstg = K / STAGE_K;
+  const int S = gridDim.y;                         // split-K slices per row group
+  const int nstg = K / STAGE_K / S;                // stages of this CTA
+  const int stage0 = blockIdx.y * nstg;
+  const int kcol0 = stage0 * STAGE_K, kcol1 = kcol0 + nstg * STAGE_K;
   const int cta = blockIdx.x;
+  __shared__ int is_last;
   if (tid == 0) {
     if (ring & 1023) __trap();
     for (int s = 0; s < NS; ++s) { mbar_init(full0 + 8 * s, 1); mbar_init(empty0 + 8 * s, 8); }
@@ -116,24 +123,24 @@ extern "C" __global__ void __launch_bounds__(288, 1) sk2_gemv(
         mbar_wait(empty0 + 8 * slot, ((s / NS) & 1) ^ 1);
         const u32 dst = ring + slot * STAGE_BYTES;
         mbar_expect_tx(full0 + 8 * slot, STAGE_BYTES);
-        bulk_load(dst, wq + ((size_t)s * gridDim.x + cta) * W_STAGE, W_STAGE, full0 + 8 * slot);
+        bulk_load(dst, wq + ((size_t)(stage0 + s) * gridDim.x + cta) * W_STAGE, W_STAGE, full0 + 8 * slot);
         if (s == nstg - 1) asm volatile("griddepcontrol.launch_dependents;" :::);   // last weight stage issued
 #if PDL
         if (s >= NPRE) {
 #pragma unroll
-          for (int u = 0; u < UPS; ++u) tma_load_2d(dst + W_STAGE + u * TOKR * 128, tm, s * STAGE_K + u * 64, 0, full0 + 8 * slot);
+          for (int u = 0; u < UPS; ++u) tma_load_2d(dst + W_STAGE + u * TOKR * 128, tm, (stage0 + s) * STAGE_K + u * 64, 0, full0 + 8 * slot);
         }
         if (s == (nstg < NPRE ? nstg : NPRE) - 1) {   // the first NPRE weight stages are in flight: now wait for the predecessor, then x
           asm volatile("griddepcontrol.wait;" ::: "memory");
           for (int p = 0; p <= s; ++p) {
 #pragma unroll
             for (int u = 0; u < UPS; ++u)
-              tma_load_2d(ring + (p % NS) * STAGE_BYTES + W_STAGE + u * TOKR * 128, tm, p * STAGE_K + u * 64, 0, full0 + 8 * (p % NS));
+              tma_load_2d(ring + (p % NS) * STAGE_BYTES + W_STAGE + u * TOKR * 128, tm, (stage0 + p) * STAGE_K + u * 64, 0, full0 + 8 * (p % NS));
           }
         }
 #else
 #pragma unroll
-        for (int u = 0; u < UPS; ++u) tma_load_2d(dst + W_STAGE + u * TOKR * 128, tm, s * STAGE_K + u * 64, 0, full0 + 8 * slot);
+        for (int u = 0; u < UPS; ++u) tma_load_2d(dst + W_STAGE + u * TOKR * 128, tm, (stage0 + s) * STAGE_K + u * 64, 0, full0 + 8 * slot);
 #endif
       }
     }
@@ -216,6 +223,7 @@ extern "C" __global__ void __launch_bounds__(288, 1) sk2_gemv(
     for (int e = e0 + tid; e < e1; e += blockDim.x) {
       const int rk = esc_rk[e];
       const int row = rk >> 16, k = rk & 0xFFFF;
+      if (k < kcol0 || k >= kcol1) continue;
       const u32 v = esc_val[e];
       const float wt = bf2f(v & 0xFFFFu), wd = bf2f(v >> 16);
       for (int tok = 0; tok < T; ++tok) {
@@ -226,15 +234,41 @@ extern "C" __global__ void __launch_bounds__(288, 1) sk2_gemv(
   }
   __syncthreads();
   const float* red = (const float*)smem;
+  if (S == 1) {
+    for (int i = tid; i < T * RROWS; i += blockDim.x) {
+      const int tok = i / RROWS, row = i % RROWS;
+      float v = escsum[tok][row];
+#pragma unroll
+      for (int w = 0; w < 8; ++w) v += red[((size_t)w * TOKR + tok) * (RROWS + 1) + row];
+      u32 b = __float_as_uint(v);
+      b += 0x7FFFu + ((b >> 16) & 1u);
+      out[(size_t)tok * N + (size_t)cta * RROWS + row] = (u16)(b >> 16);
+    }
+    return;
+  }
+  float* mine = ws + ((size_t)(blockIdx.y * gridDim.x + cta) * TOKR) * RROWS;
   for (int i = tid; i < T * RROWS; i += blockDim.x) {
     const int tok = i / RROWS, row = i % RROWS;
     float v = escsum[tok][row];
 #pragma unroll
     for (int w = 0; w < 8; ++w) v += red[((size_t)w * TOKR + tok) * (RROWS + 1) + row];
+    mine[tok * RROWS + row] = v;
+  }
+  __threadfence();
+  __syncthreads();
+  if (tid == 0) is_last = (atomicAdd(&cnt[cta], 1) == S - 1);
+  __syncthreads();
+  if (!is_last) return;
+  __threadfence();
+  for (int i = tid; i < T * RROWS; i += blockDim.x) {
+    const int tok = i / RROWS, row = i % RROWS;
+    float v = 0.f;
+    for (int q = 0; q < S; ++q) v += __ldcg(ws + ((size_t)(q * gridDim.x + cta) * TOKR + tok) * RROWS + row);
     u32 b = __float_as_uint(v);
     b += 0x7FFFu + ((b >> 16) & 1u);
     out[(size_t)tok * N + (size_t)cta * RROWS + row] = (u16)(b >> 16);
   }
+  if (tid == 0) cnt[cta] = 0;
 }
 """
 
@@ -309,11 +343,11 @@ class Sk2Launcher:
                 return int(ptr)
         raise AttributeError("no CUfunction pointer")
 
-    def fn(self, tokr, nt, ns, pdl):
-        key = (tokr, nt, int(pdl))
+    def fn(self, tokr, nt, pdl, minb=1):
+        key = (tokr, nt, int(pdl), minb)
         if key not in self.fns:
             mod = self.cp.RawModule(code=SK2_SRC, options=("--std=c++17", "-arch=sm_90", f"-DTOKR={tokr}", f"-DNT={nt}",
-                                                           f"-DPDL={int(pdl)}"))
+                                                           f"-DPDL={int(pdl)}", f"-DMINB={minb}"))
             f = mod.get_function("sk2_gemv")
             f.max_dynamic_shared_size_bytes = 227 * 1024 - 16 * 1024
             self.fns[key] = f
@@ -336,19 +370,26 @@ class Sk2Launcher:
             raise RuntimeError(f"tensor map: {res[0]}")
         return np.frombuffer(ctypes.string_at(res[1].getPtr(), 128), dtype=np.uint64).copy()
 
-    def launch(self, pk, x, out, tokr, ns, pdl=False):
+    def launch(self, pk, x, out, tokr, ns, pdl=False, S=1, minb=1):
         cu = self.cu
         T, K = x.shape
         nt = pk["nt"]
-        f = self.fn(tokr, nt, ns, pdl)
+        f = self.fn(tokr, nt, pdl, minb)
+        if S > 1:
+            key = ("ws", tokr, S)
+            if key not in pk:
+                pk[key] = (torch.zeros(S * pk["N"] * tokr, dtype=torch.float32, device=x.device), torch.zeros(pk["ncta"], dtype=torch.int32, device=x.device))
+            ws, cnt = pk[key]
+        else:
+            ws = cnt = out
         smem = self.smem_bytes(tokr, nt, ns)
         args = [np.uint64(pk["wq"].data_ptr()), self.tmap(x, tokr), np.uint64(x.data_ptr()), np.uint64(pk["esc_off"].data_ptr()),
                 np.uint64(pk["esc_rk"].data_ptr()), np.uint64(pk["esc_val"].data_ptr()), np.uint64(out.data_ptr()),
-                np.int32(T), np.int32(pk["N"]), np.int32(K), np.uint32(pk["base4"]), np.int32(ns)]
+                np.int32(T), np.int32(pk["N"]), np.int32(K), np.uint32(pk["base4"]), np.int32(ns), np.uint64(ws.data_ptr()), np.uint64(cnt.data_ptr())]
         store = [np.array(a) for a in args]
         params = np.array([v.ctypes.data for v in store], dtype=np.uint64)
         cfg = cu.CUlaunchConfig()
-        cfg.gridDimX, cfg.gridDimY, cfg.gridDimZ = pk["ncta"], 1, 1
+        cfg.gridDimX, cfg.gridDimY, cfg.gridDimZ = pk["ncta"], S, 1
         cfg.blockDimX, cfg.blockDimY, cfg.blockDimZ = 288, 1, 1
         cfg.sharedMemBytes = smem
         cfg.hStream = cu.CUstream(torch.cuda.current_stream().cuda_stream)

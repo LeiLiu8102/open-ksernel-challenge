@@ -1443,3 +1443,11 @@ no production code change; no judge job.
 - Change: `dev/h128_compose.py` (H100 13/13, `--scored` +0.7% over the S04 plans).
 - Command: `python3 tools/okc_submit.py muse_decode_layer submit S05 --file dev/h128_compose.py`.
 - Result: pending.
+
+## H136 — sk2 with split-K (S = 2/4/8, fp32 partials + last arriver), pooler and qkv at T 1/8/16/32 (H100)
+
+- Date: 2026-11-01 PT. Question (coordinator): does split-K, which lowers the x bytes per CTA to K/S as `gemv_mma` does, remove sk2's x re-read cost at T >= 8?
+- Change: `dev/sk2_core.py` gains grid.y = S slices (per-slice stage range, escapes filtered by k range, per-row-group arrival counter reset by the last arriver, partials in a fp32 workspace), CTAs/SM 1 or 2; `dev/h136_sk2_splitk.py` sweeps NT 2/4/8 x S x ring x CTAs/SM, correctness vs torch for every point.
+- Command: `OKC_WS=decode-h136 tools/h100/run.sh --lock python muse_decode_layer/dev/h136_sk2_splitk.py {pooler,qkv_gate}`; `dev/results/H134/splitk_*.txt`.
+- Result (best us, S=1 vs best S>1): pooler T1 18.4 / >18.8, T8 21.4 / >21.8, T16 25.6 / 27.0 (nt4 S2), T32 34.9 / 47.1; qkv T1 11.7 / 13.3, T8 15.1 / 15.9, T16 19.2 / 19.7, T32 29.1 / 39.7. Every S>1 point is slower. Total x traffic is (rows / R) x |x| whatever S is, and NT 8 (half the x traffic) was not faster either (H135), so the cost is not simple L2 volume.
+- Decision: sk2 closed. T <= 8: the 12-bit GEMV is already within 3 us of the public level (production standalone 33.9 us at T1 vs 31.0, sk2 35.6); T >= 8: token-as-A makes every row group re-read x and neither more CTAs, fewer CTAs, split-K nor deeper rings recover it on the H100/H200 (sk2 T16 sum 70.8 vs production 60.3). Not integrated.

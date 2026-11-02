@@ -1,0 +1,8 @@
+pooler T=1: 18.4us nt2 S1 ns2 b2 (256 CTAs) | 18.5us nt4 S1 ns3 b2 (128 CTAs) | 18.5us nt4 S1 ns2 b2 (128 CTAs) | 18.6us nt4 S1 ns3 b1 (128 CTAs) | 18.7us nt2 S1 ns3 b2 (256 CTAs) | 18.8us nt4 S1 ns4 b1 (128 CTAs)
+   best S=1: 18.4 us nt2 ns2
+pooler T=8: 21.4us nt2 S1 ns3 b2 (256 CTAs) | 21.5us nt2 S1 ns3 b1 (256 CTAs) | 21.7us nt4 S1 ns3 b2 (128 CTAs) | 21.7us nt2 S1 ns2 b2 (256 CTAs) | 21.7us nt2 S1 ns4 b1 (256 CTAs) | 21.7us nt4 S1 ns3 b1 (128 CTAs)
+   best S=1: 21.4 us nt2 ns3
+pooler T=16: 25.6us nt2 S1 ns3 b2 (256 CTAs) | 25.8us nt2 S1 ns3 b1 (256 CTAs) | 25.9us nt2 S1 ns2 b2 (256 CTAs) | 26.0us nt4 S1 ns4 b1 (128 CTAs) | 26.3us nt4 S1 ns3 b1 (128 CTAs) | 27.0us nt4 S2 ns2 b2 (256 CTAs)
+   best S=1: 25.6 us nt2 ns3
+pooler T=32: 34.9us nt2 S1 ns2 b2 (256 CTAs) | 35.8us nt4 S1 ns3 b1 (128 CTAs) | 47.1us nt2 S2 ns2 b2 (512 CTAs) | 47.8us nt4 S2 ns3 b1 (256 CTAs) | 49.3us nt2 S1 ns4 b1 (256 CTAs) | 50.4us nt2 S1 ns3 b1 (256 CTAs)
+   best S=1: 34.9 us nt2 ns2
