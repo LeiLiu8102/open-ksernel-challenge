@@ -1498,7 +1498,7 @@ no production code change; no judge job.
 - Change: `dev/h143_wgs_s06.py` = `dev/h128_compose.py` + the WGS block (own code, from `dev/wgs_g1s.py` via `wgs_bench_h200.py --emit`; bench flag off) + `_wgs_setup` at the end of prepare(): NVRTC for modes G1/G2 (SPLIT 2), lossless repack of the expert words and scales (6-bit scales when every scale byte is in 0x40..0x7F for both w13 and w2, else 8-bit), persistent x staging, a correctness gate against the production path on the calibrated T=256 routing (rel err < 2e-3, else the plan stays production) and `plan["wgs"]` on the T=256 bucket; `_cuda_moe` runs route (production) -> WGS G1 -> WGS G2 -> production finalize for `plan["wgs"]` with <= 256 tokens. No dependence on ~/okc-cache (calibration comes from prepare()).
 - H100: 13/13, setup 3 s (warm NVRTC caches), rel err 2.0e-5; `--scored` vs `h128_compose` (2 reps): v32 sliding layer 468.7/469.0 -> 423.0/422.1 us (-9.8%), v32 full 757.6/759.4 -> 732.1/733.3 (-3.4%), verify32 load 33681/33726 -> 31173/31151 (-7.5%), geomean 1.6066/1.6048 -> 1.6279/1.6304 (+1.4%).
 - Command: `python3 tools/okc_submit.py muse_decode_layer check H143 --file dev/h143_wgs_s06.py`.
-- Result: pending.
+- Result (job a5093b95a7754d0e, H200 check): 1.7046x [1.679, 1.730], passed (S05 judged 1.683x). Shapes (us): d1 93.4/104.3, d16 160.4/242.3, d32 181.9/341.6, v1 142.5/153.0, v16 339.8/468.6, v32 sliding 389.7 (S04: 435.0, -10.4%) / full 675.9 (S04: 725.8, -6.9%). The T=256 WGS gain shows in the layer on the H200 as predicted by H140 (verify 32 only). Not below S05 -> submitted as S06.
 
 ## H145 — WGS merged persistent kernel (W05) wired into T=256 and T=128 dispatch (WIP, not yet checked on the judge)
 
@@ -1506,3 +1506,10 @@ no production code change; no judge job.
 - H100: 13/13 for both; setup 5 s with warm NVRTC caches (judge: NVRTC ~25 s for the merged module + the bench's two more, prepare was 65 s before WGS). Bench table in prepare (H100): cal256 prod 287.9 -> 2-launch 257.0 (0.895x) -> merged 241.0 (0.839x), cal128 0.965x, cal256f 0.825x, cal128f 0.980x, hot 0.558x, cold 0.931x. `--scored` (1 rep): geomean h143 (two-launch, T=256) 1.6294 -> h145 (merged, T=256+128) 1.6436 (+0.9%); verify16 26319 -> 25632 us, verify32 31165 -> 30418 us.
 - Missing: the judge's H200 table for the merged kernel and the in-layer check; no per-bucket A/B of T=128 alone; prepare total time on the judge (bench + setup compile both modules; set `WGS_BENCH=False` / drop `_bench_wgs_merged` from the DEV list for a scored candidate to save about 50 s of NVRTC); run `dev/h141_determinism.py` on it before submitting (the merged kernel's fp32 reds are not bit-reproducible).
 - Result: not sent.
+
+## S06 — Scored submission of `dev/h143_wgs_s06.py` (S05 + two-launch WGS MoE on the T=256 bucket)
+
+- Date: 2026-11-01 PT. Question: scored run of the H143 candidate (check 1.7046x, not below S05 1.683x).
+- Change: `dev/h143_wgs_s06.py` (H100 13/13, setup gate rel err 2e-5, `--scored` +1.4% over S05).
+- Command: `python3 tools/okc_submit.py muse_decode_layer submit S06 --file dev/h143_wgs_s06.py`.
+- Result: pending.
