@@ -1,7 +1,7 @@
 # Gap theory: why 1.661x, where the gap to the top-10 cutoff sits (updated 2026-11-01 12:50 PT, H89-H120; H78/H88/H94 H200 values; cutoff moved to 2.407x as of this update, was 2.380x at session start)
 
 Source: judge profile of S04 (`muse_decode_layer/judge/b69c2e6b68814fcb.profile.txt`, H200 kernel times) through
-`muse_decode_layer/dev/gap_table.py`. Floor = H200 real floor per kernel, 1.41 us + MB / 3.94 TB/s (H71); MoE floor
+`muse_decode_layer/dev/gap_table.py`. Floor = H200 real floor per kernel, 1.41 us + MB / 3.94 TB/s (H71); dense floor on the 12-bit code bytes (corrected 2026-11-01, was the BF16 byte floor); head_dim is 64 (16 q heads, 2 KV heads), not 128; MoE floor
 from H78's TASK inversion (active experts); attention floor = KV bytes only; glue floor 0 (fusable).
 Bar: time x 0.690 on every load (ln gap 0.371, cutoff 2.407x as of 2026-11-01 12:50 PT; was x0.698/0.360 at 2.380x). Note: the "all five levers together" scenario below (2.389x) now falls just short of the bar (was just over it at the old cutoff).
 
@@ -9,12 +9,12 @@ Bar: time x 0.690 on every load (ln gap 0.371, cutoff 2.407x as of 2026-11-01 12
 
 | load | dense | MoE | router | attn sl / full | glue | layer sl / full |
 |---|---|---|---|---|---|---|
-| d1 (T1) | 39.7 / 38.6 | 30.5 / 14.9 (2.0x) | 8.5 / 3.5 | 7.8 / 18.7 (6.6) | 10.9 | 94 / 105 |
-| v1 (T8) | 39.2 / 38.6 | 66.7 / 41.8 (1.6x) | 12.6 / 3.5 | 13.8 / 22.8 (6.6) | 12.6 | 146 / 150 |
-| d16 | 59.8 / 53.5 | 74.0 / 42.3 (1.7x) | 4.0 / 3.5 | 13.2 / 102 (77) | 10.3 | 156 / 243 |
-| d32 | 60.2 / 53.5 | 98.4 / 49.3 (2.0x) | 8.0 / 3.5 | 15.2 / 179 (156) | 14.4 | 181 / 348 |
-| v16 (T128) | 79.9 / 53.5 | 233 / 100 (2.3x) | 3.1 / 3.5 | 23.3 / 156 (79) | 13.5 | 340 / 474 |
-| v32 (T256) | 101 / 53.5 | 395 / 116 (3.4x) | 3.1 / 3.5 | 24.3 / 300 (156) | 27.0 | 435 / 726 |
+| d1 (T1) | 39.7 / 30.4 (1.31x) | 30.5 / 14.9 (2.0x) | 8.5 / 3.5 | 7.8 / 18.7 (6.6) | 10.9 | 94 / 105 |
+| v1 (T8) | 39.2 / 30.4 (1.29x) | 66.7 / 41.8 (1.6x) | 12.6 / 3.5 | 13.8 / 22.8 (6.6) | 12.6 | 146 / 150 |
+| d16 | 59.8 / 41.6 (1.44x) | 74.0 / 42.3 (1.7x) | 4.0 / 3.5 | 13.2 / 102 (77) | 10.3 | 156 / 243 |
+| d32 | 60.2 / 41.6 (1.45x) | 98.4 / 49.3 (2.0x) | 8.0 / 3.5 | 15.2 / 179 (156) | 14.4 | 181 / 348 |
+| v16 (T128) | 79.9 / 41.6 (1.92x) | 233 / 100 (2.3x) | 3.1 / 3.5 | 23.3 / 156 (79) | 13.5 | 340 / 474 |
+| v32 (T256) | 101 / 41.6 (2.43x) | 395 / 116 (3.4x) | 3.1 / 3.5 | 24.3 / 300 (156) | 27.0 | 435 / 726 |
 
 ## Share of the ln gap, each component alone at a realistic target (gap_table.py scenarios)
 
@@ -24,7 +24,7 @@ Bar: time x 0.690 on every load (ln gap 0.371, cutoff 2.407x as of 2026-11-01 12
 | attention -> 1.2x floor | 1.773x | 18% | T<=8: d1/v1 attention 7.8-22.8 us vs 1.5-6.6; verify full 1.9-2.0x floor | T<=8 is fixed cost (H95): 6-8.6 us even with 1 split and no keys, 7-14 us with production splits; the kernel is a chain of dependent DRAM round trips (seq -> qkv -> norm/rope -> cache write; page table -> K/V; partials -> counter -> merge -> gate). Verify full (H120, named): no pipe saturates (DRAM highest 53.5%); MUFU/exp2 costs more active-cycle share (32.8%) than QK+PV tensor combined (23.8%), but the actual constraint is register-pressure-limited occupancy (192 regs/thread -> 8 warps/SM, 12% of max) leaving the dependency chain's latency un-hidden (wait/scoreboard/barrier stalls all ~0.8-1.0/issue); H106 already ruled out register-reducing configs | prefetch page table + K/V before `griddepcontrol.wait` (D15's PDL-attention penalty is the risk); verify full: FA3-style producer/consumer warp-group rewrite (H105 bound -110/-60 us v32f/v16f, +1.7% geomean), not attempted (large rewrite, modest return) |
 | glue -> 5 us | 1.727x | 11% | T1/T8 (11-13 us of 94-150) | 5-7 launches of 1-4 us (norms, boundary, routing) | fold into neighbours (D14 step 3 untested) |
 | router -> 1.2x | 1.694x | 6% | d1 8.5, v1 12.6 us vs 3.5 | router GEMV + routing + route kernels at T<=8 | fuse router GEMV + top-k |
-| dense -> 1.1x | 1.692x | 5% | v16/v32 cuBLAS 1.5-1.9x floor | closed for our kernels (H72) | - |
+| dense -> 1.24x of the 12-bit floor (public level) | about +4.6% geomean (range 3-5%, inferred, research_notes sec. 1) | ~12% (ln 1.046 / 0.371) | d1 -6, v1 -3, d16 -12, d32 -9 us per layer; v16/v32 -15/-18 us need a 12-bit WGMMA route (cuBLAS cannot read the 12-bit code) | the earlier "closed" (H72) measured against the BF16 byte floor, the wrong floor: the data is stored as a 12-bit code, so the floor is 12-bit bytes (130 MB x 0.75 / 3.94 TB/s + 4 x 1.41 us = 30.4 us at T<=8; 188.7 MB x 0.75 / 3.94 + 5.6 = 41.6 us at T>8). Public stack (keell0renz, alygg77): swapped-operand TMA-ring GEMV with exact escape correction (sk2), 2 pre-wait stages, launch_dependents right after the last weight issue, pooler + FP32 router in one launch; their standalone qkv+o+pooler+unpooler 31.0 (d1), 42.3 (d16), 46.2 us (d32) | item C |
 | all five together | 2.389x | 100% | | | |
 | everything at floor | 2.921x | | | | |
 
