@@ -36,6 +36,9 @@ struct alignas(64) TMap { u64 v[16]; };
 #define MINB 1
 #endif
 #define NPRE 2
+#ifndef ESCCAP
+#define ESCCAP 96
+#endif
 #define MT ((TOKR + 15) / 16)
 #define UPS 8
 #define STAGE_K 512
@@ -107,6 +110,9 @@ extern "C" __global__ void __launch_bounds__(288, MINB) sk2_gemv(
   const int kcol0 = stage0 * STAGE_K, kcol1 = kcol0 + nstg * STAGE_K;
   const int cta = blockIdx.x;
   __shared__ int is_last;
+#if ESCCAP > 0
+  __shared__ float escx[ESCCAP][TOKR];
+#endif             // x values of this CTA's escapes, fetched early by the idle producer lanes
   if (tid == 0) {
     if (ring & 1023) __trap();
     for (int s = 0; s < NS; ++s) { mbar_init(full0 + 8 * s, 1); mbar_init(empty0 + 8 * s, 8); }
@@ -116,7 +122,19 @@ extern "C" __global__ void __launch_bounds__(288, MINB) sk2_gemv(
 
   if (warp == 8) {
     // ---------------------------------------------------------------- producer
-    if (lane == 0) {
+    if (lane != 0) {
+#if ESCCAP > 0
+#if PDL
+      asm volatile("griddepcontrol.wait;" ::: "memory");
+#endif
+      const int e0 = esc_off[cta], e1 = esc_off[cta + 1];
+      for (int e = e0 + lane - 1; e < e1 && e - e0 < ESCCAP; e += 31) {
+        const int k = esc_rk[e] & 0xFFFF;
+        if (k < kcol0 || k >= kcol1) continue;
+        for (int tok = 0; tok < T; ++tok) escx[e - e0][tok] = bf2f(xg[(size_t)tok * K + k]);
+      }
+#endif
+    } else {
       const void* tm = &tmap_x;
       for (int s = 0; s < nstg; ++s) {
         const int slot = s % NS;
@@ -227,7 +245,11 @@ extern "C" __global__ void __launch_bounds__(288, MINB) sk2_gemv(
       const u32 v = esc_val[e];
       const float wt = bf2f(v & 0xFFFFu), wd = bf2f(v >> 16);
       for (int tok = 0; tok < T; ++tok) {
+#if ESCCAP > 0
+        const float xv = (e - e0 < ESCCAP) ? escx[e - e0][tok] : bf2f(xg[(size_t)tok * K + k]);
+#else
         const float xv = bf2f(xg[(size_t)tok * K + k]);
+#endif
         atomicAdd(&escsum[tok][row], fmaf(wt, xv, -wd * xv));
       }
     }
@@ -322,6 +344,9 @@ def pack_sk2(w, nt=4):
                 n_escapes=int(esc.shape[0]), nbytes=blob.numel(), ncta=ncta, nt=nt, N=n, K=k, base=base)
 
 
+ESCCAP = 96   # escape x values prefetched into smem by the idle producer lanes (0 = read x after the loop)
+
+
 class Sk2Launcher:
     """Compiles sk2_gemv variants (cupy RawModule) and launches them through cuLaunchKernelEx (optionally PDL)."""
 
@@ -347,9 +372,9 @@ class Sk2Launcher:
         key = (tokr, nt, int(pdl), minb)
         if key not in self.fns:
             mod = self.cp.RawModule(code=SK2_SRC, options=("--std=c++17", "-arch=sm_90", f"-DTOKR={tokr}", f"-DNT={nt}",
-                                                           f"-DPDL={int(pdl)}", f"-DMINB={minb}"))
+                                                           f"-DPDL={int(pdl)}", f"-DMINB={minb}", f"-DESCCAP={ESCCAP}"))
             f = mod.get_function("sk2_gemv")
-            f.max_dynamic_shared_size_bytes = 227 * 1024 - 16 * 1024
+            f.max_dynamic_shared_size_bytes = 200 * 1024
             self.fns[key] = f
         return self.fns[key]
 
