@@ -1,0 +1,8 @@
+graph-replay floor (one tiny kernel + flush): 4.00 us
+/home/lei1liu/okc-ws/decode-h130/muse_decode_layer/dev/h130_prologue_cost.py:138: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  fn(); fn()
+/home/lei1liu/okc-ws/decode-h130/muse_decode_layer/dev/h130_prologue_cost.py:142: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  fn()
+T=1: vendor boundary 3.38 us (net of the 4.0 us replay floor) | G=66: 7.26 | G=132: 7.42 | G=264: 11.82 | G=528: 20.48
+T=8: vendor boundary 3.55 us (net of the 4.0 us replay floor) | G=66: 25.23 | G=132: 25.90 | G=264: 38.21 | G=528: 62.58
+T=16: vendor boundary 2.21 us (net of the 4.0 us replay floor) | G=66: 45.57 | G=132: 46.82 | G=264: 67.33 | G=528: 108.66

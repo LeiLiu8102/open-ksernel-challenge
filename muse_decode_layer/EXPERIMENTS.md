@@ -1385,3 +1385,11 @@ no production code change; no judge job.
 - Change: `dev/h100_wip2.py` = `dev/h100_wip.py` with the layer-moe geometry table and the H101 chain bench off (keeps `_bench_layer_attn`, `_bench_moe_cands_calib`).
 - Command: `OKC_WS=decode-h100b tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --file dev/h100_wip2.py --tests`, then `python3 tools/okc_submit.py muse_decode_layer check H100b --file dev/h100_wip2.py`.
 - Result: pending.
+
+## H130 — Fold the attention boundary into the pooler GEMV prologue by redundant per-CTA recompute: prologue alone costs 2-30x the boundary (H100)
+
+- Date: 2026-11-01 PT. Question (gate 0 of the coordinator's H130): without any inter-CTA barrier, what does recomputing the boundary per CTA add before the GEMV starts, against the vendor boundary kernel it would replace (3.4 us T1, 3.6 T8, 2.2 T16 net of replay floor)?
+- Change: `dev/h130_prologue_cost.py`: G CTAs x 256 threads, each reads per row the branch (bf16, 16 KB) and fp32 stream (32 KB) plus T-independent bf16 gate and pre-FFN weight (32 KB, optimistic: alpha/beta from the gate in-kernel), does the two 8192-wide block reductions (branch bf16 rounding, gated residual, pre-FFN norm), leaves bf16 x in smem; CTA 0 writes stream and x. Timing only, isolated, cold L2, CUDA-graph replay both sides.
+- Command: `OKC_WS=decode-h130 tools/h100/run.sh --lock python muse_decode_layer/dev/h130_prologue_cost.py`; evidence `dev/results/H130/`.
+- Result (us, net of the 4.0 us replay floor; vendor boundary | prologue alone at G = 66/132/264/528 CTAs): T1 3.4 | 7.3 / 7.4 / 11.8 / 20.5; T8 3.6 | 25 / 26 / 38 / 63; T16 2.2 | 46 / 47 / 67 / 109. Cost scales with CTAs x rows (L2-to-SM bytes: 80 KB + 48 KB x (T-1) per CTA), not with latency.
+- Decision: closed at gate 0. The prologue alone is 2.1x the boundary at T1 with only 66 CTAs (the pooler runs several hundred) and 7-30x at T8/T16, so a fold cannot reach the >=3% gate even if the GEMV's weight prefetch hides all of it (the prologue shares the same L2-to-SM bandwidth the weight stream needs). The pre-expert norm fold into G1 staging has the same per-CTA re-read problem (T x 8 KB per CTA over hundreds of CTAs) and is not built. Boundary stays vendor.
