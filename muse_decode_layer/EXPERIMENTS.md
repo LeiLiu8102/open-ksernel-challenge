@@ -1512,4 +1512,4 @@ no production code change; no judge job.
 - Date: 2026-11-01 PT. Question: scored run of the H143 candidate (check 1.7046x, not below S05 1.683x).
 - Change: `dev/h143_wgs_s06.py` (H100 13/13, setup gate rel err 2e-5, `--scored` +1.4% over S05).
 - Command: `python3 tools/okc_submit.py muse_decode_layer submit S06 --file dev/h143_wgs_s06.py`.
-- Result: pending.
+- Result (job e4da45368d814ddc, scored): 1.708x [1.682, 1.733], 13.25 ms, 13/13 passed, no routing-recheck failure; new judged best (S05 1.683x), rank 613. Shapes (us): d1 92.3/103.0, d16 157.0/247.7, d32 191.6/348.1, v1 137.6/147.8, v16 327.8/454.6, v32 391.3/671.1. `submission.py` = `dev/versions/S06.py`.
