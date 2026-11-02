@@ -1,0 +1,1 @@
+SC6 CPU tests ok: 5000 lanes x 8 fields round trip, range check rejects 0x3F/0x80/0x00/0xFF

@@ -2,8 +2,8 @@
 
 What it measures (G1 only, the production bucket plan vs the WGS kernel; cold L2, CUDA-graph replay, paired alternating
 order, median of 21, net of the replay overhead): calibrated T=256 and T=128 (sliding shapes, from state["calib"]), the
-synthetic hot (4 experts x 64 routes) and cold (16 x 2) sets at T=256. Two WGS variants: rr (static round-robin units) and
-stk (data-parallel units + stream-K tail, W02's stk0). Prints a compact table (about 1.5K characters) through _log().
+synthetic hot (4 experts x 64 routes) and cold (16 x 2) sets at T=256. Three WGS variants: rr (static round-robin units), stk (data-parallel
+units + stream-K tail, W02's stk0) and stk+sc6 (6-bit scales, W03; skipped when the range check fails). Prints a compact table (about 1.5K characters) through _log().
 
 How to wire it into submission.py (judge sender: another executor)
   1. python3 muse_decode_layer/dev/wgs_bench_h200.py --emit > /tmp/wgs_block.py   (self-contained: CUDA source, repack, runner,
@@ -29,11 +29,36 @@ _WGS_SRC = r"""@SRC@"""
 _WGS_SMEM = 3 * 36864 + 3 * 32768 + 128 + 128
 
 
-def _wgs_repack(words, scales):
-    """production G1 words int32 [E,512,64,32,4] + scales uint8 [E,512,8,32,16] -> uint8 [E,32,16,4,9216] (lossless)"""
+def _wgs_sc6_ok(scales):
+    """SC6 precondition (prepare-time range check): every E4M3 scale byte in 0x40..0x7F; else keep the 8-bit layout."""
+    return bool(((scales >= 0x40) & (scales <= 0x7F)).all())
+
+
+def _wgs_pack_sc6(sc):
+    v = sc.to(torch.int64) - 0x40
+    val = torch.zeros(v.shape[:-1], dtype=torch.int64, device=v.device)
+    for n in range(8):
+        val |= v[..., n] << (6 * n)
+    lo = val & 0xFFFFFFFF
+    lo = torch.where(lo >= (1 << 31), lo - (1 << 32), lo).to(torch.int32)
+    hi = (val >> 32) & 0xFFFF
+    hi = torch.where(hi >= (1 << 15), hi - (1 << 16), hi).to(torch.int16)
+    return lo, hi
+
+
+def _wgs_repack(words, scales, sc6=False):
+    """production G1 words int32 [E,512,64,32,4] + scales uint8 [E,512,8,32,16] -> uint8 [E,32,16,4,9216] (lossless);
+    sc6: 6-bit scales, [E,32,16,4,8960]"""
     E = words.shape[0]
     w = words.view(E, 32, 4, 4, 16, 4, 32, 4).permute(0, 1, 4, 2, 5, 3, 6, 7).contiguous()
     sc = scales.view(E, 32, 4, 4, 8, 32, 2, 8).permute(0, 1, 4, 6, 2, 3, 5, 7).contiguous()
+    if sc6:
+        lo, hi = _wgs_pack_sc6(sc)
+        out = torch.empty((E, 32, 16, 4, 8960), dtype=torch.uint8, device=words.device)
+        out[..., :8192] = w.view(torch.uint8).reshape(E, 32, 16, 4, 8192)
+        out[..., 8192:8704] = lo.contiguous().view(torch.uint8).reshape(E, 32, 16, 4, 512)
+        out[..., 8704:] = hi.contiguous().view(torch.uint8).reshape(E, 32, 16, 4, 256)
+        return out
     out = torch.empty((E, 32, 16, 4, 9216), dtype=torch.uint8, device=words.device)
     out[..., :8192] = w.view(torch.uint8).reshape(E, 32, 16, 4, 8192)
     out[..., 8192:] = sc.reshape(E, 32, 16, 4, 1024)
@@ -81,14 +106,18 @@ def _bench_wgs(state, weights, t0):
     mw = state["mw"]
     t_start = time.time()
     mods = {}
-    for name, split in (("rr", 0), ("stk", 2)):
-        mod = cp.RawModule(code=_WGS_SRC, options=("--std=c++17", "-arch=sm_90a", "-DSPLIT=%d" % split, "-DSNAKE=0"))
+    sc6 = _wgs_sc6_ok(mw["w13s"])
+    variants = [("rr", 0, 0), ("stk", 2, 0)] + ([("stk6", 2, 1)] if sc6 else [])
+    for name, split, c6 in variants:
+        mod = cp.RawModule(code=_WGS_SRC, options=("--std=c++17", "-arch=sm_90a", "-DSPLIT=%d" % split, "-DSNAKE=0", "-DSC6=%d" % c6))
         fn = mod.get_function("wgs_g1s")
         fn.max_dynamic_shared_size_bytes = _WGS_SMEM
         mods[name] = (mod, fn)
-    wl = _wgs_repack(mw["w13q"], mw["w13s"])
+    wls = {0: _wgs_repack(mw["w13q"], mw["w13s"])}
+    if sc6:
+        wls[1] = _wgs_repack(mw["w13q"], mw["w13s"], sc6=True)
     torch.cuda.synchronize()
-    _log(f"WGS compiled+packed {time.time() - t_start:.0f}s")
+    _log(f"WGS compiled+packed {time.time() - t_start:.0f}s, SC6 range check {sc6}")
     flush = torch.empty(512 << 20, dtype=torch.uint8, device=dev)
 
     def once(g):
@@ -113,7 +142,7 @@ def _bench_wgs(state, weights, t0):
     cold = torch.tensor([[t // 2] + nonlocal_[:7] if t < 32 else nonlocal_ for t in range(256)], dtype=torch.int32, device=dev)
     cases += [("hot", 256, hot, z), ("cold", 256, cold, z)]
     lines = ["WGS G1 us (cold L2, paired median21; x = ratio to the production G1 plan; err = rel L2 vs production)",
-             "WGS case      routes act max |    prod |      rr         x |     stk         x | err rr / stk"]
+             "WGS case      routes act max |    prod |      rr         x |     stk         x |    stk+sc6      x | err rr/stk/sc6"]
     for name, T, ids, start in cases:
         m = ids.shape[0]
         gen = torch.Generator(device=dev).manual_seed(3)
@@ -127,7 +156,7 @@ def _bench_wgs(state, weights, t0):
         plan = HARD["mw_plans"][256 if T >= 256 else 128]
         spec = plan["g1"] if "g1" in plan else ("b",) + tuple(plan["m"][1:])
         prod = lambda: _launch_gemm(mw, 1, spec, inp, b)  # noqa: E731
-        runs = {k: _WgsRun(mods[k][1], state["sms"], wl, mw["g13"], dev) for k in ("rr", "stk")}
+        runs = {k: _WgsRun(mods[k][1], state["sms"], wls[1 if k == "stk6" else 0], mw["g13"], dev) for k in mods}
         prod()
         torch.cuda.synchronize()
         errs = []
@@ -152,8 +181,10 @@ def _bench_wgs(state, weights, t0):
                 res[k].append(once(graphs[k]) - empty)
         med = {k: statistics.median(v) for k, v in res.items()}
         ratio = {k: statistics.median(a / b for a, b in zip(res[k], res["prod"])) for k in fns}
+        c6txt = f"{med['stk6']:7.1f} {ratio['stk6']:6.3f}" if "stk6" in med else "    n/a (range)    "
         lines.append(f"WGS {name:8s} {sum(cn):6d} {sum(1 for c in cn if c):3d} {max(cn):3d} | {med['prod']:7.1f} | "
-                     f"{med['rr']:7.1f} {ratio['rr']:6.3f} | {med['stk']:7.1f} {ratio['stk']:6.3f} | {errs[0]:.1e} / {errs[1]:.1e}")
+                     f"{med['rr']:7.1f} {ratio['rr']:6.3f} | {med['stk']:7.1f} {ratio['stk']:6.3f} | {c6txt} | "
+                     + " / ".join(f"{e:.0e}" for e in errs))
     for ln in lines:
         _log(ln)
 # <<< WGS bench block

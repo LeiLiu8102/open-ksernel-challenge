@@ -1,0 +1,3 @@
+poisoned scale byte 0x3F: sc6_ok -> False (expected False): layout chosen = SC8 fallback
+fallback run vs production on the poisoned weights: err 3.1e-08 mismatch 2 of 663552
+(unchecked SC6 on the same weights: err 3.7e-03, mismatch 42)

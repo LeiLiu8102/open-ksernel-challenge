@@ -138,13 +138,39 @@ def summarize(res, base):
     return out
 
 
-def repack_wgs(words, scales):
+def sc6_ok(scales):
+    """SC6 precondition: every E4M3 scale byte of the bank lies in 0x40..0x7F (the judge generator gives 0x58..0x7E)."""
+    return bool(((scales >= 0x40) & (scales <= 0x7F)).all())
+
+
+def pack_sc6(sc):
+    """sc uint8 [..., 8] (per lane and stage: g0 lo/hi, g1 lo/hi, g2 lo/hi, g3 lo/hi) -> (lo int32 [...], hi int16 [...]): 8 fields of
+    6 bits (byte - 0x40) in 48 bits; lo = bits 0..31, hi = bits 32..47. Field n sits at bit 6n (field 5 straddles)."""
+    v = sc.to(torch.int64) - 0x40
+    val = torch.zeros(v.shape[:-1], dtype=torch.int64, device=v.device)
+    for n in range(8):
+        val |= v[..., n] << (6 * n)
+    lo = val & 0xFFFFFFFF
+    lo = torch.where(lo >= (1 << 31), lo - (1 << 32), lo).to(torch.int32)
+    hi = (val >> 32) & 0xFFFF
+    hi = torch.where(hi >= (1 << 15), hi - (1 << 16), hi).to(torch.int16)
+    return lo, hi
+
+
+def repack_wgs(words, scales, sc6=False):
     """Production G1 words int32 [E, 512, 64, 32, 4] and scales uint8 [E, 512, 8, 32, 16] -> uint8 [E, 32 units,
     16 stages, 4 WG, 9216]: per piece 8192 B codes [grp 4][warp 4][lane 32][16 B] then 1024 B scales [warp 4][lane 32][8 B]
     (the lane's bytes 8*par.. of production's 16, par = stage & 1). Tile = 16*unit + 4*WG + warp, group = 4*stage + grp."""
     E = words.shape[0]
     w = words.view(E, 32, 4, 4, 16, 4, 32, 4).permute(0, 1, 4, 2, 5, 3, 6, 7).contiguous()
     sc = scales.view(E, 32, 4, 4, 8, 32, 2, 8).permute(0, 1, 4, 6, 2, 3, 5, 7).contiguous()
+    if sc6:
+        lo, hi = pack_sc6(sc)       # [E, 32 units, 16 stages, 4 WG, 4 warps, 32 lanes]
+        out = torch.empty((E, 32, 16, 4, 8960), dtype=torch.uint8, device=words.device)
+        out[..., :8192] = w.view(torch.uint8).reshape(E, 32, 16, 4, 8192)
+        out[..., 8192:8704] = lo.contiguous().view(torch.uint8).reshape(E, 32, 16, 4, 512)
+        out[..., 8704:] = hi.contiguous().view(torch.uint8).reshape(E, 32, 16, 4, 256)
+        return out
     out = torch.empty((E, 32, 16, 4, 9216), dtype=torch.uint8, device=words.device)
     out[..., :8192] = w.view(torch.uint8).reshape(E, 32, 16, 4, 8192)
     out[..., 8192:] = sc.reshape(E, 32, 16, 4, 1024)

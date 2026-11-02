@@ -62,7 +62,33 @@ __device__ __forceinline__ I2 make_i2(int a, int b) { I2 r; r.x = a; r.y = b; re
 #define UOVH 100
 #endif
 #define GMAXI 160
+#ifndef SC6
+#define SC6 0
+#endif
+#ifndef ABL_DQ
+#define ABL_DQ 0
+#endif
+#ifndef ABL_SCALE
+#define ABL_SCALE 0
+#endif
+#if SC6          // 6-bit scales (byte - 0x40): 768 B of scales per 64-row piece instead of 1024 B
+#undef W_PIECE
+#define W_PIECE 8960u
+#define W_GB 35840u
+#else
+#define W_GB 36864u
+#endif
 #define BAR_OFF (3 * W_STAGE + 3 * X_STAGE)
+__device__ __forceinline__ u32 lds32(u32 a) {
+  u32 r;
+  asm volatile("ld.shared.u32 %0, [%1];" : "=r"(r) : "r"(a) : "memory");
+  return r;
+}
+__device__ __forceinline__ u32 lds16(u32 a) {
+  u32 r;
+  asm volatile("{ .reg .u16 t; ld.shared.u16 t, [%1]; cvt.u32.u16 %0, t; }" : "=r"(r) : "r"(a) : "memory");
+  return r;
+}
 #ifndef COSTS
 #define COSTS 112, 116, 130, 147, 151, 155, 170, 185
 #endif
@@ -124,17 +150,34 @@ __device__ __forceinline__ void g1_seg(float* __restrict__ fix, int* __restrict_
     mbar_wait(sb + BAR_OFF + 8 * ws, wph, 1 + 16 * s);
     const u32 wslot = sb + ws * W_STAGE + wg * W_PIECE + wq * 512 + lane * 16;
     U4 cur = lds128(wslot);
+#if SC6
+    const u32 sc0 = lds32(sb + ws * W_STAGE + wg * W_PIECE + 8192 + (wq * 32 + lane) * 4);        // fields 0..4 + 2 bits of field 5
+    const u32 sc1 = lds16(sb + ws * W_STAGE + wg * W_PIECE + 8192 + 512 + (wq * 32 + lane) * 2);  // rest of field 5, fields 6, 7
+#elif ABL_SCALE
+    const u32 sc0 = 0, sc1 = 0;
+#else
     u32 sc0, sc1;
     lds64(sb + ws * W_STAGE + wg * W_PIECE + 8192 + wq * 256 + lane * 8, sc0, sc1);
+#endif
     mbar_wait(sb + BAR_OFF + 48 + 8 * xs, xph, 2 + 16 * s);
     const u64 desc0 = desc_nosw(sb + 3 * W_STAGE + xs * X_STAGE, 128u, 4096u);
 #pragma unroll LGU_PRAGMA
     for (int lg = 0; lg < 4; ++lg) {
       U4 nxt = cur;
       if (lg < 3) nxt = lds128(wslot + (lg + 1) * 2048);
+#if SC6
+      // field n sits at bit 6n of {sc1:sc0}; the funnel shift takes its count mod 32, so fields from bit 32 up read sc1 alone
+      const u32 f_lo = (12 * lg < 32) ? __funnelshift_r(sc0, sc1, 12 * lg) : (sc1 >> (12 * lg - 32));
+      const u32 f_hi = (12 * lg + 6 < 32) ? __funnelshift_r(sc0, sc1, 12 * lg + 6) : (sc1 >> (12 * lg + 6 - 32));
+      const u32 s_lo = (f_lo & 63u) * 0x00100010u + 0x74007400u;
+      const u32 s_hi = (f_hi & 63u) * 0x00100010u + 0x74007400u;
+#elif ABL_SCALE
+      const u32 s_lo = 0x70007000u + (u32)lg * 0x00100010u, s_hi = s_lo;
+#else
       const u32 sw = (lg < 2) ? sc0 : sc1;
       const u32 s_lo = prmt0(sw, (lg & 1) ? 0x4242u : 0x4040u) * 16u + 0x70007000u;
       const u32 s_hi = prmt0(sw, (lg & 1) ? 0x4343u : 0x4141u) * 16u + 0x70007000u;
+#endif
       u32 wv[4] = {cur.x, cur.y, cur.z, cur.w};
 #pragma unroll
       for (int h = 0; h < 2; ++h) {
@@ -143,10 +186,14 @@ __device__ __forceinline__ void g1_seg(float* __restrict__ fix, int* __restrict_
         for (int jj = 0; jj < 2; ++jj) {
           u32 q = wv[2 * h + jj];
           pin(q);
+#if ABL_DQ
+          a[jj][0] = q; a[jj][1] = q ^ s_lo; a[jj][2] = q ^ s_hi; a[jj][3] = q + s_lo;      // ablation: decode removed
+#else
           a[jj][0] = bmul(q & 0x81C081C0u, s_lo);
           a[jj][1] = bmul((q << 3) & 0x81C081C0u, s_hi);
           a[jj][2] = bmul(((q << 6) & 0x01C001C0u) | ((q << 2) & 0x80008000u), s_lo);
           a[jj][3] = bmul(((q >> 3) & 0x01C001C0u) | ((q << 1) & 0x80008000u), s_hi);
+#endif
         }
         wg_fence();
 #pragma unroll
@@ -361,19 +408,19 @@ extern "C" __global__ void __launch_bounds__(640, 1) wgs_g1s(const char* __restr
         const I2 sg = s_seg[k];
         const int gu = sg.x & 4095, a0 = (sg.x >> 12) & 31, a1 = sg.x >> 17;
         const int e = s_job[gu >> 5].x & 31;
-        const char* src = wl + ((size_t)(e * 32 + (gu & 31)) * 16) * W_STAGE;
+        const char* src = wl + ((size_t)(e * 32 + (gu & 31)) * 16) * W_GB;
 #if L2PF > 0
         if (k == 0 && lane == 0) {      // DRAM would idle while the consumers write x: pull the next stages into L2
           for (int s = a0 + 3; s < min(a1, a0 + 3 + L2PF); ++s)
-            asm volatile("cp.async.bulk.prefetch.L2.global [%0], %1;" :: "l"(src + (size_t)s * W_STAGE), "r"(W_STAGE) : "memory");
+            asm volatile("cp.async.bulk.prefetch.L2.global [%0], %1;" :: "l"(src + (size_t)s * W_GB), "r"(W_GB) : "memory");
         }
 #endif
 #pragma unroll 1
         for (int s = a0; s < a1; ++s) {
           if (lane == 0) {
             mbar_wait(wempty + 8 * ws, wph ^ 1u, 3 + 16 * s);
-            mbar_expect_tx(wfull + 8 * ws, W_STAGE);
-            bulk_load(wring + ws * W_STAGE, src + (size_t)s * W_STAGE, W_STAGE, wfull + 8 * ws);
+            mbar_expect_tx(wfull + 8 * ws, W_GB);
+            bulk_load(wring + ws * W_STAGE, src + (size_t)s * W_GB, W_GB, wfull + 8 * ws);
           }
           if (++ws == 3) { ws = 0; wph ^= 1u; }
         }
@@ -578,21 +625,60 @@ def main():
     lgu = int(sys.argv[sys.argv.index("--lgu") + 1]) if "--lgu" in sys.argv else 4
     src = source(lgu)
     if "--dump" in sys.argv:
-        W1.dump(src, ["-DSPLIT=1"], "w02")
+        W1.dump(src, ["-DSPLIT=2"] + (sys.argv[sys.argv.index("--cflags") + 1].split() if "--cflags" in sys.argv else []), "w02")
         return
     ctx = C.setup()
     sub, mw, dev, sms = ctx["sub"], ctx["mw"], ctx["dev"], ctx["sms"]
     base = ["--std=c++17", "-arch=sm_90a"] + (["-DSTATS"] if "--stats" in sys.argv else []) + (sys.argv[sys.argv.index("--cflags") + 1].split() if "--cflags" in sys.argv else [])
-    variants = {"rr": (0, 0), "snake": (0, 1), "stk": (2, 1), "stk0": (2, 0)}
+    variants = {"rr": (0, 0, [], 0), "snake": (0, 1, [], 0), "stk": (2, 1, [], 0), "stk0": (2, 0, [], 0),
+                "sc6": (2, 0, ["-DSC6=1"], 1), "abl_scale": (2, 0, ["-DABL_SCALE=1"], 0), "abl_dq": (2, 0, ["-DABL_DQ=1"], 0), "abl_both": (2, 0, ["-DABL_DQ=1", "-DABL_SCALE=1"], 0)}
     use = sys.argv[sys.argv.index("--variants") + 1].split(",") if "--variants" in sys.argv else list(variants)
-    mods = {n: cp.RawModule(code=src, options=tuple(base + ["-DSPLIT=%d" % variants[n][0], "-DSNAKE=%d" % variants[n][1]]))
+    sc6_available = C.sc6_ok(mw["w13s"])
+    print(f"SC6 range check on w13s: {sc6_available}", flush=True)
+    if not sc6_available:
+        use = [n for n in use if n != "sc6"]
+    mods = {n: cp.RawModule(code=src, options=tuple(base + ["-DSPLIT=%d" % variants[n][0], "-DSNAKE=%d" % variants[n][1]] + variants[n][2]))
             for n in use}
-    wl = C.repack_wgs(mw["w13q"], mw["w13s"])
+    wls = {0: C.repack_wgs(mw["w13q"], mw["w13s"])}
+    if sc6_available and any(variants[n][3] for n in use):
+        wls[1] = C.repack_wgs(mw["w13q"], mw["w13s"], sc6=True)
     torch.cuda.synchronize()
-    runners = {n: Runner(cp, mods[n], variants[n][0], ctx, wl, dev) for n in use}
+    runners = {n: Runner(cp, mods[n], variants[n][0], ctx, wls[variants[n][3]], dev) for n in use}
     for n, r in runners.items():
         a = r.k.attributes
         print(f"{n}: regs {a['num_regs']} local {a['local_size_bytes']}", flush=True)
+    if "--sc6-fallback" in sys.argv:        # prepare()'s decision: an out-of-range scale byte must select the 8-bit layout
+        ws2 = mw["w13s"].clone()
+        ids0, start0 = ctx["calib"][128]
+        e0 = int(torch.bincount(((ids0.long() - int(start0.item())) % 256)[((ids0.long() - int(start0.item())) % 256) < 32], minlength=32).argmax())
+        ws2[e0, 3, 1, 5, 0] = 0x3F          # a valid but out-of-SC6-range E4M3 byte, in the busiest expert
+        use6 = C.sc6_ok(ws2)
+        print(f"poisoned scale byte 0x3F: sc6_ok -> {use6} (expected False): layout chosen = {'SC6' if use6 else 'SC8 fallback'}", flush=True)
+        assert not use6
+        mw2 = dict(mw, w13s=ws2)
+        ctx2 = dict(ctx, mw=mw2)
+        wl2 = C.repack_wgs(mw["w13q"], ws2, sc6=use6)
+        r2 = Runner(cp, mods["stk0"], 2, ctx2, wl2, dev)
+        ids, start = ctx["calib"][128]
+        m = ids.shape[0]
+        x = C.make_x(m, dev)
+        inp, b = C.route(ctx2, ids, start, x)
+        C.production_g1(ctx2, inp, b, 128)()
+        torch.cuda.synchronize()
+        r2.bind(x, b, m)
+        r2()
+        torch.cuda.synchronize()
+        e = C.compare_inter(r2.inter, b["inter"], b["cnt"], b["lst"], m)
+        print(f"fallback run vs production on the poisoned weights: err {e[0]:.1e} mismatch {e[1]} of {e[2]}", flush=True)
+        # and what SC6 would have produced (must differ: proves the check is needed)
+        r3 = Runner(cp, mods["sc6"], 2, ctx2, C.repack_wgs(mw["w13q"], ws2, sc6=True), dev) if "sc6" in mods else None
+        if r3:
+            r3.bind(x, b, m)
+            r3()
+            torch.cuda.synchronize()
+            e3 = C.compare_inter(r3.inter, b["inter"], b["cnt"], b["lst"], m)
+            print(f"(unchecked SC6 on the same weights: err {e3[0]:.1e}, mismatch {e3[1]})", flush=True)
+        return
     timer = C.Timer(dev)
     cases = [(f"cal{T}", T, *ctx["calib"][T]) for T in (256, 128) if T in ctx["calib"]]
     syn = C.synthetic(dev)

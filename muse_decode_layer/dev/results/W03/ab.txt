@@ -1,0 +1,7 @@
+SC6 range check on w13s: True
+cal256 T256 routes 316 active 19 max 76 | prod 179.5us x1.000 | stk0 160.5us x0.893 | sc6 157.9us x0.883 | abl_scale 155.5us x0.866 | abl_dq 149.6us x0.832 | best 2.40 TB/s
+cal128 T128 routes 162 active 17 max 40 | prod 146.8us x1.000 | stk0 138.7us x0.950 | sc6 136.8us x0.938 | abl_scale 133.3us x0.904 | abl_dq 129.4us x0.879 | best 2.48 TB/s
+hot T256 routes 256 active 4 max 64 | prod 95.0us x1.000 | stk0 49.3us x0.521 | sc6 49.2us x0.519 | abl_scale 48.5us x0.508 | abl_dq 48.1us x0.506 | best 1.57 TB/s
+cold T256 routes 32 active 16 max 2 | prod 124.4us x1.000 | stk0 122.0us x0.979 | sc6 119.7us x0.960 | abl_scale 118.5us x0.951 | abl_dq 113.5us x0.911 | best 2.66 TB/s
+cal256f T256 routes 337 active 19 max 87 | prod 186.3us x1.000 | stk0 159.8us x0.855 | sc6 156.5us x0.841 | abl_scale 155.0us x0.832 | abl_dq 149.9us x0.802 | best 2.39 TB/s
+cal128f T128 routes 175 active 17 max 46 | prod 140.7us x1.000 | stk0 137.0us x0.974 | sc6 135.1us x0.961 | abl_scale 132.4us x0.940 | abl_dq 126.4us x0.901 | best 2.54 TB/s
