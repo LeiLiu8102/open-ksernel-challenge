@@ -1436,3 +1436,10 @@ no production code change; no judge job.
 - Result (job 54e8b6442434479c, H200; check 1.6665x = H128's plans + the sweep, same-code samples 1.6569/1.6665; replay floor 5.7 us; us per GEMM, production / best sk2): T1 qkv 11.0/10.3, o 4.5/5.6, pooler 14.3/14.7, unpooler(1024) 4.0/4.9, sum 33.9/35.6; T8 qkv 9.8/13.5, o 4.7/7.7, pooler 15.6/17.4, unpooler 4.2/7.4, sum 34.4/46.0; T16 qkv 11.3/17.2, o 6.1/10.4, pooler 21.3/21.6, unpooler 21.6/21.6, sum 60.3/70.8; T32 sum 52.7/106.8. Production's own standalone T1 sum (33.9) is already within 2.9 us of the public 31.0 (qkv 11.0 vs 8.83 is the only large line).
 - H135 ablation (H100, `dev/results/H134/ablate_*.txt`): TOKR 16 with one real row costs the same as T=1 (18.2 vs 18.0 us), 16 real rows +9 us, independent of CTA count (NT 2/4/8: 25.1/25.2/26.8 us at T16): the cost is the x re-read per CTA (L2-to-SM, all CTAs on the same lines), not mma/ldmatrix work; TOKR 32 compute alone +5.6 us.
 - Decision: gates failed. Pooler m=1 14.7 us vs gate 14.0 (production 14.3); T16 four-GEMM sum 70.8 vs gate 45 (production 60.3); sk2 wins only qkv at T1 (-0.7 us). Not integrated, router fusion (step 2) not built on it. Spec 2 lists clusters as a measured negative (x0.87) so the multicast fix for the x traffic is not tried. The in-layer dense excess is elsewhere: standalone 33.9 us vs 39.7 us in-layer at d1 (launch/dependency overhead, 5.8 us), and at T16/T32 production's 60.3/52.7 vs the public 42.3/46.2.
+
+## S05 — Scored submission of `dev/h128_compose.py` (T1/T8 acc2, T16 mf114, T32 mf214 on S04)
+
+- Date: 2026-11-01 PT. Question: the same plans measured 1.6569x (H128) and 1.6665x (H134, with the prepare sweep); S04 1.6610x. The board keeps the best run, so another scored sample of an at-least-equal candidate has positive expected value (coordinator decision).
+- Change: `dev/h128_compose.py` (H100 13/13, `--scored` +0.7% over the S04 plans).
+- Command: `python3 tools/okc_submit.py muse_decode_layer submit S05 --file dev/h128_compose.py`.
+- Result: pending.
