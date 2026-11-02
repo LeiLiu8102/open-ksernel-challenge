@@ -1,3 +1,10 @@
+# Handoff 2026-11-01 18:25 PST (executor session, Task 1 + H127-H132)
+
+- Judged best still S04 1.6610x; submission.py unchanged. H128 (composed T1/T8 acc2, T16 mf114, T32 mf214; H100 scored +0.7%) checked 1.6569x on the H200 (same-plan noise 1.6579/1.6655): below S04, not submitted. `dev/h128_compose.py` is the current best local candidate (plans only). H100/H100b sweeps: no FA3 winner, no D17 row >= 2% in-layer; T16 (mf,2,1,3) -4.3% isolated is the one untested in-layer plan.
+- MoE SS/swap line closed on unique throughput (H127 15.7, H129 17.9 values/clk/SM vs production 15.5 at T=256 / 20 at T=128; smem-wavefront bound 21-25.6). H130 boundary-into-pooler fold dead at gate 0 (prologue 2-30x the boundary). H131 late `launch_dependents` negative on the H100.
+- Dense sk2 (spec 2, H132): packer + kernel correct, T=1 pooler at the H100 DRAM floor (parity with production); T8/16 slower with TMA x, bulk-row x unusable; needs by-value tensor map, PDL, other shapes, H200 sweep. WGS MoE belongs to the wgs executor (EXPERIMENTS_WGS.md).
+- The stale submission intent after the 429 on the first H100 send was moved aside to `.git/okc-submit-muse_decode_layer.intent.rejected-429.json` (copy in dev/results/H100/); the 20/day cap resets 00:00 UTC.
+
 # Handoff 2026-11-01 13:58 PST (session handed over to a different session mid-work)
 
 - submission.py unchanged this session (= S04/H78 check file). Judged best still S04 1.6610x; cutoff moved to 2.407x during this session.

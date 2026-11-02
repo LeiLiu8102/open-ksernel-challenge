@@ -1,0 +1,7 @@
+waiting for the GPU lock (0s), held by: decode-wgs-w01c pid 87323 since 01:43:23
+waited 5s for the GPU lock
+packed pooler: 50.33 MB, escapes 4676, per-CTA max 56
+replay floor 4.16 us
+T=1: prod pooler 18.37 us (err 1.7e-03) | sk2 ns3 19.66 us (err 1.7e-03) | sk2 ns4 20.66 us (err 1.7e-03) | sk2 ns5 21.31 us (err 1.7e-03) | sk2 ns6 21.95 us (err 1.7e-03)
+T=8: prod pooler 18.77 us (err 1.7e-03) | sk2 ns3 45.62 us (err 1.7e-03) | sk2 ns4 45.76 us (err 1.7e-03) | sk2 ns5 46.56 us (err 1.7e-03) | sk2 ns6 46.96 us (err 1.7e-03)
+T=16: prod pooler 21.86 us (err 1.7e-03) | sk2 ns3 79.23 us (err 1.7e-03) | sk2 ns4 80.02 us (err 1.7e-03)

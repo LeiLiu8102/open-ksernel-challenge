@@ -1,0 +1,5 @@
+packed pooler: 50.33 MB, escapes 4676, per-CTA max 56
+replay floor 4.37 us
+T=1: prod pooler 17.94 us (err 1.7e-03) | sk2 ns3 17.90 us (err 1.7e-03) | sk2 ns4 17.90 us (err 1.7e-03) | sk2 ns5 18.13 us (err 1.7e-03) | sk2 ns6 18.26 us (err 1.7e-03)
+T=8: prod pooler 18.67 us (err 1.7e-03) | sk2 ns3 21.15 us (err 1.7e-03) | sk2 ns4 21.18 us (err 1.7e-03) | sk2 ns5 21.25 us (err 1.7e-03) | sk2 ns6 21.34 us (err 1.7e-03)
+T=16: prod pooler 21.78 us (err 1.7e-03) | sk2 ns3 25.90 us (err 1.7e-03) | sk2 ns4 25.87 us (err 1.7e-03) | sk2 ns5 25.79 us (err 1.7e-03)
