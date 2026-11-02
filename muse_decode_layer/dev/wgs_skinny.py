@@ -44,7 +44,12 @@ SKINNY = r"""
 #ifndef NSLOT
 #define NSLOT 3
 #endif
-#define NB 4          // partial-sum buffers (4 KB each)
+#ifndef NSET
+#define NSET 1        // n8 token sets per job: 1 = jobs of <= 8 routes, 2 = jobs of <= 16 routes (second x set in registers)
+#endif
+#define JTOK (8 * NSET)
+#define NB 4          // partial-sum buffers
+#define PBS (4096 * NSET)
 #define UB 36864u
 #define NCW 8
 __device__ __forceinline__ u32 mbar_test(u32 a, u32 parity) {
@@ -67,6 +72,7 @@ __device__ __forceinline__ U4 ld_cg4(const void* p) {
   asm volatile("ld.global.cg.v4.u32 {%0,%1,%2,%3}, [%4];" : "=r"(r.x), "=r"(r.y), "=r"(r.z), "=r"(r.w) : "l"(p));
   return r;
 }
+__device__ __forceinline__ void sts64(u32 a, u32 x, u32 y) { asm volatile("st.shared.v2.u32 [%0], {%1, %2};" :: "r"(a), "r"(x), "r"(y) : "memory"); }
 __device__ __forceinline__ void sts32(u32 a, float v) { asm volatile("st.shared.f32 [%0], %1;" :: "r"(a), "f"(v) : "memory"); }
 __device__ __forceinline__ float lds_f(u32 a) {
   float r;
@@ -89,25 +95,27 @@ extern "C" __global__ void __launch_bounds__(288, 1) wgs_skinny(
   const int tid = threadIdx.x, warp = tid >> 5, lane = tid & 31;
   const int G = gridDim.x, bid = blockIdx.x;
   const u32 sb = (smem_u32(dsm) + 127u) & ~127u;
-  const u32 redb = sb + NSLOT * UB, bars = redb + NB * 4096;
+  const u32 redb = sb + NSLOT * UB, bars = redb + NB * PBS;
   const u32 bfull = bars, bempty = bars + 8 * NSLOT, pfull = bempty + 8 * NSLOT, pempty = pfull + 8 * NB, nwbar = pempty + 8 * NB;
   const u32 nwb = bars + 256;       // 16 KB copy of nw1 (G2 epilogue)
   __shared__ int s_job[96];
   __shared__ int s_J, s_gen;
-  __shared__ int s_pp[64 * 8];     // route slot of (job, token), -1 past the job's rows; written by compute warp 0 at the job switch
+  __shared__ int s_pp[64 * JTOK];     // route slot of (job, token), -1 past the job's rows; written by compute warp 0 at the job switch
   if (tid == 0) {
     for (int i = 0; i < NSLOT; ++i) { mbar_init(bfull + 8 * i, 1); mbar_init(bempty + 8 * i, NCW); }
     for (int i = 0; i < NB; ++i) { mbar_init(pfull + 8 * i, NCW); mbar_init(pempty + 8 * i, 1); }
     mbar_init(nwbar, 1);
     fence_barrier_init();
   }
+  asm volatile("griddepcontrol.wait;" ::: "memory");          // PDL launch (in-layer): everything below reads the predecessors' results; no-op in a plain launch
+  asm volatile("griddepcontrol.launch_dependents;" :::);
   if (warp == 0) {
     int gen = 0;
     if (lane == 0) gen = ld_cg(ws_) >= G ? 1 : 0;
     gen = __shfl_sync(FULL, gen, 0);
     for (int i = lane; i < 128; i += 32) ws_[64 + (1 - gen) * 128 + i] = 0;
     const int c = ld_cg(cnt + lane);
-    const int nch = (c + 7) >> 3;
+    const int nch = (c + JTOK - 1) / JTOK;
     int pj = nch;
 #pragma unroll
     for (int o = 1; o < 32; o <<= 1) {
@@ -115,7 +123,7 @@ extern "C" __global__ void __launch_bounds__(288, 1) wgs_skinny(
       if (lane >= o) pj += a;
     }
     const int J = __shfl_sync(FULL, pj, 31);
-    for (int ch = 0; ch < nch; ++ch) s_job[pj - nch + ch] = lane | (ch << 5) | (min(8, c - 8 * ch) << 8);
+    for (int ch = 0; ch < nch; ++ch) s_job[pj - nch + ch] = lane | (ch << 5) | (min(JTOK, c - JTOK * ch) << 8);
     if (lane == 0) { s_J = J; s_gen = gen; }
   }
   __syncthreads();
@@ -138,7 +146,9 @@ extern "C" __global__ void __launch_bounds__(288, 1) wgs_skinny(
     // ------------------------------------------------------------------------------------------ compute warps
     const int g = lane >> 2, t = lane & 3;
     u32 xr[64];
+    const u32 x1b = nwb + 16384 + warp * 8192 + lane * 8;    // set 1 of the job in shared memory, private to the lane: [pair 32][lane 32][8 B]
     int cur_job = -1, cur_ph = 0;
+    bool two = false;
     u32 rs = 0, rph = 0;
     for (int k = 0; k < nunits; ++k) {
       int ph, job, tile;
@@ -147,30 +157,33 @@ extern "C" __global__ void __launch_bounds__(288, 1) wgs_skinny(
         cur_job = job; cur_ph = ph;
         const int jv = s_job[job];
         const int e = jv & 31, chunk = (jv >> 5) & 7, rows = jv >> 8;
-        int p = -1;
-        if (g < rows) p = list[(size_t)e * M + 8 * chunk + g];
-        if (warp == 0 && t == 0) s_pp[job * 8 + g] = p;
-        if (ph == 1) {
-          const u16* src = x + (size_t)(p >> 3) * 4096 + warp * 512 + 16 * t;
-#pragma unroll
-          for (int lg = 0; lg < 8; ++lg) {
-            U4 a = U4{0u, 0u, 0u, 0u}, b = a;
-            if (p >= 0) { a = ld_nc4(src + 64 * lg); b = ld_nc4(src + 64 * lg + 8); }
-            xr[8 * lg] = a.x; xr[8 * lg + 1] = a.y; xr[8 * lg + 2] = a.z; xr[8 * lg + 3] = a.w;
-            xr[8 * lg + 4] = b.x; xr[8 * lg + 5] = b.y; xr[8 * lg + 6] = b.z; xr[8 * lg + 7] = b.w;
-          }
-        } else {
+        two = rows > 8;
+        if (ph == 2) {
 #if !NOWAIT
           if (lane == 0) { while (ld_acq(done + job) < 512) asm volatile("nanosleep.u32 32;"); }
 #endif
           __syncwarp();
-          const u16* src = inter + (size_t)p * 4096 + warp * 512 + 16 * t;
+        }
+#pragma unroll
+        for (int st = 0; st < NSET; ++st) {
+          int p = -1;
+          if (g + 8 * st < rows) p = list[(size_t)e * M + JTOK * chunk + g + 8 * st];
+          if (warp == 0 && t == 0) s_pp[job * JTOK + 8 * st + g] = p;
+          if (st == 1 && rows <= 8) break;
+          const u16* src = (ph == 1 ? x + (size_t)(p >> 3) * 4096 : inter + (size_t)p * 4096) + warp * 512 + 16 * t;
 #pragma unroll
           for (int lg = 0; lg < 8; ++lg) {
             U4 a = U4{0u, 0u, 0u, 0u}, b = a;
-            if (p >= 0) { a = ld_cg4(src + 64 * lg); b = ld_cg4(src + 64 * lg + 8); }
-            xr[8 * lg] = a.x; xr[8 * lg + 1] = a.y; xr[8 * lg + 2] = a.z; xr[8 * lg + 3] = a.w;
-            xr[8 * lg + 4] = b.x; xr[8 * lg + 5] = b.y; xr[8 * lg + 6] = b.z; xr[8 * lg + 7] = b.w;
+            if (p >= 0) {
+              a = ld_cg4(src + 64 * lg); b = ld_cg4(src + 64 * lg + 8);
+            }
+            if (st == 0) {
+              xr[8 * lg] = a.x; xr[8 * lg + 1] = a.y; xr[8 * lg + 2] = a.z; xr[8 * lg + 3] = a.w;
+              xr[8 * lg + 4] = b.x; xr[8 * lg + 5] = b.y; xr[8 * lg + 6] = b.z; xr[8 * lg + 7] = b.w;
+            } else {
+              sts64(x1b + (4 * lg) * 256, a.x, a.y); sts64(x1b + (4 * lg + 1) * 256, a.z, a.w);
+              sts64(x1b + (4 * lg + 2) * 256, b.x, b.y); sts64(x1b + (4 * lg + 3) * 256, b.z, b.w);
+            }
           }
         }
       }
@@ -189,7 +202,9 @@ extern "C" __global__ void __launch_bounds__(288, 1) wgs_skinny(
       __syncwarp();
       if (lane == 0) mbar_arrive(bempty + 8 * rs);
       if (++rs == NSLOT) { rs = 0; rph ^= 1u; }
-      float d0[4] = {0.f, 0.f, 0.f, 0.f}, d1[4] = {0.f, 0.f, 0.f, 0.f};
+      float d0[4 * NSET], d1[4 * NSET];
+#pragma unroll
+      for (int i = 0; i < 4 * NSET; ++i) { d0[i] = 0.f; d1[i] = 0.f; }
 #if NOCOMP      // ablation (wrong output): transport only, the codes are loaded from smem and summed
 #pragma unroll
       for (int i = 0; i < 32; ++i) d0[i & 3] += (float)(cw[i] & 7u) + (float)(xr[2 * i] & 1u);
@@ -208,14 +223,23 @@ extern "C" __global__ void __launch_bounds__(288, 1) wgs_skinny(
           const u32 a2_ = bmul(((q << 6) & 0x01C001C0u) | ((q << 2) & 0x80008000u), s_lo);
           const u32 a3 = bmul(((q >> 3) & 0x01C001C0u) | ((q << 1) & 0x80008000u), s_hi);
           mma16816((jx & 1) ? d1 : d0, a0, a1_, a2_, a3, xr[8 * gi + 2 * jx], xr[8 * gi + 2 * jx + 1]);
+#if NSET == 2
+          if (two) {
+            u32 b0, b1;
+            lds64(x1b + (4 * gi + jx) * 256, b0, b1);
+            mma16816((jx & 1) ? d1 + 4 : d0 + 4, a0, a1_, a2_, a3, b0, b1);
+          }
+#endif
         }
       }
 #endif
       const int bi = k & (NB - 1);
       mbar_wait(pempty + 8 * bi, ((k / NB) & 1) ^ 1u, 2);
-      const u32 pb = redb + bi * 4096 + (warp * 4 * 32 + lane) * 4;
+      const u32 pb = redb + bi * PBS + (warp * 4 * NSET * 32 + lane) * 4;
 #pragma unroll
-      for (int j = 0; j < 4; ++j) sts32(pb + j * 128, d0[j] + d1[j]);
+      for (int j = 0; j < 4 * NSET; ++j) {
+        if (j < 4 || two) sts32(pb + j * 128, d0[j] + d1[j]);
+      }
       __syncwarp();
       if (lane == 0) mbar_arrive(pfull + 8 * bi);
     }
@@ -224,7 +248,7 @@ extern "C" __global__ void __launch_bounds__(288, 1) wgs_skinny(
     const int g = lane >> 2, t = lane & 3;
     int ik = 0, ek = 0, seg_cnt = 0;
     u32 is = 0, iph = 0;
-    int ej = -1, eph = 0, e = 0;
+    int ej = -1, eph = 0, e = 0, rows = 0;
     bool nw_wait = true;
     float gs = 0.f;
     float gs1_l = 0.f, gs2_l = 0.f;
@@ -274,9 +298,9 @@ extern "C" __global__ void __launch_bounds__(288, 1) wgs_skinny(
         if (job != ej || ph != eph) {
           ej = job; eph = ph;
           e = s_job[job] & 31;
+          rows = s_job[job] >> 8;
           gs = __shfl_sync(FULL, ph == 1 ? gs1_l : gs2_l, e);
         }
-        const int pp0 = s_pp[job * 8 + 2 * t], pp1 = s_pp[job * 8 + 2 * t + 1];
         float w0 = 0.f, w1 = 0.f;
 #if G2
         if (ph == 2) {
@@ -284,44 +308,48 @@ extern "C" __global__ void __launch_bounds__(288, 1) wgs_skinny(
           w0 = lds_f(nwb + (tile * 16 + g) * 4) * gs; w1 = lds_f(nwb + (tile * 16 + 8 + g) * 4) * gs;
         }
 #endif
-        const u32 rb = redb + bi * 4096 + lane * 4;
-        float gate[2] = {0.f, 0.f}, up[2] = {0.f, 0.f};
+        const u32 rb = redb + bi * PBS + lane * 4;
 #pragma unroll
-        for (int w = 0; w < NCW; ++w) {
+        for (int st = 0; st < NSET; ++st) {
+          if (st == 1 && rows <= 8) break;
+          float gate[2] = {0.f, 0.f}, up[2] = {0.f, 0.f};
 #pragma unroll
-          for (int h = 0; h < 2; ++h) {
-            gate[h] += lds_f(rb + (w * 4 + h) * 128);
-            up[h] += lds_f(rb + (w * 4 + 2 + h) * 128);
-          }
-        }
-        const int pp[2] = {pp0, pp1};
-        if (ph == 1) {
+          for (int w = 0; w < NCW; ++w) {
 #pragma unroll
-          for (int h = 0; h < 2; ++h) {
-            if (pp[h] >= 0) {
-              const float gt = gate[h] * gs, upv = up[h] * gs;
-              const float hv = gt / (1.f + __expf(-gt)) * upv;
-              inter[(size_t)pp[h] * 4096 + tile * 8 + g] = f2bf(hv);
+            for (int h = 0; h < 2; ++h) {
+              gate[h] += lds_f(rb + ((w * NSET + st) * 4 + h) * 128);
+              up[h] += lds_f(rb + ((w * NSET + st) * 4 + 2 + h) * 128);
             }
           }
-        }
+          const int pp[2] = {s_pp[job * JTOK + 8 * st + 2 * t], s_pp[job * JTOK + 8 * st + 2 * t + 1]};
+          if (ph == 1) {
+#pragma unroll
+            for (int h = 0; h < 2; ++h) {
+              if (pp[h] >= 0) {
+                const float gt = gate[h] * gs, upv = up[h] * gs;
+                const float hv = gt / (1.f + __expf(-gt)) * upv;
+                inter[(size_t)pp[h] * 4096 + tile * 8 + g] = f2bf(hv);
+              }
+            }
+          }
 #if G2
-        else {
+          else {
 #pragma unroll
-          for (int h = 0; h < 2; ++h) {
-            const float z0 = gate[h] * w0, z1 = up[h] * w1;
-            float sq = z0 * z0 + z1 * z1;
-            if (pp[h] >= 0) {
-              yout[(size_t)pp[h] * 4096 + tile * 16 + g] = z0;
-              yout[(size_t)pp[h] * 4096 + tile * 16 + 8 + g] = z1;
+            for (int h = 0; h < 2; ++h) {
+              const float z0 = gate[h] * w0, z1 = up[h] * w1;
+              float sq = z0 * z0 + z1 * z1;
+              if (pp[h] >= 0) {
+                yout[(size_t)pp[h] * 4096 + tile * 16 + g] = z0;
+                yout[(size_t)pp[h] * 4096 + tile * 16 + 8 + g] = z1;
+              }
+              sq += __shfl_xor_sync(FULL, sq, 4);
+              sq += __shfl_xor_sync(FULL, sq, 8);
+              sq += __shfl_xor_sync(FULL, sq, 16);
+              if (g == 0 && pp[h] >= 0) red_add(ssum + pp[h], sq);
             }
-            sq += __shfl_xor_sync(FULL, sq, 4);
-            sq += __shfl_xor_sync(FULL, sq, 8);
-            sq += __shfl_xor_sync(FULL, sq, 16);
-            if (g == 0 && pp[h] >= 0) red_add(ssum + pp[h], sq);
           }
-        }
 #endif
+        }
         __syncwarp();
         if (lane == 0) mbar_arrive(pempty + 8 * bi);
         if (ph == 1) {
@@ -428,7 +456,8 @@ def main():
     torch.cuda.synchronize()
     global SMEM
     nslot = int(next((f.split("=")[1] for f in flags if f.startswith("-DNSLOT=")), 3))
-    SMEM = nslot * 36864 + 4 * 4096 + 128 + 256 + 16384
+    nset = int(next((f.split("=")[1] for f in flags if f.startswith("-DNSET=")), 1))
+    SMEM = nslot * 36864 + 4 * 4096 * nset + 128 + 256 + 16384 + (65536 if nset == 2 else 0)
     sk = Skinny(cp, mod, ctx, wl1, wl2, dev)
     a = sk.k.attributes
     print(f"skinny: regs {a['num_regs']} local {a['local_size_bytes']} smem {SMEM} flags {flags[2:]}", flush=True)

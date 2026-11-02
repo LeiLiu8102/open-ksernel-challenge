@@ -473,7 +473,12 @@ class _SkRun:
         self.args = (p(self.wl1), p(self.wl2), p(self.g1), p(self.g2), p(b["cnt"]), p(b["lst"]), p(x), np.int32(m), p(b["inter"]),
                      p(self.ws), p(b["y"]), p(b["ss"]), p(nw1), p(self.stat))
 
+    pdl = None      # set to the layer's _PDL launcher for a programmatic-stream-serialization launch (griddepcontrol is in the kernel)
+
     def __call__(self):
+        if self.pdl is not None:
+            self.pdl.launch(_fptr(self.fn), (self.grid,), 288, self.smem, torch.cuda.current_stream().cuda_stream, self.args)
+            return
         with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
             self.fn((self.grid,), (288,), self.args, shared_mem=self.smem)
 

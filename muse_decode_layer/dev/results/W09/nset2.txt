@@ -1,0 +1,4 @@
+# NSET=2 (16-token jobs; set 1 of x in shared memory, 168-reg cap of a 288-thread block), clean (read) flush, H100
+full path (x vs production plan): T1s 0.933 T1f 0.936 T8s 0.914 T8f 0.917 T16s 1.138 T16f 1.129 T32s 1.336 T32f 1.357   (NSET=1: 0.897 0.914 0.903 0.909 0.981 0.946 1.196 1.176)
+G1-only T16s/T32s/T32f x1.053 / 1.104 / 1.112 (NSET=1: 1.004 / 1.118 / 1.155); NOCOMP (no decode/mma) T16s/T32s/T32f x0.978 / 1.064 / 1.097
+first build (set 1 in registers, 128 x registers): ptxas 168 regs + 136 B spill (288 threads are allocated as 384: cap 168), T1 1.10, T16 1.24, T32 1.32
