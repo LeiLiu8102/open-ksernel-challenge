@@ -1442,7 +1442,7 @@ no production code change; no judge job.
 - Date: 2026-11-01 PT. Question: the same plans measured 1.6569x (H128) and 1.6665x (H134, with the prepare sweep); S04 1.6610x. The board keeps the best run, so another scored sample of an at-least-equal candidate has positive expected value (coordinator decision).
 - Change: `dev/h128_compose.py` (H100 13/13, `--scored` +0.7% over the S04 plans).
 - Command: `python3 tools/okc_submit.py muse_decode_layer submit S05 --file dev/h128_compose.py`.
-- Result: pending.
+- Result (job 0185ec6b2443408f, H200 scored run): 1.683x [1.658, 1.708], the new judged best (S04 1.6610x). `dev/versions/S05.py` = `dev/h128_compose.py`. `submission.py` should be synced to it (see STATUS).
 
 ## H136 — sk2 with split-K (S = 2/4/8, fp32 partials + last arriver), pooler and qkv at T 1/8/16/32 (H100)
 
