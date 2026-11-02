@@ -1,0 +1,9 @@
+load            ours (us)   sglang (us)   speedup
+decode 1            6558.2       12328.8     1.880x
+decode 16          14009.9       21513.4     1.536x
+decode 32          17492.6       24643.8     1.409x
+verify 1           10504.6       18872.1     1.797x
+verify 16          26416.1       39426.0     1.492x
+verify 32          33639.6       49328.0     1.466x
+geometric mean speedup over loads: 1.5872x (H100; the judge's H200 will differ)
+all checks passed
