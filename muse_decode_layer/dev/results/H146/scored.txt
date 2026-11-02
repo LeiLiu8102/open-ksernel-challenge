@@ -1,0 +1,24 @@
+prepare 2.4s
+replay overhead 3.54 us (one 5.09, two 6.64)
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours   100.06 us  sglang   194.77 us   1.948x
+batch 1, ctx 80000, layer full, page 1, dist soft, local_start 0 ours   117.55 us  sglang   211.28 us   1.797x
+batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft, local_start 224 ours   175.81 us  sglang   284.46 us   1.620x
+batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft, local_start 224 ours   337.07 us  sglang   523.17 us   1.549x
+batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft, local_start 224 ours   225.57 us  sglang   300.96 us   1.334x
+batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft, local_start 0 ours   435.42 us  sglang   665.70 us   1.529x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 0 ours   163.06 us  sglang   301.34 us   1.850x
+batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft, local_start 96 ours   173.22 us  sglang   316.34 us   1.826x
+batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 224 ours   379.87 us  sglang   591.30 us   1.557x
+batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   508.08 us  sglang   748.80 us   1.471x
+batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   406.50 us  sglang   694.24 us   1.706x
+batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   722.13 us  sglang  1075.78 us   1.494x
+
+load            ours (us)   sglang (us)   speedup
+decode 1            6483.8       12339.8     1.903x
+decode 16          13480.3       21456.0     1.592x
+decode 32          17342.9       24495.3     1.412x
+verify 1           10272.0       18923.2     1.842x
+verify 16          25603.4       39180.4     1.530x
+verify 32          30252.9       49147.5     1.625x
+geometric mean speedup over loads: 1.6419x (H100; the judge's H200 will differ)
+all checks passed

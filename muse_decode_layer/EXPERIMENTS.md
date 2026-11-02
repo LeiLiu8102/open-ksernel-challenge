@@ -1500,7 +1500,7 @@ no production code change; no judge job.
 - Command: `python3 tools/okc_submit.py muse_decode_layer check H143 --file dev/h143_wgs_s06.py`.
 - Result (job a5093b95a7754d0e, H200 check): 1.7046x [1.679, 1.730], passed (S05 judged 1.683x). Shapes (us): d1 93.4/104.3, d16 160.4/242.3, d32 181.9/341.6, v1 142.5/153.0, v16 339.8/468.6, v32 sliding 389.7 (S04: 435.0, -10.4%) / full 675.9 (S04: 725.8, -6.9%). The T=256 WGS gain shows in the layer on the H200 as predicted by H140 (verify 32 only). Not below S05 -> submitted as S06.
 
-## H145 — WGS merged persistent kernel (W05) wired into T=256 and T=128 dispatch (WIP, not yet checked on the judge)
+## H145 — WGS merged persistent kernel (W05) wired into T=256 and T=128 dispatch (check 1.751x)
 
 - Date: 2026-11-01 PT. State: `dev/h145_wgs_merged.py` = `dev/h128_compose.py` + the self-contained block of `dev/wgs_bench_h200.py --emit` (merged G1+G2 persistent kernel `_WGS_MSRC`, repack, `_bench_wgs_merged` run in the DEV loop before the wiring) + `_wgs_setup` (compile the merged kernel once, SC6 only when w13 and w2 scale bytes are both in 0x40..0x7F, per-bucket `_WgsMerged` runners with persistent staging, gate per bucket: rel err vs production < 2e-3 on that bucket's calibrated routing, else production) + `_cuda_moe` branch (`plan["wgs"]`: production route -> merged kernel -> production finalize, `mw["pdl"]=False`). Buckets: 256 and 128. `dev/h144_wgs_t128.py` is the two-launch (H143) variant with both buckets. No judge job sent for H144/H145.
 - H100: 13/13 for both; setup 5 s with warm NVRTC caches (judge: NVRTC ~25 s for the merged module + the bench's two more, prepare was 65 s before WGS). Bench table in prepare (H100): cal256 prod 287.9 -> 2-launch 257.0 (0.895x) -> merged 241.0 (0.839x), cal128 0.965x, cal256f 0.825x, cal128f 0.980x, hot 0.558x, cold 0.931x. `--scored` (1 rep): geomean h143 (two-launch, T=256) 1.6294 -> h145 (merged, T=256+128) 1.6436 (+0.9%); verify16 26319 -> 25632 us, verify32 31165 -> 30418 us.
@@ -1508,7 +1508,8 @@ no production code change; no judge job.
 - Determinism (W06b): h145 differs across repetitions 0.7-1.4x as much as S05 on the WGS shapes: passed.
 - Command: `python3 tools/okc_submit.py muse_decode_layer check H145 --file dev/h145_wgs_merged.py` (bench on, to read the H200 table; est. prepare ~165 s vs H143's 69 s).
 - Setting: judge check job be0362f5651440ac (snapshot `dev/versions/H145.py`).
-- Result: pending.
+- Result (job be0362f5651440ac, H200 check): 1.7510x [1.725, 1.777], 12.92 ms, 13/13, prepare 69 s (bench included; NVRTC cached across the harness copies). Shapes us (H143 in brackets): d1 91.9/102.9 [93.4/104.3], d16 162.1/244.0 [160.4/242.3], d32 186.7/346.4 [181.9/341.6], v1 136.7/146.2 [142.5/153.0], v16 285.2/422.0 [339.8/468.6], v32 368.8/631.2 [389.7/675.9]. WGS table (x production, H200): cal256 two-launch 0.757 merged 0.659, cal128 0.942 / 0.825, cal256f 0.779 / 0.717, cal128f 0.873 / 0.818, hot 0.565 / 0.510, cold 0.859 / 0.843; err 2e-5.
+- Decision: above judged S06 1.708x; T=128 merged gains 0.82 on the H200 (v16 -16% sliding, -10% full) so both buckets stay; submit as S07 (`dev/h146_wgs_merged_scored.py` = h145 with `BENCH_WGS`/`WGS_BENCH` off).
 
 ## S06 — Scored submission of `dev/h143_wgs_s06.py` (S05 + two-launch WGS MoE on the T=256 bucket)
 
@@ -1516,3 +1517,10 @@ no production code change; no judge job.
 - Change: `dev/h143_wgs_s06.py` (H100 13/13, setup gate rel err 2e-5, `--scored` +1.4% over S05).
 - Command: `python3 tools/okc_submit.py muse_decode_layer submit S06 --file dev/h143_wgs_s06.py`.
 - Result (job e4da45368d814ddc, scored): 1.708x [1.682, 1.733], 13.25 ms, 13/13 passed, no routing-recheck failure; new judged best (S05 1.683x), rank 613. Shapes (us): d1 92.3/103.0, d16 157.0/247.7, d32 191.6/348.1, v1 137.6/147.8, v16 327.8/454.6, v32 391.3/671.1. `submission.py` = `dev/versions/S06.py`.
+
+## S07 — Scored submission of `dev/h146_wgs_merged_scored.py` (S06 + merged WGS kernel on T=256 and T=128, bench off)
+
+- Date: 2026-11-02 PT. Question: scored run of the H145 candidate (check 1.7510x, S06 judged 1.708x).
+- Change: `dev/h146_wgs_merged_scored.py` = `dev/h145_wgs_merged.py` with `BENCH_WGS = False` and `WGS_BENCH = False` (only diff; no table in prepare). H100: `bench.py --tests` 13/13, `--scored` geomean 1.6419x (`dev/results/H146/`); determinism W06b passed for h145.
+- Command: `python3 tools/okc_submit.py muse_decode_layer submit S07 --file dev/h146_wgs_merged_scored.py`.
+- Result: pending.
