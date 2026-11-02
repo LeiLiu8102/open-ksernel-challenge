@@ -1,0 +1,25 @@
+### muse_decode_layer/dev/versions/S05.py
+full b16 q8: max|d| 3.125e-02 (929 elems differ) ; max|d| 2.038e-02 (2979 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+full b32 q8: max|d| 2.344e-02 (2292 elems differ) ; max|d| 2.719e-02 (8179 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b16 q8: max|d| 2.344e-02 (1166 elems differ) ; max|d| 2.741e-02 (4240 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b32 q8: max|d| 1.562e-02 (1588 elems differ) ; max|d| 1.451e-02 (5546 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b1 q1: max|d| 1.562e-02 (12 elems differ) ; max|d| 7.818e-03 (1011 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+### muse_decode_layer/dev/h143_wgs_s06.py
+full b16 q8: max|d| 3.125e-02 (904 elems differ) ; max|d| 1.915e-02 (2941 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+full b32 q8: max|d| 2.344e-02 (1874 elems differ) ; max|d| 2.719e-02 (7063 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b16 q8: max|d| 2.344e-02 (980 elems differ) ; max|d| 2.741e-02 (3642 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b32 q8: max|d| 3.125e-02 (1320 elems differ) ; max|d| 2.660e-02 (4650 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b1 q1: max|d| 1.562e-02 (12 elems differ) ; max|d| 7.818e-03 (1011 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+### muse_decode_layer/dev/h145_wgs_merged.py
+full b16 q8: max|d| 3.125e-02 (886 elems differ) ; max|d| 1.739e-02 (3068 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+full b32 q8: max|d| 2.344e-02 (1901 elems differ) ; max|d| 2.719e-02 (6832 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b16 q8: max|d| 2.344e-02 (1601 elems differ) ; max|d| 2.741e-02 (5406 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b32 q8: max|d| 3.125e-02 (1834 elems differ) ; max|d| 2.660e-02 (6779 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b1 q1: max|d| 0.000e+00 (0 elems differ) ; max|d| 0.000e+00 (0 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+### muse_decode_layer/dev/h145_wgs_merged.py
+full b16 q8: max|d| 3.125e-02 (849 elems differ) ; max|d| 1.915e-02 (2928 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+full b32 q8: max|d| 2.344e-02 (2261 elems differ) ; max|d| 2.719e-02 (8302 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b16 q8: max|d| 2.344e-02 (1315 elems differ) ; max|d| 2.741e-02 (4425 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b32 q8: max|d| 3.125e-02 (1839 elems differ) ; max|d| 2.660e-02 (6790 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b1 q1: max|d| 1.562e-02 (12 elems differ) ; max|d| 7.818e-03 (1011 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+DONE
