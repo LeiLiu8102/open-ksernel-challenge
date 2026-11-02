@@ -1,0 +1,14 @@
+WGS compiled+packed 2s, SC6 range check True
+WGS G1 us (cold L2, paired median21; x = ratio to the production G1 plan; err = rel L2 vs production)
+WGS case      routes act max |    prod |      rr         x |     stk         x |    stk+sc6      x | err rr/stk/sc6
+WGS cal256      393  18  99 |   187.2 |   134.8  0.719 |   133.5  0.711 |   134.0  0.715 | 0e+00 / 0e+00 / 0e+00
+WGS cal128      195  15  41 |   127.6 |   108.2  0.848 |   107.4  0.841 |   108.8  0.852 | 0e+00 / 0e+00 / 0e+00
+WGS hot         256   4  64 |    95.1 |    42.5  0.446 |    42.9  0.451 |    42.9  0.450 | 0e+00 / 0e+00 / 0e+00
+WGS cold         32  16   2 |   103.1 |    93.2  0.901 |    93.0  0.899 |    91.6  0.885 | 0e+00 / 0e+00 / 0e+00
+WGS full compiled+packed 2s, SC6 True
+WGS FULL MoE us (route+G1+G2+finalize; cold L2 paired median21; x = ratio to the production plan; err = rel L2 of the output)
+WGS case      routes act |  prod full |  wgs full      x | G1 prod  wgs      x | G2 prod  wgs      x | err
+WGS cal256      393  18 |     297.3 |     235.9  0.794 |  188.2  135.1  0.718 |  100.4   95.9  0.956 | 6.6e-05
+WGS cal128      195  15 |     191.7 |     177.5  0.927 |  128.2  108.9  0.849 |   71.5   65.5  0.897 | 3.6e-05
+WGS hot         256   4 |     167.4 |      94.1  0.562 |   95.8   43.2  0.449 |   55.3   45.2  0.815 | 6.1e-05
+WGS cold         32  16 |     169.3 |     147.0  0.866 |  102.9   92.3  0.896 |   61.3   53.8  0.879 | 1.4e-05
