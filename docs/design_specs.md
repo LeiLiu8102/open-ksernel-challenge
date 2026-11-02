@@ -7,6 +7,8 @@ copied; implement from scratch. Sources: [kM] github.com/keell0renz/muse-open-ke
 github.com/trxphxle/okc-2026-muse-kernels @72db638 README; [aR] alygg77 `RESULTS.md`. Line numbers are approximate (+-5). head_dim is 64.
 Ours: g17 = `dev/h92_g17.py`, `dev/h93_g17full.py`; H94 closure in EXPERIMENTS.md:1103.
 
+Status 2026-11-01 (what each spec gave us, measured): Spec 1 shipped (W01-W06, `dev/wgs_merged.py`, S06/S07 1.765x; H200 merged/production cal256 0.659, cal128 0.825); its structure (unit granularity, 1 CTA/SM with 108 KB in flight, early slot release, phase merge) carried the gain, its micro-items did not transfer (KPERM3 no gain in our layout, dq4 bound 0.3-2.2%, all-CTA stream-K and dynamic tails negative, SC6 -1..-2%). Spec 1b (skinny units, T<=16) in progress as W07. Spec 2 closed (H132/H134/H136: token-as-A re-reads x per row group, loses at T>=8; the public gain there is the fused dense chain, pooler+router and deferred normalisation by linearity, not the GEMV core; that chain idea is open). Spec 3 neutral for us (H131 late trigger negative, H70 PDL chain within noise, own boundary kernels lose to the vendor cluster kernel). Spec 4 step 1 works (+0.4-0.8% H100, H138 check 1.6831x) but failed the judge's determinism recheck with `red` atomics (H139/H141): needs a fixed-order merge; step 2 (wst-style verify kernel) not attempted. Rule drawn from this: AGENTS.md "Structure over micro-tuning".
+
 ## Spec 1. MoE "WGS": persistent RS-wgmma kernel for T >= 17 (d32, v16, v32)
 
 Dispatch [kM:142-160]: T<=4 TINY, <=8 TINY2, <=16 MID are skinny mma.sync builds (spec 1b below); T>=17 is WGS. Same source, compile-time variants.
