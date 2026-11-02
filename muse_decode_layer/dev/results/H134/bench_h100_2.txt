@@ -1,0 +1,5 @@
+sk2 bench: replay floor 4.06 us; packs qkv_gate 28.3 MB esc 2561, o 12.6 MB esc 968, pooler 50.3 MB esc 4676, unpooler_s 6.3 MB esc 399, unpooler 50.3 MB esc 3202
+sk2 T=1: prod/sk2 us per GEMM: qkv_gate 12.0/11.7(nt3ns5) | o 5.3/6.6(nt4ns2) | pooler 18.5/18.7(nt4ns5) | unpooler_s 4.3/5.0(nt1ns6) | sum 40.2/42.0
+sk2 T=8: prod/sk2 us per GEMM: qkv_gate 12.4/14.4(nt3ns5) | o 5.5/8.1(nt4ns2) | pooler 18.8/21.6(nt4ns6) | unpooler_s 4.6/7.2(nt1ns6) | sum 41.4/51.4
+sk2 T=16: prod/sk2 us per GEMM: qkv_gate 13.7/18.1(nt3ns4) | o 6.8/10.9(nt4ns2) | pooler 22.0/26.2(nt4ns5) | unpooler 22.9/25.4(nt8ns3) | sum 65.5/80.7
+sk2 T=32: prod/sk2 us per GEMM: qkv_gate 15.1/25.6(nt3ns4) | o 6.1/18.7(nt8ns2) | pooler 24.1/36.8(nt4ns3) | unpooler 22.9/34.5(nt8ns2) | sum 68.2/115.5

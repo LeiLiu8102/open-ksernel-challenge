@@ -1426,3 +1426,11 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-h133 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --file dev/h133_t16.py --scored --seed S`, alternated with h128_compose, seeds 20261023 and 777, two reps each; `dev/results/H133/ab.txt`.
 - Result (decode 16 load us, h128 -> h133): seed 20261023 13494/13499 -> 13767/13771 (+2.0%); seed 777 14481/14466 -> 14639/14657 (+1.1%); other loads unchanged. Geomean 1.6047/1.6063 -> 1.6006/1.5981.
 - Decision: closed, slower in-layer on both seeds (isolated MoE numbers overstate and here change sign); T16 stays (mf,1,1,4).
+
+## H134 — sk2 dense (spec 2) all four shapes x T 1/8/16/32: H100 table and H200 sweep check
+
+- Date: 2026-11-01 PT. Question: does the TMA-ring 12-bit GEMV beat production per GEMM on the H200 (gate: pooler m=1 <= 14.0 us, four GEMMs at T=16 <= 45 us)? The H100 is DRAM-bound at T=1 (pooler 50 MB ~17 us) and cannot rank it.
+- Change: `dev/sk2_core.py` (kernel with x by TMA box through a by-value `__grid_constant__` tensor map, TOKR 8/16/32, NT 1-8, runtime ring depth, PDL variant: 2 pre-wait weight stages, x after `griddepcontrol.wait`, `launch_dependents` right after the last weight stage issue; correct for all five shapes (qkv 2304x8192 NT3, o 8192x1024, pooler, unpooler slice 1024x4096 NT1, unpooler 8192x4096 NT8) at T 1/8/16/32, PDL on/off, rel err 1.7e-3 = bf16 rounding; escapes 0.010-0.014%); `dev/make_sk2_file.py` embeds it plus a prepare() sweep (`BENCH_SK2`, paired cold-L2 graph replay, rings and NT options) into `dev/h134_sk2_sweep.py` (= h128_compose + sweep, 13/13).
+- H100 (us per GEMM, prod / best sk2): T1 qkv 11.9/11.5, o 5.2/6.4, pooler 18.3/18.6, unpooler(1024) 4.2/4.9, sum 39.5/41.4; T8 sum 40.8/50.5; T16 65.0/79.7; T32 67.6/114.4 (x streaming through smem per CTA and the per-stage chain cost +2..+4 us per GEMM at T8, +4..+13 at T16-32).
+- Command: `python3 tools/okc_submit.py muse_decode_layer check H134 --file dev/h134_sk2_sweep.py`.
+- Result: pending.

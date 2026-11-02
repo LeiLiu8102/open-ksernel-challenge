@@ -1,0 +1,8 @@
+waiting for the GPU lock (0s), held by: decode-wgs-w01 pid 95165 since 01:59:16
+waiting for the GPU lock (30s), held by: decode-wgs-w01 pid 95165 since 01:59:16
+waited 53s for the GPU lock
+sk2 bench: replay floor 4.14 us; packs qkv_gate 28.3 MB esc 2561, o 12.6 MB esc 968, pooler 50.3 MB esc 4676, unpooler_s 6.3 MB esc 399, unpooler 50.3 MB esc 3202
+sk2 T=1: prod/sk2 us per GEMM: qkv_gate 11.8/12.2 | o 5.1/5.9 | pooler 18.1/18.1 | unpooler_s 4.1/4.3 | sum 39.2/40.5
+sk2 T=8: prod/sk2 us per GEMM: qkv_gate 12.1/14.7 | o 5.5/7.6 | pooler 18.8/21.4 | unpooler_s 4.5/6.6 | sum 41.0/50.4
+sk2 T=16: prod/sk2 us per GEMM: qkv_gate 13.6/18.0 | o 6.6/10.4 | pooler 22.0/26.1 | unpooler 22.8/25.1 | sum 64.9/79.5
+sk2 T=32: prod/sk2 us per GEMM: qkv_gate 15.1/25.2 | o 5.8/25.9 | pooler 23.7/36.3 | unpooler 22.6/33.8 | sum 67.3/121.3
