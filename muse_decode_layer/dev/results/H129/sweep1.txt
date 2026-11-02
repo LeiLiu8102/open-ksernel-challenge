@@ -1,0 +1,18 @@
+  correctness NB=2 P=2 COLD=1 NR=64 KC=256 : max|diff|=6.395e-14 ref max 1.405e-07 -> PASS
+  correctness NB=3 P=2 COLD=1 NR=128 KC=128 : max|diff|=4.263e-14 ref max 8.772e-08 -> PASS
+  correctness NB=3 P=2 COLD=1 NR=128 KC=64 : max|diff|=2.487e-14 ref max 7.133e-08 -> PASS
+NB=2 P=2 COLD=1 CTAs/SM=2 NR=128 KC=128 : 1100.9 us | 2.01 TB/s-equiv | 15.4 v/clk/SM @1.98GHz | 17.9 v/clk/SM by clock64 (sm clk 1.70 GHz) smem 80 KB
+NB=2 P=1 COLD=1 CTAs/SM=2 NR=128 KC=128 : 1123.1 us | 1.97 TB/s-equiv | 15.1 v/clk/SM @1.98GHz | 17.2 v/clk/SM by clock64 (sm clk 1.74 GHz) smem 80 KB
+NB=2 P=2 COLD=1 CTAs/SM=2 NR=64 KC=256 : 1432.6 us | 1.55 TB/s-equiv | 11.8 v/clk/SM @1.98GHz | 13.5 v/clk/SM by clock64 (sm clk 1.74 GHz) smem 96 KB
+NB=2 P=2 COLD=1 CTAs/SM=2 NR=128 KC=64 : 1149.8 us | 1.93 TB/s-equiv | 14.7 v/clk/SM @1.98GHz | 17.1 v/clk/SM by clock64 (sm clk 1.71 GHz) smem 40 KB
+NB=3 P=2 COLD=1 CTAs/SM=2 NR=128 KC=64 : 1248.4 us | 1.77 TB/s-equiv | 13.6 v/clk/SM @1.98GHz | 16.0 v/clk/SM by clock64 (sm clk 1.68 GHz) smem 56 KB
+NB=3 P=2 COLD=1 CTAs/SM=2 NR=64 KC=128 : 1506.8 us | 1.47 TB/s-equiv | 11.2 v/clk/SM @1.98GHz | 12.5 v/clk/SM by clock64 (sm clk 1.78 GHz) smem 64 KB
+NB=2 P=2 COLD=1 CTAs/SM=2 NR=64 KC=128 : 1429.3 us | 1.55 TB/s-equiv | 11.9 v/clk/SM @1.98GHz | 13.3 v/clk/SM by clock64 (sm clk 1.76 GHz) smem 48 KB
+NB=3 P=2 COLD=1 CTAs/SM=1 NR=128 KC=128 : 721.6 us | 1.53 TB/s-equiv | 11.7 v/clk/SM @1.98GHz | 13.4 v/clk/SM by clock64 (sm clk 1.74 GHz) smem 112 KB
+NB=3 P=2 COLD=1 CTAs/SM=1 NR=128 KC=256 : 745.2 us | 1.49 TB/s-equiv | 11.4 v/clk/SM @1.98GHz | 13.0 v/clk/SM by clock64 (sm clk 1.73 GHz) smem 224 KB
+NB=2 P=2 COLD=1 CTAs/SM=1 NR=128 KC=256 : 671.5 us | 1.65 TB/s-equiv | 12.6 v/clk/SM @1.98GHz | 14.5 v/clk/SM by clock64 (sm clk 1.73 GHz) smem 160 KB
+NB=2 P=2 COLD=1 CTAs/SM=2 NR=64 KC=64 : 1533.7 us | 1.44 TB/s-equiv | 11.0 v/clk/SM @1.98GHz | 12.3 v/clk/SM by clock64 (sm clk 1.77 GHz) smem 24 KB
+NB=4 P=2 COLD=1 CTAs/SM=2 NR=64 KC=64 : 1558.5 us | 1.42 TB/s-equiv | 10.9 v/clk/SM @1.98GHz | 12.3 v/clk/SM by clock64 (sm clk 1.75 GHz) smem 40 KB
+NB=3 P=2 COLD=1 CTAs/SM=3 NR=64 KC=64 : 2200.7 us | 1.51 TB/s-equiv | 11.6 v/clk/SM @1.98GHz | 13.7 v/clk/SM by clock64 (sm clk 1.67 GHz) smem 32 KB
+NB=2 P=2 COLD=1 CTAs/SM=2 NR=128 KC=128 XLOAD=0: 1015.8 us | 2.18 TB/s-equiv | 16.7 v/clk/SM @1.98GHz | 20.2 v/clk/SM by clock64 (sm clk 1.64 GHz) smem 80 KB
+NB=2 P=2 COLD=0 CTAs/SM=2 NR=128 KC=128 : 1070.0 us | 2.07 TB/s-equiv | 15.8 v/clk/SM @1.98GHz | 18.4 v/clk/SM by clock64 (sm clk 1.70 GHz) smem 80 KB
