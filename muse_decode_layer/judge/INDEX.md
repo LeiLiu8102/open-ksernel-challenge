@@ -40,3 +40,4 @@ Archived by `tools/okc_archive.py`; one JSON per terminal job in this folder. Ti
 | `a5093b95a7754d0e` | check | 11-01 20:19 | passed | 1.7046x | [1.679, 1.730] | decode 1 1.810, decode 16 1.687, decode 32 1.574, verify 1 1.851, verify 16 1.568, verify 32 1.759 |
 | `e4da45368d814ddc` | run | 11-01 20:42 | passed | 1.7078x | [1.682, 1.733] | decode 1 1.832, decode 16 1.702, decode 32 1.551, verify 1 1.888, verify 16 1.545, verify 32 1.760 |
 | `be0362f5651440ac` | check | 11-01 21:20 | passed | 1.7510x | [1.725, 1.777] | decode 1 1.835, decode 16 1.702, decode 32 1.551, verify 1 1.889, verify 16 1.739, verify 32 1.812 |
+| `86b80e3e8456457f` | run | 11-01 21:41 | passed | 1.7650x | [1.739, 1.792] | decode 1 1.836, decode 16 1.715, decode 32 1.569, verify 1 1.882, verify 16 1.745, verify 32 1.863 |

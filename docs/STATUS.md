@@ -1,12 +1,14 @@
-# Handoff 2026-11-01 21:00 PST (executor rotation; supersedes the 18:25 note)
+# Handoff 2026-11-02 (executor session after the rotation; supersedes the 21:00 note)
 
-- Judged best: S05 1.683x (`dev/h128_compose.py`; submission.py = S05). S06 (`dev/h143_wgs_s06.py` = S05 + two-launch WGS MoE on T=256) was checked at 1.7046x [1.679, 1.730] (H143) and submitted (job e4da45368d814ddc, see EXPERIMENTS.md S06 for the scored result); if it is better, sync submission.py to `dev/versions/S06.py`.
-- WGS: H140 (H200) full path vs production cal256 x0.794, cal128 x0.927, hot x0.562, cold x0.866. H144 (`dev/h144_wgs_t128.py`: two-launch, T=256+128) and H145 (`dev/h145_wgs_merged.py`: the W05 merged persistent kernel, T=256+128, per-bucket correctness gate, bench table in prepare) pass 13/13 on the H100, scored +0.9% (H145) over H143; neither has been sent to the judge. Next: check H145 (set `WGS_BENCH` off for a scored file: the bench compiles two more modules; prepare was 65 s before WGS, NVRTC ~25 s per module), read the merged table (H100: cal256 .839, cal256f .825, cal128 .965, cal128f .980), submit if not below S06. The merged kernel needs `dev/h141_determinism.py` first.
-- H139 lesson: fp32 atomic order nondeterminism hits the judge's per-repetition routing tolerance (0.05 biased score; verify 32 full, repetition 6 failed). Any change that adds atomics must pass `dev/h141_determinism.py` (12 repetitions, count differing elements against the S05 baseline 2.4-8.6 K) before a check. The additive attention merge (H138/H139, +0.5..0.8% on the H100) is parked for that reason.
-- Closed this session: SS/swap MoE (H127/H129), boundary fold (H130), late PDL trigger (H131), sk2 12-bit TMA GEMV incl. split-K (H132/H134/H136: x re-read per CTA, loses at T>=8, ~equal at T1), qkv T1 gap (H137: ~3 us non-transport tail in every kernel), T16 plan mf213 (H133).
-- Judge: today (UTC day from 16:00 PST) 8 checks + 2 submits used, 12 checks + 8 submits left, project cap 20 jobs per PT day.
-- H100: root partition 91% (3.8 GB free) after removing my finished decode-* workspaces; only `decode-h145` remains; do not touch ~/okc-venv; other problems' attn-/bf16-/moe- workspaces (~1 GB) are old.
-- Policy: learn designs from docs/research_notes.md / design_specs.md; never copy public code or run it as a control arm. Disk and `okc_submit` intent: a 429 leaves an intent file in `.git/`; after proving no job was accepted it can be moved aside (copy kept in dev/results/H100/).
+- Judged best: **S07 1.765x** [1.739, 1.792] (job 86b80e3e8456457f, rank 561; `dev/h146_wgs_merged_scored.py`; submission.py = `dev/versions/S07.py`). S07 = S05 + W05 merged persistent WGS MoE kernel on T=256 and T=128 (per-bucket correctness gate, fallback to production), bench off. Chain: S05 1.683x -> S06 1.708x (two-launch WGS, T=256, job e4da45368d814ddc) -> H145 check 1.751x (job be0362f5651440ac) -> S07. Gap to the top-10 bar (2.38x on 10-31): 35%.
+- H145 check H200 WGS table (x production): cal256 merged 0.659 (two-launch 0.757), cal128 0.825 (0.942), cal256f 0.717, cal128f 0.818, hot 0.510, cold 0.843. v16 sliding/full 339.8/468.6 -> 285.2/422.0 us, v32 389.7/675.9 -> 368.8/631.2 vs H143. Prepare 69 s with the bench on (NVRTC cached), so no prepare risk.
+- Determinism (W06b, `dev/w06b_determinism.py`, H100, 12 repetitions): elements differing across repetitions on the WGS shapes: h145 within 0.7-1.4x of S05 (full b32 q8 1901-2261 vs 2292; sliding b32 1834 vs 1588; sliding b16 1315-1601 vs 1166; full b16 849-886 vs 929); h143 (S06) lower. The only fp32 order dependence added is the per-route `red_add(ssum)` (SMAXS=1: no fixup path), same class as production's `ss`. No judge recheck failure in S06/S07.
+- W07a: H100 calibrated routing for all twelve shapes (`~/okc-cache/wgs_calib.pt`, stats in EXPERIMENTS_WGS.md W07a): T<=32 has 2-7 active experts, max 1-17 routes on one expert; (16,8)/(32,8) picks identical to before, W05 numbers reproduce (cal256 0.835, cal128 0.967). W07 (skinny units for T<=16, mma.sync) not started; design from the supervisor.
+- H139 lesson stays: any new atomic must pass `dev/h141_determinism.py` or `dev/w06b_determinism.py` against the same-session S05 baseline before a check. The additive attention merge (H138/H139) is parked.
+- Judge: UTC day since 16:00 PST on 11-01: 9 checks + 3 submits used (11 checks, 7 submits left); project cap 20 jobs per PT day: 15 used before the 00:00 PST reset.
+- H100 (`lei1liu@89.169.125.75`, fingerprints unchanged, hostname computeinstance-e00ptp7a57z5qkc4t7): root 91% (3.8 GB free), GPU idle, lock free; all decode-* workspaces deleted (none left); only `~/okc-cache/wgs_calib.pt` kept. Do not touch ~/okc-venv.
+- Closed earlier: SS/swap MoE (H127/H129), boundary fold (H130), late PDL trigger (H131), sk2 12-bit TMA GEMV (H132/H134/H136), qkv T1 gap (H137), T16 mf213 (H133).
+- Policy: learn designs from docs/research_notes.md / design_specs.md; never copy public code or run it as a control arm. An `okc_submit` 429 leaves an intent file in `.git/`; after proving no job was accepted it can be moved aside.
 
 # Handoff 2026-11-01 18:25 PST (executor session, Task 1 + H127-H132)
 
@@ -40,7 +42,7 @@ Scope (`AGENTS.md`, reset 2026-10-31): P0 choose every hardcoded plan on the H20
 
 | Problem | Judged best | Board 2026-10-31 (ours / top-10 cutoff / first) | Local candidate |
 |---|---|---|---|
-| muse_decode_layer | S04 `1.6610x` (H75b, 2026-10-31) | rank 599 / `2.380x` / `2.484x` | = judged; no open items |
+| muse_decode_layer | S07 `1.765x` (2026-11-01) | rank 561 / `2.380x` / `2.484x` (10-31) | = judged (submission.py = S07) |
 | muse_moe_w4a16 | S02 `1.8059x` (E04) | rank 661 / `2.593x` / `2.764x` | H40 static `1.018x` over E04 on H100 (H200 parity); WT parked |
 | muse_attention_decode | S03 `1.5875x` (H29) | rank 758 / `2.910x` / `3.339x` | = judged |
 | muse_bf16_proj | S01 `1.2426x` (H16) | rank 801 / `1.605x` / `1.652x` | = judged |

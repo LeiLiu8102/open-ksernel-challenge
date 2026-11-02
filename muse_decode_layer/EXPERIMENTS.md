@@ -1524,4 +1524,4 @@ no production code change; no judge job.
 - Change: `dev/h146_wgs_merged_scored.py` = `dev/h145_wgs_merged.py` with `BENCH_WGS = False` and `WGS_BENCH = False` (only diff; no table in prepare). H100: `bench.py --tests` 13/13, `--scored` geomean 1.6419x (`dev/results/H146/`); determinism W06b passed for h145.
 - Command: `python3 tools/okc_submit.py muse_decode_layer submit S07 --file dev/h146_wgs_merged_scored.py`.
 - Setting: judge submit job 86b80e3e8456457f (snapshot `dev/versions/S07.py`).
-- Result: pending.
+- Result (job 86b80e3e8456457f, scored): 1.765x [1.739, 1.792], 12.82 ms, 13/13, new judged best (S06 1.708x). Shapes us: d1 91.6/102.1, d16 154.6/247.4, d32 186.7/347.0, v1 142.5/146.8, v16 308.5/443.2, v32 376.5/653.6. `submission.py` = `dev/versions/S07.py`.
