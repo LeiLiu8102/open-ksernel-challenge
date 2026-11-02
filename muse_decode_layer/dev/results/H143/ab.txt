@@ -1,0 +1,36 @@
+batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   468.69 us  sglang   697.81 us   1.490x
+batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   757.60 us  sglang  1086.62 us   1.434x
+decode 1            6508.3       12342.9     1.896x
+decode 16          13492.3       21492.6     1.593x
+decode 32          17437.5       24600.8     1.411x
+verify 1           10220.3       18762.8     1.836x
+verify 16          26369.9       39452.4     1.496x
+verify 32          33681.2       49485.2     1.469x
+geometric mean speedup over loads: 1.6066x (H100; the judge's H200 will differ)
+batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   423.04 us  sglang   697.17 us   1.649x
+batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   732.06 us  sglang  1091.78 us   1.492x
+decode 1            6532.1       12331.1     1.888x
+decode 16          13516.5       21516.8     1.592x
+decode 32          17345.4       24532.8     1.414x
+verify 1           10267.2       18921.1     1.843x
+verify 16          26377.2       39442.1     1.495x
+verify 32          31172.9       49538.1     1.589x
+geometric mean speedup over loads: 1.6279x (H100; the judge's H200 will differ)
+batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   469.02 us  sglang   698.08 us   1.487x
+batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   759.42 us  sglang  1090.48 us   1.435x
+decode 1            6532.3       12349.4     1.891x
+decode 16          13523.1       21489.0     1.589x
+decode 32          17452.8       24555.6     1.407x
+verify 1           10213.0       18768.0     1.838x
+verify 16          26362.8       39457.6     1.497x
+verify 32          33725.9       49559.4     1.469x
+geometric mean speedup over loads: 1.6048x (H100; the judge's H200 will differ)
+batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   422.14 us  sglang   694.98 us   1.644x
+batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   733.30 us  sglang  1079.97 us   1.475x
+decode 1            6518.0       12348.5     1.895x
+decode 16          13518.7       21522.0     1.592x
+decode 32          17398.3       24630.8     1.416x
+verify 1           10246.3       18932.6     1.848x
+verify 16          26183.6       39422.5     1.506x
+verify 32          31151.4       49248.4     1.581x
+geometric mean speedup over loads: 1.6304x (H100; the judge's H200 will differ)
