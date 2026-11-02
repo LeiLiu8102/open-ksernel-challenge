@@ -1466,7 +1466,7 @@ no production code change; no judge job.
 - Change: `dev/h138_attn_add.py` = `dev/h128_compose.py` + `AT_ADD_MERGE` (constexpr `ADD` in `_at_attn_kernel`, persistent zeroed workspace); counters, N_MERGE spin-wait protocol unchanged. The sliding-specific `_at_slide_kernel` (d1, d16 plans) keeps its merge; no cp.reduce.async.bulk (not available in Triton), relaxed `red` atomics instead.
 - Command: H100 `tools/h100/bench.py ... --tests` (13/13) and `--scored` alternated with h128_compose, 2 reps; `dev/results/H138/ab.txt`; then `python3 tools/okc_submit.py muse_decode_layer check H138 --file dev/h138_attn_add.py`.
 - H100 result (geomean 1.6077/1.6051 -> 1.6138/1.6137, +0.4-0.5%): decode1 6515/6529 -> 6478/6478 (-0.6%), decode32 17457 -> 17370 (-0.5%), verify1 10269/10287 -> 10026/10094 (-2.4/-1.9%), verify16 -0.6%, d16s/d32s layer -0.3..-0.8 us; not near the spec gate (the merge is a small part of the 15.2 / 23.3 us).
-- Result: pending.
+- Result (job da2f2e0500134b00, H200): check 1.6831x [1.658, 1.709] (same plans without the merge change: checks 1.6569 / 1.6665, scored S05 1.683); shapes (us) d1 92.6/102.5, d16 164.0/238.9, d32 186.1/350.5, v1 141.8/147.9, v16s 340.5/463.6 (full), v32s 470.5. v1 sliding -2..-4 us against the H128/H134 checks, the rest within noise.
 
 ## H139 — Additive fixed-reference merge also in `_at_slide_kernel` (d1, d16 sliding plans) (check)
 
