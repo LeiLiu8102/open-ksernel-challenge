@@ -29,3 +29,4 @@ Written by `tools/okc_submit.py`; results are archived by `tools/okc_archive.py`
 | H88 | check | `1a68627666914b78` | 2026-11-01 00:05 PDT | `dev/versions/H88.py` | `45fafdd51ce670fa` |
 | H94 | check | `9dc62baecebe4382` | 2026-11-01 00:18 PDT | `dev/versions/H94.py` | `5b520315702ec3c2` |
 | H100 | check | `2b5fcdbd92ed4f98` | 2026-11-01 16:10 PST | `dev/versions/H100.py` | `dd946e01637da108` |
+| H100b | check | `ecc4d07541ce4cd1` | 2026-11-01 16:51 PST | `dev/versions/H100b.py` | `adc95d07eb7fa6d5` |
