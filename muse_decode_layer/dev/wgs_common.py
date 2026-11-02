@@ -41,7 +41,7 @@ def setup():
     if have_cache:
         sub.DEV = False          # no layer checks: the MoE state is built below
     else:
-        sub.SCORED = [k for k in sub.SCORED if k[:2] in ((16, 8), (32, 8))]
+        pass                     # W07a: all twelve scored shapes (batch 1/16/32 x q_len 1/8 x sliding/full) are calibrated
     state = sub.prepare(weights)
     if have_cache or "mw" not in state:
         k = sub._Kernels()
@@ -64,11 +64,15 @@ def setup():
         torch.save(calib, CACHE)
     calib = torch.load(CACHE)
     out = {}
-    for name, key in KEYS.items():
+    names = dict(KEYS)
+    for key in calib:   # W07a: every cached shape also under b<batch>q<q_len>s|f
+        names.setdefault(f"b{key[0]}q{key[1]}{'s' if key[2] else 'f'}", key)
+    for name, key in names.items():
         if key in calib:
             ids, start, st = calib[key]
             out[name] = (ids.to(dev).to(torch.int32).contiguous(), torch.tensor([start], dtype=torch.int32, device=dev))
-    return dict(sub=sub, ref=ref, weights=weights, mw=mw, dev=dev, sms=state["sms"], calib=out, state=state)
+    return dict(sub=sub, ref=ref, weights=weights, mw=mw, dev=dev, sms=state["sms"], calib=out, state=state,
+                calib_stats={k: v[2] for k, v in calib.items()})
 
 
 def synthetic(dev):

@@ -1,0 +1,10 @@
+setup: prepare 0s cache=True
+merged: regs 96 local 56 SC6 True
+/home/lei1liu/okc-ws/decode-w07a/muse_decode_layer/dev/wgs_merged.py:490: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  mg()
+/home/lei1liu/okc-ws/decode-w07a/muse_decode_layer/dev/wgs_merged.py:483: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  g1()
+/home/lei1liu/okc-ws/decode-w07a/muse_decode_layer/dev/wgs_merged.py:484: DeprecationWarning: ExternalStream is deprecated. Use Stream.from_external() instead to interoperate with external streams that implement the CUDA stream protocol.
+  g2()
+cal256 T256 routes 316 active 19 | FULL prod 286.8 split 257.0 (x0.897) merged 240.1 (x0.835) | kernel only 232.4 route 1.8 fin 6.1 | err merged 2.1e-05/1.7e-05
+cal128 T128 routes 162 active 17 | FULL prod 214.2 split 219.7 (x1.026) merged 207.1 (x0.967) | kernel only 201.5 route 1.1 fin 4.9 | err merged 3.0e-05/2.5e-05
