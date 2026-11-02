@@ -1,0 +1,9 @@
+pooler NT=2 (256 CTAs) T=1: ns2 18.0 us ns3 18.3 us ns4 18.6 us ns6 20.0 us
+pooler NT=2 (256 CTAs) T=8: ns2 21.1 us ns3 20.8 us ns4 20.9 us ns6 25.4 us
+pooler NT=2 (256 CTAs) T=16: ns2 25.4 us ns3 25.1 us ns4 32.1 us ns6 32.4 us
+pooler NT=4 (128 CTAs) T=1: ns2 17.8 us ns3 17.8 us ns4 18.1 us ns6 18.3 us
+pooler NT=4 (128 CTAs) T=8: ns2 22.3 us ns3 21.2 us ns4 20.9 us ns6 21.2 us
+pooler NT=4 (128 CTAs) T=16: ns2 27.9 us ns3 25.7 us ns4 25.2 us
+pooler NT=8 (64 CTAs) T=1: ns2 18.9 us ns3 19.1 us
+pooler NT=8 (64 CTAs) T=8: ns2 23.3 us ns3 22.1 us
+pooler NT=8 (64 CTAs) T=16: ns2 29.2 us ns3 26.8 us

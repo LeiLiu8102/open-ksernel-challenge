@@ -1,0 +1,8 @@
+pooler TOKR=8 real rows T=1: ns3 18.0 us ns5 18.5 us
+pooler TOKR=8 real rows T=2: ns3 18.5 us ns5 18.9 us
+pooler TOKR=8 real rows T=4: ns3 19.3 us ns5 19.6 us
+pooler TOKR=8 real rows T=8: ns3 21.5 us ns5 21.7 us
+pooler TOKR=16 real rows T=1: ns3 18.2 us ns5 18.7 us
+pooler TOKR=16 real rows T=16: ns3 27.1 us ns5 26.9 us
+pooler TOKR=32 real rows T=1: ns3 23.6 us
+pooler TOKR=32 real rows T=32: ns3 37.6 us
