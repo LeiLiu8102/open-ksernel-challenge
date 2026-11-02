@@ -1525,3 +1525,10 @@ no production code change; no judge job.
 - Command: `python3 tools/okc_submit.py muse_decode_layer submit S07 --file dev/h146_wgs_merged_scored.py`.
 - Setting: judge submit job 86b80e3e8456457f (snapshot `dev/versions/S07.py`).
 - Result (job 86b80e3e8456457f, scored): 1.765x [1.739, 1.792], 12.82 ms, 13/13, new judged best (S06 1.708x). Shapes us: d1 91.6/102.1, d16 154.6/247.4, d32 186.7/347.0, v1 142.5/146.8, v16 308.5/443.2, v32 376.5/653.6. `submission.py` = `dev/versions/S07.py`.
+
+## H147 — W07 thin-unit MoE kernel: H200 table for T = 1/8/16/32 (check, kernel_fn = S07)
+
+- Date: 2026-11-02 PT. Question: on the H200, does the thin-unit persistent kernel (`dev/wgs_skinny.py`, W07/W08: 36,864 B unit = 16-row tile x full K, 8 mma.sync warps, G1+G2 in one launch; H100 full path x0.89-0.91 at T1/T8 on a clean L2, x0.97-1.0 T16, x1.18 T32 from the duplicate W of two-job hot experts) beat production's bucket plans (T1/T8: merged kernel + PDL geometry; T16/T32 merged) as route + kernel + finalize, isolated, cold L2?
+- Change: `dev/h147_skinny_check.py` = S07 (`dev/versions/S07.py`, kernel_fn and plans unchanged) + `_bench_wgs_skinny` block (`dev/wgs_bench_h200.py --emit`, 1.1 K chars) in the DEV list after the calib step; `BENCH_SK` on, `BENCH_WGS` off. Variants per row: A 3-slot ring, B 4 slots (NSLOT=4), C L2 prefetch of 4 G2 units per CTA after the last G1 issue. Rows: calibrated T1/T8/T16/T32 (sliding and full) + hot8 (8 tokens, one expert) + cold16 (16 experts x 1 route). H100 dry run: 13/13, table printed (`dev/results/H147/h100_table.txt`).
+- Command: `python3 tools/okc_submit.py muse_decode_layer check H147 --file dev/h147_skinny_check.py`.
+- Result: pending.
