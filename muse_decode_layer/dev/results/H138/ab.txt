@@ -1,0 +1,80 @@
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours   100.58 us  sglang   194.75 us   1.935x
+batch 1, ctx 80000, layer full, page 1, dist soft, local_start 0 ours   118.00 us  sglang   211.70 us   1.794x
+batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft, local_start 224 ours   175.82 us  sglang   284.82 us   1.618x
+batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft, local_start 224 ours   337.57 us  sglang   524.48 us   1.551x
+batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft, local_start 224 ours   227.15 us  sglang   302.42 us   1.329x
+batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft, local_start 0 ours   438.02 us  sglang   667.55 us   1.525x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 0 ours   163.06 us  sglang   300.74 us   1.842x
+batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft, local_start 96 ours   173.01 us  sglang   318.59 us   1.843x
+batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 224 ours   392.42 us  sglang   594.96 us   1.517x
+batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   519.18 us  sglang   756.98 us   1.459x
+batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   469.07 us  sglang   697.58 us   1.485x
+batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   758.32 us  sglang  1091.31 us   1.440x
+load            ours (us)   sglang (us)   speedup
+decode 1            6514.5       12345.7     1.895x
+decode 16          13489.0       21493.2     1.593x
+decode 32          17457.2       24592.0     1.409x
+verify 1           10268.7       18931.3     1.844x
+verify 16          26358.1       39479.8     1.498x
+verify 32          33710.4       49549.9     1.470x
+geometric mean speedup over loads: 1.6077x (H100; the judge's H200 will differ)
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours   100.51 us  sglang   194.64 us   1.935x
+batch 1, ctx 80000, layer full, page 1, dist soft, local_start 0 ours   115.90 us  sglang   211.17 us   1.819x
+batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft, local_start 224 ours   175.57 us  sglang   284.94 us   1.625x
+batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft, local_start 224 ours   335.02 us  sglang   524.66 us   1.566x
+batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft, local_start 224 ours   226.34 us  sglang   301.41 us   1.329x
+batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft, local_start 0 ours   434.88 us  sglang   668.82 us   1.539x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 0 ours   159.20 us  sglang   298.34 us   1.871x
+batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft, local_start 96 ours   168.90 us  sglang   315.58 us   1.866x
+batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 224 ours   390.11 us  sglang   583.89 us   1.496x
+batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   512.86 us  sglang   756.70 us   1.473x
+batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   467.60 us  sglang   695.38 us   1.485x
+batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   756.22 us  sglang  1087.09 us   1.439x
+load            ours (us)   sglang (us)   speedup
+decode 1            6478.0       12332.1     1.904x
+decode 16          13436.5       21501.9     1.600x
+decode 32          17369.5       24565.8     1.414x
+verify 1           10025.5       18772.8     1.872x
+verify 16          26151.0       38966.1     1.490x
+verify 32          33609.2       49380.7     1.469x
+geometric mean speedup over loads: 1.6138x (H100; the judge's H200 will differ)
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours   100.96 us  sglang   194.80 us   1.929x
+batch 1, ctx 80000, layer full, page 1, dist soft, local_start 0 ours   117.81 us  sglang   211.86 us   1.796x
+batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft, local_start 224 ours   175.86 us  sglang   284.98 us   1.621x
+batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft, local_start 224 ours   337.82 us  sglang   524.75 us   1.553x
+batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft, local_start 224 ours   227.14 us  sglang   302.19 us   1.329x
+batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft, local_start 0 ours   438.10 us  sglang   669.57 us   1.526x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 0 ours   163.34 us  sglang   301.06 us   1.842x
+batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft, local_start 96 ours   173.31 us  sglang   318.30 us   1.836x
+batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 224 ours   392.62 us  sglang   593.58 us   1.510x
+batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   521.26 us  sglang   759.36 us   1.462x
+batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   468.51 us  sglang   693.62 us   1.482x
+batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   753.60 us  sglang  1076.96 us   1.430x
+load            ours (us)   sglang (us)   speedup
+decode 1            6529.1       12350.5     1.892x
+decode 16          13494.6       21504.9     1.594x
+decode 32          17457.8       24613.9     1.410x
+verify 1           10286.8       18941.4     1.841x
+verify 16          26400.9       39454.6     1.494x
+verify 32          33609.2       49137.7     1.462x
+geometric mean speedup over loads: 1.6051x (H100; the judge's H200 will differ)
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours   100.56 us  sglang   194.03 us   1.932x
+batch 1, ctx 80000, layer full, page 1, dist soft, local_start 0 ours   115.74 us  sglang   210.78 us   1.819x
+batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft, local_start 224 ours   175.94 us  sglang   284.96 us   1.620x
+batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft, local_start 224 ours   335.42 us  sglang   523.84 us   1.559x
+batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft, local_start 224 ours   226.35 us  sglang   301.22 us   1.328x
+batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft, local_start 0 ours   434.98 us  sglang   668.06 us   1.536x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 0 ours   160.58 us  sglang   301.20 us   1.878x
+batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft, local_start 96 ours   169.23 us  sglang   317.47 us   1.875x
+batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 224 ours   392.58 us  sglang   593.98 us   1.512x
+batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   512.45 us  sglang   753.76 us   1.475x
+batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   466.74 us  sglang   691.65 us   1.481x
+batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   754.93 us  sglang  1084.64 us   1.436x
+load            ours (us)   sglang (us)   speedup
+decode 1            6477.7       12298.0     1.899x
+decode 16          13459.8       21489.6     1.597x
+decode 32          17371.8       24545.0     1.413x
+verify 1           10094.2       18934.8     1.876x
+verify 16          26257.7       39383.4     1.500x
+verify 32          33548.7       49170.0     1.466x
+geometric mean speedup over loads: 1.6137x (H100; the judge's H200 will differ)
