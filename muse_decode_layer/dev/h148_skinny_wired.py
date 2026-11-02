@@ -8771,7 +8771,7 @@ def _wgs_setup(state, weights, t0):
 
 SK_ON = True
 SK_PDL = True      # programmatic stream serialization for the thin-unit kernel and its finalize (the production chain at T <= 8)
-SK_BUCKETS = ((1, (1, 1, True)), (8, (1, 8, True)), (16, (16, 1, True)), (32, (32, 1, True)), )   # (bucket, calibrated shape key) that ship on the thin-unit kernel
+SK_BUCKETS = ((1, (1, 1, True)), (8, (1, 8, True)), (16, (16, 1, True)), )   # (bucket, calibrated shape key) that ship on the thin-unit kernel
 SK_FLAGS = ()
 SK_NSLOT = 3
 
