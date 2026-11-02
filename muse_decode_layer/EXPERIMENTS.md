@@ -1393,3 +1393,11 @@ no production code change; no judge job.
 - Command: `OKC_WS=decode-h130 tools/h100/run.sh --lock python muse_decode_layer/dev/h130_prologue_cost.py`; evidence `dev/results/H130/`.
 - Result (us, net of the 4.0 us replay floor; vendor boundary | prologue alone at G = 66/132/264/528 CTAs): T1 3.4 | 7.3 / 7.4 / 11.8 / 20.5; T8 3.6 | 25 / 26 / 38 / 63; T16 2.2 | 46 / 47 / 67 / 109. Cost scales with CTAs x rows (L2-to-SM bytes: 80 KB + 48 KB x (T-1) per CTA), not with latency.
 - Decision: closed at gate 0. The prologue alone is 2.1x the boundary at T1 with only 66 CTAs (the pooler runs several hundred) and 7-30x at T8/T16, so a fold cannot reach the >=3% gate even if the GEMV's weight prefetch hides all of it (the prologue shares the same L2-to-SM bandwidth the weight stream needs). The pre-expert norm fold into G1 staging has the same per-CTA re-read problem (T x 8 KB per CTA over hundreds of CTAs) and is not built. Boundary stays vendor.
+
+## H128 — Composed small MoE-geometry ingredients (T1/T8 acc2, T16 mf114, T32 mf214) as S05 candidate (check)
+
+- Date: 2026-11-01 PT. Question: H100's in-layer H200 table put four plan changes at -0.4..-1.8% with the same sign on both shapes of their bucket (below the 2% bar alone); do they compose into a check not below S04's 1.6610x (LEARNINGS 2026-10-25: retain small credible ingredients before composed promotion)?
+- Change: `dev/h128_compose.py` = `dev/h100_compose.py` (all benches off) with `HARD["mw_plans"]`: T1 merged (mf,1,1,3) + geo (8,4,MOE_ACC2=1); T8 (mf,1,1,4) + the same geo; T16 (mf,1,1,4); T32 (mf,2,1,4); T128/T256 unchanged.
+- Command: `OKC_WS=decode-h128 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --file dev/h128_compose.py --tests` (13/13), `--scored` vs `dev/h100_compose.py` back to back, then `python3 tools/okc_submit.py muse_decode_layer check H128 --file dev/h128_compose.py`.
+- H100 scored (geomean 1.6068x vs 1.5962x, +0.7%): decode1 6521 vs 6665 us (-2.2%), decode16 13503 vs 13601 (-0.7%), decode32 17419 vs 17670 (-1.4%), verify1 10202 vs 10299 (-0.9%), verify16/32 unchanged.
+- Result: pending.
