@@ -483,12 +483,12 @@ class _SkRun:
             self.fn((self.grid,), (288,), self.args, shared_mem=self.smem)
 
 
-_SK_VARIANTS = {"A": (3, ()), "B": (4, ("-DNSLOT=4",)), "C": (3, ("-DL2PF=4",))}
+_SK_VARIANTS = {"A": (3, ()), "B": (4, ("-DNSLOT=4",)), "C": (3, ("-DL2PF=4",)), "D": (3, ("-DNOCOMP=1",))}
 
 
 def _bench_wgs_skinny(state, weights, t0):
     """W07: route + thin-unit persistent kernel (G1+G2 in one launch) + finalize vs the production plan of the bucket (T = 1/8/16/32), cold L2
-    paired (median of 21). A = default (3 slots), B = 4 slots, C = L2 prefetch of 4 G2 units per CTA after the last G1 issue."""
+    paired (median of 21). A = default (3 slots), B = 4 slots, C = L2 prefetch of 4 G2 units per CTA after the last G1 issue, D = no decode/mma (wrong output, transport bound)."""
     if not BENCH_SK or "mw" not in state or cp is None:
         return
     import statistics
@@ -527,7 +527,7 @@ def _bench_wgs_skinny(state, weights, t0):
     cases += [("hot8", 8, torch.tensor([[0] + nonlocal_ for t in range(8)], dtype=torch.int32, device=dev), z),
               ("cold16", 16, torch.tensor([[t] + nonlocal_ for t in range(16)], dtype=torch.int32, device=dev), z)]
     names = list(runs)
-    lines = ["WGS-SK MoE us (route + thin-unit kernel + finalize vs production plan; cold L2 paired med21; x = ratio; A 3 slots, B 4 slots, C +L2 prefetch G2)",
+    lines = ["WGS-SK MoE us (route + thin-unit kernel + finalize vs production plan; cold L2 paired med21; x = ratio; A 3 slots, B 4 slots, C +L2 prefetch G2, D no decode/mma = transport bound)",
              "WGS-SK case   T rts act|   prod |" + "|".join(f"  {n}      x" for n in names) + "| err A"]
     for name, T, ids, start in cases:
         m = ids.shape[0]
