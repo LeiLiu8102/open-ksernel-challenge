@@ -1482,3 +1482,11 @@ no production code change; no judge job.
 - Change: `dev/h141_determinism.py` (same input, 12 repetitions, outputs compared bitwise).
 - Result: see H139. Elements that differ across repetitions (full b32 q8 / full b16 / sliding b32 q8 / sliding b1): S05 plans 2396-8551 / 296-1062 / 1688-5905 / 12-1011; h139 10179-23826 / 7757-13840 / 1587-5622 / 12-1011. Max |d| unchanged (2.3e-2..3.1e-2).
 - Decision: fp32 `red` atomics in the attention merge (H138/H139) raise the nondeterminism ~4x on full-attention shapes; H138's check passed once (1.6831x) but is the same risk class and is not submitted. A deterministic fixed-reference merge (per-split scaled partials summed by the merger in split order, no max exchange) keeps the sign-free scaling but needs the partial reads back; not built. Judge reruns of the S05 plans have so far passed 3 of 3 scored/check runs.
+
+## H140 — WGS MoE (wgs executor's W03/W04 blocks) vs production on the H200: G1 and full path (check)
+
+- Date: 2026-11-01 PT. Question (coordinator, id H136 was already taken here): does the WGS MoE (own implementation of spec 1) beat the production plan on the H200 at calibrated T=256 / T=128 and the hot/cold sets, G1 alone and the full route+G1+G2+finalize path (H100 W04: T=256 -10.7..-14.2%)?
+- Change: `dev/h142_wgs_bench.py` = `dev/h128_compose.py` (S05 kernel_fn, all other benches off) + the self-contained block from `dev/wgs_bench_h200.py --emit` (CUDA source, repack, G1 and full-path benches) wired into prepare() after the calibration; 13/13 on the H100 (prepare 3.1 s there with warm caches).
+- H100 table (not decisive): G1 cal256 178.6 -> 158.0 us (0.888x with sc6), cal128 0.937x, hot 0.509x, cold 0.962x; full path cal256 288.4 -> 257.1 (0.894x), cal128 216.5 -> 218.8 (1.013x), hot 0.612x, cold 0.941x; output err 3-7e-5. The block has no cal256f/cal128f (full-layer shapes) rows.
+- Command: `python3 tools/okc_submit.py muse_decode_layer check H140 --file dev/h142_wgs_bench.py`.
+- Result: pending.
