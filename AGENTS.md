@@ -6,6 +6,11 @@ Five Muse Spark kernel problems, developed on one rented H100 and scored on the 
 
 The user's goal is top-10 on the overall board. The overall board ranks identically to `muse_decode_layer`, so the bar is the decode top-10 cutoff: `2.380x` on 2026-10-31 (first `2.484x`; we are `1.661x` (S04) at rank 599; component boards, top-10 vs ours: MoE `2.59x` vs `1.81x`, attention `2.91x` vs `1.59x`, bf16 `1.61x` vs `1.24x`). Run `okc leaderboard muse_decode_layer` (read-only, no quota) at the start of every session and never plan against a stale leader number. All remaining levers are architecture-level; work goes in stages, no rush, every step solid. Before the deadline (2026-11-04 23:59 PT) any candidate whose check is not below S04 is submitted as usual. Judge budget until 2026-11-01 17:00 PT (UTC day): 3 checks (H78, H79, one held for a possible submit); H100 work fills the rest. Report the gap to the bar in every status update.
 
+Goal in two layers. Near term (to 2026-11-04 23:59 PT): submit every candidate whose check is not below the current judged best.
+Long term: implement the mechanisms of the public designs (`docs/design_specs.md`, from `docs/research_notes.md`) in our own code, first matching the public best (2.264x, keell0renz), then
+looking beyond their stated negative results (they say only structural changes give big steps: weight re-encoding, per-batch-size compilation, stream-K MoE).
+Public-code policy (user decision, 2026-11-01): learn their designs and measured facts only; do not copy their code, do not run their kernels as a control arm; cite sources by repository name.
+
 Component numbers: the H78 calibrated table (component x shape: judge time, real floor, ratio, weighted gain) replaces the earlier figures once it lands; until then H71 (dense 1.1-1.7x) and H73/H74 (MoE 1.26-1.54x under the harness's flat routing, which H78 re-measures under judge-like routing). Cross-cutting fact: the H200 is latency-bound where the H100 is bandwidth-bound (layer 1.16x faster on H200 for 1.43x the bandwidth); the H200 streaming floor is 1.41 us + MB/3.94 TB/s and needs 32-128 KB in flight per SM at 4-8 CTAs/SM (H71).
 
 Stages (decode Backlog keeps the gates and numbers):
