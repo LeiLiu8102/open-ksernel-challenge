@@ -1418,3 +1418,11 @@ no production code change; no judge job.
 - Result: correct first run (rel err 1.66e-3 = bf16 output rounding, T 1/8/16). H100 standalone pooler, TMA x boxes (bench1): T1 prod 17.94 us / sk2 17.90 (ring depth 3-4), T8 18.67 / 21.15, T16 21.78 / 25.8; x via 128 B bulk copies per row (bench2, no tensor map): T1 19.7-22, T8 45.6, T16 79: per-row bulk copies are unusable.
 - Analysis: at T1 both sit at the H100 DRAM floor for 50.3 MB (~17 us), so the H100 cannot rank the two there (the H200 is latency-bound, where deeper in-flight bytes should matter: needs an H200 measurement, not built yet); at T8/16 sk2 pays +3.3/+8 us for streaming the whole x through smem per CTA (16.8 / 33.5 MB L2 traffic over 128 CTAs), the same traffic production reads from L2 with plain loads at a lower cost.
 - Decision: continue, not a result yet. Next: restore the TMA x boxes through a by-value tensor-map kernel parameter (`cuLaunchKernelEx`, as the PDL path already launches), PDL placement, qkv/o/unpooler shapes, pooler+router fusion, then an H200 sweep check inside prepare() for the gate numbers (pooler m=1 vs 14.0 us; four GEMMs at T=16 <= 45 us).
+
+## H133 — In-layer paired A/B of the T16 plan (mf,2,1,3) (isolated -4.3% on the H200 in H100b) vs H128's (mf,1,1,4) (H100)
+
+- Date: 2026-11-01 PT. Question: does the isolated -4.3% survive in-layer (gate >= 2% at decode 16)?
+- Change: `dev/h133_t16.py` = `dev/h128_compose.py` with T16 `{"m": ("mf", 2, 1, 3)}`. 13/13.
+- Command: `OKC_WS=decode-h133 tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --file dev/h133_t16.py --scored --seed S`, alternated with h128_compose, seeds 20261023 and 777, two reps each; `dev/results/H133/ab.txt`.
+- Result (decode 16 load us, h128 -> h133): seed 20261023 13494/13499 -> 13767/13771 (+2.0%); seed 777 14481/14466 -> 14639/14657 (+1.1%); other loads unchanged. Geomean 1.6047/1.6063 -> 1.6006/1.5981.
+- Decision: closed, slower in-layer on both seeds (isolated MoE numbers overstate and here change sign); T16 stays (mf,1,1,4).
