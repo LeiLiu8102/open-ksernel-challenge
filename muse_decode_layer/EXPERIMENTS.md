@@ -1507,6 +1507,7 @@ no production code change; no judge job.
 - Missing: the judge's H200 table for the merged kernel and the in-layer check; no per-bucket A/B of T=128 alone; prepare total time on the judge (bench + setup compile both modules; set `WGS_BENCH=False` / drop `_bench_wgs_merged` from the DEV list for a scored candidate to save about 50 s of NVRTC); run `dev/h141_determinism.py` on it before submitting (the merged kernel's fp32 reds are not bit-reproducible).
 - Determinism (W06b): h145 differs across repetitions 0.7-1.4x as much as S05 on the WGS shapes: passed.
 - Command: `python3 tools/okc_submit.py muse_decode_layer check H145 --file dev/h145_wgs_merged.py` (bench on, to read the H200 table; est. prepare ~165 s vs H143's 69 s).
+- Setting: judge check job be0362f5651440ac (snapshot `dev/versions/H145.py`).
 - Result: pending.
 
 ## S06 — Scored submission of `dev/h143_wgs_s06.py` (S05 + two-launch WGS MoE on the T=256 bucket)
