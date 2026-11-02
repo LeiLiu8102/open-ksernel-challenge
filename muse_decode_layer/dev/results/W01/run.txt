@@ -1,0 +1,7 @@
+wgs_g1: regs 96 local 0 smem 209152
+cal256 T256 routes 316 active 19 max 76 | err 0.00e+00 mismatch 0/1294336 | prod 180.4us x1.000 | wgs 157.7us x0.874 | wgs_main 150.5us x0.834 | 2.27 TB/s (wgs) 1.99 (prod)
+cal128 T128 routes 162 active 17 max 40 | err 0.00e+00 mismatch 0/663552 | prod 146.0us x1.000 | wgs 138.3us x0.945 | wgs_main 132.1us x0.910 | 2.32 TB/s (wgs) 2.20 (prod)
+hot T256 routes 256 active 4 max 64 | err 0.00e+00 mismatch 0/1048576 | prod 96.1us x1.000 | wgs 46.6us x0.486 | wgs_main 41.9us x0.437 | 1.62 TB/s (wgs) 0.79 (prod)
+cold T256 routes 32 active 16 max 2 | err 0.00e+00 mismatch 0/131072 | prod 125.5us x1.000 | wgs 116.4us x0.926 | wgs_main 111.2us x0.887 | 2.59 TB/s (wgs) 2.41 (prod)
+cal256f T256 routes 337 active 19 max 87 | err 0.00e+00 mismatch 0/1380352 | prod 188.3us x1.000 | wgs 156.9us x0.833 | wgs_main 148.4us x0.787 | 2.29 TB/s (wgs) 1.90 (prod)
+cal128f T128 routes 175 active 17 max 46 | err 0.00e+00 mismatch 0/716800 | prod 142.2us x1.000 | wgs 137.4us x0.969 | wgs_main 131.8us x0.930 | 2.34 TB/s (wgs) 2.26 (prod)
