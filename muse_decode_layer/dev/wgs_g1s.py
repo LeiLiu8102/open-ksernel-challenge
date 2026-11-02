@@ -79,6 +79,9 @@ __device__ __forceinline__ I2 make_i2(int a, int b) { I2 r; r.x = a; r.y = b; re
 #ifndef ABL_DQ
 #define ABL_DQ 0
 #endif
+#ifndef ABL_DQ2
+#define ABL_DQ2 0
+#endif
 #ifndef ABL_SCALE
 #define ABL_SCALE 0
 #endif
@@ -203,6 +206,11 @@ __device__ __forceinline__ void g1_seg(float* __restrict__ fix, int* __restrict_
           pin(q);
 #if ABL_DQ
           a[jj][0] = q; a[jj][1] = q ^ s_lo; a[jj][2] = q ^ s_hi; a[jj][3] = q + s_lo;      // ablation: decode removed
+#elif ABL_DQ2          // ablation (wrong output): the op budget of spec's dq4 layout, one shift + one mask per register (7 ALU + 4 HMUL2)
+          a[jj][0] = bmul(q & 0x81C081C0u, s_lo);
+          a[jj][1] = bmul((q << 3) & 0x81C081C0u, s_hi);
+          a[jj][2] = bmul((q << 6) & 0x81C081C0u, s_lo);
+          a[jj][3] = bmul((q >> 3) & 0x81C081C0u, s_hi);
 #else
           a[jj][0] = bmul(q & 0x81C081C0u, s_lo);
           a[jj][1] = bmul((q << 3) & 0x81C081C0u, s_hi);

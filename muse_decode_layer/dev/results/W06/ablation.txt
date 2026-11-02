@@ -1,0 +1,5 @@
+merged kernel (wgs_merged.py), full path us / ratio to production's plan, H100, cold L2 paired; ablations give wrong output (timing only)
+baseline              cal256 240.9 (0.838) cal128 208.0 (0.970) cal128f 207.3 (0.987)
+ABL_DQ2 (dq4 op budget) cal256 235.5 (0.816) cal128 204.8 (0.955) cal128f 206.7 (0.979)
+ABL_DQ  (no decode)     cal256 220.4 (0.766) cal128 190.5 (0.884) cal128f 192.4 (0.910)
+per-stage instruction mix of the shipped N8 loop (SASS, 16 words per thread and stage): 351 instr = LOP3 107, IMAD 66, HMUL2 64, SHF 32, HGMMA 16, WARPGROUP 16, LDS 6, other 44
