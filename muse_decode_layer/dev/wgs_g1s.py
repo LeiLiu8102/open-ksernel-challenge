@@ -62,6 +62,17 @@ __device__ __forceinline__ I2 make_i2(int a, int b) { I2 r; r.x = a; r.y = b; re
 #define UOVH 100
 #endif
 #define GMAXI 160
+#ifndef MODE
+#define MODE 1       // 1: G1 (gate/up rows, SiLU*up epilogue); 2: G2 (down projection, y * gs * (1 + w) and sum of squares)
+#endif
+#if MODE == 1
+#define NUSH 5       // units per job: 8192 rows / 256 = 32
+#define XSHIFT 3     // x row of route p = token p >> 3
+#else
+#define NUSH 4       // 4096 rows / 256 = 16
+#define XSHIFT 0     // x row of route p = row p of the G1 intermediate
+#endif
+#define NU (1 << NUSH)
 #ifndef SC6
 #define SC6 0
 #endif
@@ -111,6 +122,9 @@ __device__ __forceinline__ void red_rel(int* p, int v) {
 __device__ __forceinline__ void red_rlx(int* p, int v) {
   asm volatile("red.relaxed.gpu.global.add.s32 [%0], %1;" :: "l"(p), "r"(v) : "memory");
 }
+__device__ __forceinline__ void red_add(float* p, float v) {
+  asm volatile("red.global.add.f32 [%0], %1;" :: "l"(p), "f"(v) : "memory");
+}
 __device__ __forceinline__ void red4(float* p, float a, float b, float c, float d) {
   asm volatile("red.global.add.v4.f32 [%0], {%1, %2, %3, %4};" :: "l"(p), "f"(a), "f"(b), "f"(c), "f"(d) : "memory");
 }
@@ -137,7 +151,8 @@ template <int N> __device__ __forceinline__ void smr_inc() { asm volatile("setma
 __device__ unsigned long long g_fw[8];
 template <int NT>
 __device__ __forceinline__ void g1_seg(float* __restrict__ fix, int* __restrict__ fcnt, const int* __restrict__ lst,
-                                       u16* __restrict__ inter, u32 sb, u32& ws, u32& wph, u32& xs, u32& xph, int wg, int wq, int lane,
+                                       u16* __restrict__ inter, float* __restrict__ yout, float* __restrict__ ssum, const float* __restrict__ nw1,
+                                       u32 sb, u32& ws, u32& wph, u32& xs, u32& xph, int wg, int wq, int lane,
                                        int tid, float gs, int s0, int s1, int slot, int unit, int chunk, int rows) {
   constexpr int N = 8 * NT;
   float d[NT * 4];
@@ -255,8 +270,9 @@ __device__ __forceinline__ void g1_seg(float* __restrict__ fix, int* __restrict_
     if (wtid == 0) atomicAdd((unsigned long long*)&g_fw[3], 1ull);
 #endif
   }
-  // epilogue: A rows g (gate) and g+8 (up) of tile 16*unit + 4*wg + wq are one intermediate column
   const int g = lane >> 2, t = lane & 3;
+#if MODE == 1
+  // epilogue: A rows g (gate) and g+8 (up) of tile 16*unit + 4*wg + wq are one intermediate column
   const int tile = 16 * unit + 4 * wg + wq;
 #pragma unroll
   for (int nt = 0; nt < NT; ++nt) {
@@ -272,13 +288,50 @@ __device__ __forceinline__ void g1_seg(float* __restrict__ fix, int* __restrict_
       }
     }
   }
+#else
+  // epilogue: z = y * gs * (1 + w) for rows 16*tile + g and + 8 (fp32 by route slot) and the per-route sum of squares
+  const int tile = 16 * unit + 4 * wg + wq;
+  const float w0 = nw1[tile * 16 + g] * gs;
+  const float w1 = nw1[tile * 16 + 8 + g] * gs;
+#pragma unroll
+  for (int nt = 0; nt < NT; ++nt) {
+    float sq[2];
+#pragma unroll
+    for (int h = 0; h < 2; ++h) {
+      const int n = nt * 8 + 2 * t + h;
+      const float z0 = d[4 * nt + h] * w0;
+      const float z1 = d[4 * nt + 2 + h] * w1;
+      sq[h] = z0 * z0 + z1 * z1;
+      if (n < rows) {
+        const int p = lst[chunk * 64 + n];
+        yout[(size_t)p * 4096 + tile * 16 + g] = z0;
+        yout[(size_t)p * 4096 + tile * 16 + 8 + g] = z1;
+      }
+    }
+#pragma unroll
+    for (int h = 0; h < 2; ++h) {
+      float v = sq[h];
+      v += __shfl_xor_sync(FULL, v, 4);
+      v += __shfl_xor_sync(FULL, v, 8);
+      v += __shfl_xor_sync(FULL, v, 16);
+      sq[h] = v;
+    }
+    if (g == 0) {
+#pragma unroll
+      for (int h = 0; h < 2; ++h) {
+        const int n = nt * 8 + 2 * t + h;
+        if (n < rows) red_add(ssum + lst[chunk * 64 + n], sq[h]);
+      }
+    }
+  }
+#endif
 }
 
 extern "C" __global__ void __launch_bounds__(640, 1) wgs_g1s(const char* __restrict__ wl, const float* __restrict__ gsc,
                                                              char* xa, const int* __restrict__ cnt,
                                                              const int* __restrict__ list, const u32* __restrict__ x, int M,
                                                              u16* __restrict__ inter, int* ctl, int* xready, int* fcnt,
-                                                             float* fix, long long* stat) {
+                                                             float* fix, long long* stat, float* yout, float* ssum, const float* nw1) {
   const int tid = threadIdx.x, warp = tid >> 5, lane = tid & 31;
   const int G = gridDim.x, bid = blockIdx.x;
   const u32 sb = (smem_u32(dsm) + 127u) & ~127u;
@@ -356,13 +409,13 @@ extern "C" __global__ void __launch_bounds__(640, 1) wgs_g1s(const char* __restr
         const int ce = s_c[e];
         const int rows = min(64, ce - 64 * chunk);
         const bool valid = (64 * chunk + n) < ce;
-        const int tok = valid ? (list[(size_t)e * M + 64 * chunk + n] >> 3) : 0;
-        s_rm[k] = make_i2(tok | ((int)valid << 10) | (n << 11) | (((rows + 7) >> 3) << 17), (s_xo[e] + 64 * chunk) | (s_jid[e * 8 + chunk] << 16));
+        const int tok = valid ? (list[(size_t)e * M + 64 * chunk + n] >> XSHIFT) : 0;
+        s_rm[k] = make_i2(tok | ((int)valid << 12) | (n << 13) | (((rows + 7) >> 3) << 19), (s_xo[e] + 64 * chunk) | (s_jid[e * 8 + chunk] << 16));
       }
       if (lane == 0) s_nrm = nrm;
     }
     {   // work list of this CTA
-      const int total = J * 32;
+      const int total = J * NU;
 #if SPLIT == 2
       // data-parallel whole units + stream-K tail: the R = total mod G last (lightest) units are cut into S shares, run first
       const int W = total / G, Rm = total - W * G;
@@ -407,8 +460,8 @@ extern "C" __global__ void __launch_bounds__(640, 1) wgs_g1s(const char* __restr
       for (int k = 0; k < nseg; ++k) {
         const I2 sg = s_seg[k];
         const int gu = sg.x & 4095, a0 = (sg.x >> 12) & 31, a1 = sg.x >> 17;
-        const int e = s_job[gu >> 5].x & 31;
-        const char* src = wl + ((size_t)(e * 32 + (gu & 31)) * 16) * W_GB;
+        const int e = s_job[gu >> NUSH].x & 31;
+        const char* src = wl + ((size_t)(e * NU + (gu & (NU - 1))) * 16) * W_GB;
 #if L2PF > 0
         if (k == 0 && lane == 0) {      // DRAM would idle while the consumers write x: pull the next stages into L2
           for (int s = a0 + 3; s < min(a1, a0 + 3 + L2PF); ++s)
@@ -430,14 +483,14 @@ extern "C" __global__ void __launch_bounds__(640, 1) wgs_g1s(const char* __restr
       for (int k = 0; k < nseg; ++k) {
         const I2 sg = s_seg[k];
         const int gu = sg.x & 4095, a0 = (sg.x >> 12) & 31, a1 = sg.x >> 17;
-        const I2 jb = s_job[gu >> 5];
+        const I2 jb = s_job[gu >> NUSH];
         const int rows = (jb.x >> 8) & 127;
         const u32 npad = (u32)((rows + 7) & ~7);
         const char* src = xa + (size_t)jb.y * 16 * 512;
         const u32 bytes = npad * 512;
         if (lane == 0) {
 #ifndef NOXW
-          while (ld_acq(xready + gen * 64 + (gu >> 5)) < (int)npad) asm volatile("nanosleep.u32 32;");
+          while (ld_acq(xready + gen * 64 + (gu >> NUSH)) < (int)npad) asm volatile("nanosleep.u32 32;");
 #endif
           fence_proxy_async_g();
         }
@@ -478,8 +531,8 @@ extern "C" __global__ void __launch_bounds__(640, 1) wgs_g1s(const char* __restr
         v[q] = U4{0u, 0u, 0u, 0u};
         if (kb + q < nrm) {
           const I2 m = s_rm[kb + q];
-          if ((m.x >> 10) & 1) {
-            const u32* p = x + (size_t)(m.x & 1023) * 2048 + 128 * s_ + 32 * lg + 2 * jx + hh;
+          if ((m.x >> 12) & 1) {
+            const u32* p = x + (size_t)(m.x & 4095) * 2048 + 128 * s_ + 32 * lg + 2 * jx + hh;
             v[q].x = p[0]; v[q].y = p[8]; v[q].z = p[16]; v[q].w = p[24];
           }
         }
@@ -491,7 +544,7 @@ extern "C" __global__ void __launch_bounds__(640, 1) wgs_g1s(const char* __restr
       for (int q = 0; q < 4; ++q) {
         if (kb + q < nrm) {
           const I2 m = s_rm[kb + q];
-          const int n = (m.x >> 11) & 63, npad = ((m.x >> 17) & 15) * 8, xrow = m.y & 0xFFFF;
+          const int n = (m.x >> 13) & 63, npad = ((m.x >> 19) & 15) * 8, xrow = m.y & 0xFFFF;
           const size_t off = ((size_t)xrow * 16 + (size_t)s_ * npad) * 512 + (n >> 3) * 4096 + kk * 128 + (n & 7) * 16;
           *(U4*)(xa + off) = v[q];
         }
@@ -515,7 +568,7 @@ extern "C" __global__ void __launch_bounds__(640, 1) wgs_g1s(const char* __restr
   for (int k = 0; k < nseg; ++k) {
     const I2 sg = s_seg[k];
     const int gu = sg.x & 4095, a0 = (sg.x >> 12) & 31, a1 = sg.x >> 17;
-    const I2 jb = s_job[gu >> 5];
+    const I2 jb = s_job[gu >> NUSH];
     const int e = jb.x & 31, chunk = (jb.x >> 5) & 7, rows = (jb.x >> 8) & 127;
 #ifdef STATS
     const long long t_s0 = gtimer();
@@ -528,7 +581,7 @@ extern "C" __global__ void __launch_bounds__(640, 1) wgs_g1s(const char* __restr
     nst += a1 - a0;
     nun += (a0 == 0 && a1 == 16) ? 1 : 0;
 #endif
-#define SEG(NT) g1_seg<NT>(fix, fcnt, lst, inter, sb, ws, wph, xs, xph, wg, wq, lane, tid, gs, a0, a1, sg.y, gu & 31, chunk, rows)
+#define SEG(NT) g1_seg<NT>(fix, fcnt, lst, inter, yout, ssum, nw1, sb, ws, wph, xs, xph, wg, wq, lane, tid, gs, a0, a1, sg.y, gu & (NU - 1), chunk, rows)
     if (nv == 8) SEG(8); else if (nv == 6) SEG(6); else if (nv == 4) SEG(4); else if (nv == 2) SEG(2); else SEG(1);
 #undef SEG
 #ifdef STATS
@@ -572,7 +625,7 @@ class Runner:
         self.xa = torch.zeros((m * 8 + 8 * 64 + 64, 4096), dtype=torch.bfloat16, device=self.dev)
         self.inter = torch.zeros_like(b["inter"])
         self.args = (p(self.wl), p(mw["g13"]), p(self.xa), p(b["cnt"]), p(b["lst"]), p(x), np.int32(m), p(self.inter),
-                     p(self.ws), p(self.ws[64:]), p(self.ws[256:]), p(self.fix), p(self.stat))
+                     p(self.ws), p(self.ws[64:]), p(self.ws[256:]), p(self.fix), p(self.stat), np.uint64(0), np.uint64(0), np.uint64(0))
 
     def __call__(self):
         with self.cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):

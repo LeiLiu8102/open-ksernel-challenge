@@ -161,19 +161,19 @@ def repack_wgs(words, scales, sc6=False):
     """Production G1 words int32 [E, 512, 64, 32, 4] and scales uint8 [E, 512, 8, 32, 16] -> uint8 [E, 32 units,
     16 stages, 4 WG, 9216]: per piece 8192 B codes [grp 4][warp 4][lane 32][16 B] then 1024 B scales [warp 4][lane 32][8 B]
     (the lane's bytes 8*par.. of production's 16, par = stage & 1). Tile = 16*unit + 4*WG + warp, group = 4*stage + grp."""
-    E = words.shape[0]
-    w = words.view(E, 32, 4, 4, 16, 4, 32, 4).permute(0, 1, 4, 2, 5, 3, 6, 7).contiguous()
-    sc = scales.view(E, 32, 4, 4, 8, 32, 2, 8).permute(0, 1, 4, 6, 2, 3, 5, 7).contiguous()
+    E, U = words.shape[0], words.shape[1] // 16      # units of 16 tiles: 32 for G1 (512 tiles), 16 for G2 (256 tiles)
+    w = words.view(E, U, 4, 4, 16, 4, 32, 4).permute(0, 1, 4, 2, 5, 3, 6, 7).contiguous()
+    sc = scales.view(E, U, 4, 4, 8, 32, 2, 8).permute(0, 1, 4, 6, 2, 3, 5, 7).contiguous()
     if sc6:
         lo, hi = pack_sc6(sc)       # [E, 32 units, 16 stages, 4 WG, 4 warps, 32 lanes]
-        out = torch.empty((E, 32, 16, 4, 8960), dtype=torch.uint8, device=words.device)
-        out[..., :8192] = w.view(torch.uint8).reshape(E, 32, 16, 4, 8192)
-        out[..., 8192:8704] = lo.contiguous().view(torch.uint8).reshape(E, 32, 16, 4, 512)
-        out[..., 8704:] = hi.contiguous().view(torch.uint8).reshape(E, 32, 16, 4, 256)
+        out = torch.empty((E, U, 16, 4, 8960), dtype=torch.uint8, device=words.device)
+        out[..., :8192] = w.view(torch.uint8).reshape(E, U, 16, 4, 8192)
+        out[..., 8192:8704] = lo.contiguous().view(torch.uint8).reshape(E, U, 16, 4, 512)
+        out[..., 8704:] = hi.contiguous().view(torch.uint8).reshape(E, U, 16, 4, 256)
         return out
-    out = torch.empty((E, 32, 16, 4, 9216), dtype=torch.uint8, device=words.device)
-    out[..., :8192] = w.view(torch.uint8).reshape(E, 32, 16, 4, 8192)
-    out[..., 8192:] = sc.reshape(E, 32, 16, 4, 1024)
+    out = torch.empty((E, U, 16, 4, 9216), dtype=torch.uint8, device=words.device)
+    out[..., :8192] = w.view(torch.uint8).reshape(E, U, 16, 4, 8192)
+    out[..., 8192:] = sc.reshape(E, U, 16, 4, 1024)
     return out
 
 

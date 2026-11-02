@@ -1,0 +1,8 @@
+WGS full compiled+packed 0s, SC6 True
+WGS FULL MoE us (route+G1+G2+finalize; cold L2 paired median21; x = ratio to the production plan; err = rel L2 of the output)
+WGS case      routes act |  prod full |  wgs full      x | G1 prod  wgs      x | G2 prod  wgs      x | err
+WGS cal256      316  19 |     286.6 |     255.9  0.895 |  178.9  158.2  0.883 |  106.7   97.0  0.911 | 1.3e-05
+WGS cal128      162  17 |     215.1 |     219.8  1.021 |  147.4  136.8  0.930 |   84.7   83.2  0.990 | 4.5e-05
+WGS hot         256   4 |     166.0 |     103.1  0.622 |   94.8   49.4  0.523 |   54.9   47.8  0.874 | 6.6e-05
+WGS cold         32  16 |     197.0 |     187.6  0.952 |  124.7  119.6  0.959 |   73.5   70.0  0.953 | 3.0e-05
+block chars: 715

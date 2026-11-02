@@ -16,7 +16,11 @@ How to wire it into submission.py (judge sender: another executor)
   3. Cost: ~25 s of NVRTC per variant (2 variants), ~3 s W repack (+0.6 GB), 4 cases x 3 launchers x 21 paired replays
      (about 20 s on the H200). Total about 90 s of the 300 s prepare budget: turn off other benches for that check.
   4. `log_tail` returns the last 16K chars: the block prints its table last (lines start with "WGS").
-Dev check: OKC_WS=decode-wgs-bench tools/h100/run.sh --lock python muse_decode_layer/dev/wgs_bench_h200.py --selftest
+  5. W04 adds `_bench_wgs_full` (complete path, route+G1+G2+finalize vs the production plan of the bucket, ~1.2K chars): add
+        ("wgs-full", _bench_wgs_full)
+     after ("wgs", _bench_wgs); it needs _alloc/_launch_route/_launch_fin/_cuda_moe_route/_cuda_moe too (all in submission.py)
+     and compiles two more NVRTC modules (G1/G2, ~50 s): enable only one of the two blocks per check.
+Dev check: OKC_WS=decode-wgs-bench tools/h100/run.sh --lock python muse_decode_layer/dev/wgs_bench_h200.py --selftest [--full]
 """
 import sys
 
@@ -49,19 +53,19 @@ def _wgs_pack_sc6(sc):
 def _wgs_repack(words, scales, sc6=False):
     """production G1 words int32 [E,512,64,32,4] + scales uint8 [E,512,8,32,16] -> uint8 [E,32,16,4,9216] (lossless);
     sc6: 6-bit scales, [E,32,16,4,8960]"""
-    E = words.shape[0]
-    w = words.view(E, 32, 4, 4, 16, 4, 32, 4).permute(0, 1, 4, 2, 5, 3, 6, 7).contiguous()
-    sc = scales.view(E, 32, 4, 4, 8, 32, 2, 8).permute(0, 1, 4, 6, 2, 3, 5, 7).contiguous()
+    E, U = words.shape[0], words.shape[1] // 16      # 32 units for GEMM1 (512 tiles), 16 for GEMM2 (256 tiles)
+    w = words.view(E, U, 4, 4, 16, 4, 32, 4).permute(0, 1, 4, 2, 5, 3, 6, 7).contiguous()
+    sc = scales.view(E, U, 4, 4, 8, 32, 2, 8).permute(0, 1, 4, 6, 2, 3, 5, 7).contiguous()
     if sc6:
         lo, hi = _wgs_pack_sc6(sc)
-        out = torch.empty((E, 32, 16, 4, 8960), dtype=torch.uint8, device=words.device)
-        out[..., :8192] = w.view(torch.uint8).reshape(E, 32, 16, 4, 8192)
-        out[..., 8192:8704] = lo.contiguous().view(torch.uint8).reshape(E, 32, 16, 4, 512)
-        out[..., 8704:] = hi.contiguous().view(torch.uint8).reshape(E, 32, 16, 4, 256)
+        out = torch.empty((E, U, 16, 4, 8960), dtype=torch.uint8, device=words.device)
+        out[..., :8192] = w.view(torch.uint8).reshape(E, U, 16, 4, 8192)
+        out[..., 8192:8704] = lo.contiguous().view(torch.uint8).reshape(E, U, 16, 4, 512)
+        out[..., 8704:] = hi.contiguous().view(torch.uint8).reshape(E, U, 16, 4, 256)
         return out
-    out = torch.empty((E, 32, 16, 4, 9216), dtype=torch.uint8, device=words.device)
-    out[..., :8192] = w.view(torch.uint8).reshape(E, 32, 16, 4, 8192)
-    out[..., 8192:] = sc.reshape(E, 32, 16, 4, 1024)
+    out = torch.empty((E, U, 16, 4, 9216), dtype=torch.uint8, device=words.device)
+    out[..., :8192] = w.view(torch.uint8).reshape(E, U, 16, 4, 8192)
+    out[..., 8192:] = sc.reshape(E, U, 16, 4, 1024)
     return out
 
 
@@ -77,7 +81,8 @@ class _WgsRun:
         self.xa = torch.zeros((m * 8 + 8 * 64 + 64, 4096), dtype=torch.bfloat16, device=x.device)
         self.inter = torch.zeros_like(b["inter"])
         self.args = (p(self.wl), p(self.g13), p(self.xa), p(b["cnt"]), p(b["lst"]), p(x), np.int32(m), p(self.inter),
-                     p(self.ws), p(self.ws[64:]), p(self.ws[256:]), p(self.fix), np.uint64(0))
+                     p(self.ws), p(self.ws[64:]), p(self.ws[256:]), p(self.fix), np.uint64(0), np.uint64(0), np.uint64(0),
+                     np.uint64(0))
 
     def __call__(self):
         with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
@@ -187,6 +192,131 @@ def _bench_wgs(state, weights, t0):
                      + " / ".join(f"{e:.0e}" for e in errs))
     for ln in lines:
         _log(ln)
+
+
+class _WgsStage:
+    """one launch of the WGS kernel for GEMM 1 (mode 1: x = token rows) or GEMM 2 (mode 2: x = G1's intermediate)"""
+
+    def __init__(self, fn, mode, grid, wl, gsc, dev):
+        self.fn, self.mode, self.grid, self.wl, self.gsc = fn, mode, grid, wl, gsc
+        self.ws = torch.zeros(1024, dtype=torch.int32, device=dev)
+        self.fix = torch.zeros((160 + 2) * 4 * 4096, dtype=torch.float32, device=dev)
+
+    def bind(self, x, b, m, nw1):
+        p = lambda t: np.uint64(t.data_ptr())  # noqa: E731
+        self.xa = torch.zeros((m * 8 + 8 * 64 + 64, 4096), dtype=torch.bfloat16, device=x.device)
+        src = x if self.mode == 1 else b["inter"]
+        self.args = (p(self.wl), p(self.gsc), p(self.xa), p(b["cnt"]), p(b["lst"]), p(src), np.int32(m), p(b["inter"]),
+                     p(self.ws), p(self.ws[64:]), p(self.ws[256:]), p(self.fix), np.uint64(0), p(b["y"]), p(b["ss"]), p(nw1))
+
+    def __call__(self):
+        with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
+            self.fn((self.grid,), (640,), self.args, shared_mem=_WGS_SMEM)
+
+
+def _bench_wgs_full(state, weights, t0):
+    """complete MoE path: production route -> WGS G1 -> WGS G2 -> production finalize vs the production plan of the bucket
+    (T=256: split G1/G2 + PDL; T=128: merged kernel). Cold L2 paired; prints one table (needs _bench_wgs's helpers)."""
+    if not BENCH_WGS or "mw" not in state or cp is None:
+        return
+    import statistics
+    dev = weights["qkv_gate"].device
+    mw = state["mw"]
+    t_start = time.time()
+    sc6 = _wgs_sc6_ok(mw["w13s"]) and _wgs_sc6_ok(mw["w2s"])
+    fns = {}
+    for mode in (1, 2):
+        mod = cp.RawModule(code=_WGS_SRC, options=("--std=c++17", "-arch=sm_90a", "-DSPLIT=2", "-DSNAKE=0", f"-DSC6={int(sc6)}",
+                                                   f"-DMODE={mode}"))
+        fns[mode] = mod.get_function("wgs_g1s")
+        fns[mode].max_dynamic_shared_size_bytes = _WGS_SMEM
+    wl1 = _wgs_repack(mw["w13q"], mw["w13s"], sc6=sc6)
+    wl2 = _wgs_repack(mw["w2q"], mw["w2s"], sc6=sc6)
+    torch.cuda.synchronize()
+    _log(f"WGS full compiled+packed {time.time() - t_start:.0f}s, SC6 {sc6}")
+    flush = torch.empty(512 << 20, dtype=torch.uint8, device=dev)
+
+    def once(g):
+        flush.zero_()
+        a, b = torch.cuda.Event(enable_timing=True), torch.cuda.Event(enable_timing=True)
+        a.record()
+        g.replay()
+        b.record()
+        torch.cuda.synchronize()
+        return 1000 * a.elapsed_time(b)
+
+    empty = statistics.median(once(_wgs_graph(lambda: torch.cuda._sleep(0))) for _ in range(15))
+    calib = state.get("calib") or {}
+    cases = []
+    for T, key in ((256, (32, 8, True)), (128, (16, 8, True))):
+        c = calib.get(key)
+        if c is not None:
+            cases.append((f"cal{T}", T, c["ids"], c["start"]))
+    nonlocal_ = [64 + 9 * j for j in range(8)]
+    z = torch.zeros((1,), dtype=torch.int32, device=dev)
+    cases += [("hot", 256, torch.tensor([[t % 4] + nonlocal_[:7] for t in range(256)], dtype=torch.int32, device=dev), z),
+              ("cold", 256, torch.tensor([[t // 2] + nonlocal_[:7] if t < 32 else nonlocal_ for t in range(256)],
+                                         dtype=torch.int32, device=dev), z)]
+    lines = ["WGS FULL MoE us (route+G1+G2+finalize; cold L2 paired median21; x = ratio to the production plan; err = rel L2 of the output)",
+             "WGS case      routes act |  prod full |  wgs full      x | G1 prod  wgs      x | G2 prod  wgs      x | err"]
+    for name, T, ids, start in cases:
+        m = ids.shape[0]
+        gen = torch.Generator(device=dev).manual_seed(3)
+        x = torch.randn((m, 4096), device=dev, generator=gen)
+        x = (x * torch.rsqrt(x.pow(2).mean(-1, keepdim=True) + 1e-5)).to(torch.bfloat16)
+        w = torch.rand((m, 8), generator=gen, device=dev)
+        w = (w / w.sum(-1, keepdim=True)).float().contiguous()
+        bucket = 256 if T >= 256 else 128
+        plan = HARD["mw_plans"][bucket]
+        spec1 = plan["g1"] if "g1" in plan else ("b",) + tuple(plan["m"][1:])
+        spec2 = plan["g2"] if "g2" in plan else ("b",) + tuple(plan["m"][1:])
+        inp = (x, ids, w, start)
+        b = _alloc(m, dev, 0)
+        g1 = _WgsStage(fns[1], 1, state["sms"], wl1, mw["g13"], dev)
+        g2 = _WgsStage(fns[2], 2, state["sms"], wl2, mw["g2"], dev)
+        g1.bind(x, b, m, mw["nw1"])
+        g2.bind(x, b, m, mw["nw1"])
+        pb = {}
+
+        def prod_full():
+            bufs = _cuda_moe_route(x, ids, w, start, plan, state)
+            pb["out"] = _cuda_moe(x, w, ids, start, bufs, plan, state)
+
+        def mine_full():
+            mw["pdl"] = False
+            _launch_route(mw, inp, b)
+            g1()
+            g2()
+            _launch_fin(mw, inp, b)
+
+        def prod_g1():
+            mw["pdl"] = False
+            _launch_gemm(mw, 1, spec1, inp, b)
+
+        def prod_g2():
+            mw["pdl"] = False
+            _launch_gemm(mw, 2, spec2, inp, b)
+
+        prod_full()
+        mine_full()
+        torch.cuda.synchronize()
+        err = float((pb["out"].float() - b["out"].float()).norm() / pb["out"].float().norm().clamp(min=1e-12))
+        fnd = {"prod_full": prod_full, "mine_full": mine_full, "prod_g1": prod_g1, "g1": g1, "prod_g2": prod_g2, "g2": g2}
+        prod_g1()
+        torch.cuda.synchronize()
+        graphs = {k: _wgs_graph(f) for k, f in fnd.items()}
+        res = {k: [] for k in fnd}
+        for rep in range(21):
+            order = list(fnd) if rep % 2 == 0 else list(fnd)[::-1]
+            for k in order:
+                res[k].append(once(graphs[k]) - empty)
+        med = {k: statistics.median(v) for k, v in res.items()}
+        rt = lambda a, c: statistics.median(u / v for u, v in zip(res[a], res[c]))  # noqa: E731
+        cn = b["cnt"].cpu().tolist()
+        lines.append(f"WGS {name:8s} {sum(cn):6d} {sum(1 for c in cn if c):3d} | {med['prod_full']:9.1f} | {med['mine_full']:9.1f} {rt('mine_full', 'prod_full'):6.3f} | "
+                     f"{med['prod_g1']:6.1f} {med['g1']:6.1f} {rt('g1', 'prod_g1'):6.3f} | {med['prod_g2']:6.1f} {med['g2']:6.1f} {rt('g2', 'prod_g2'):6.3f} | {err:.1e}")
+    for ln in lines:
+        _log(ln)
 # <<< WGS bench block
 '''
 
@@ -210,7 +340,8 @@ def selftest():
     state = {"mw": ctx["mw"], "calib": calib, "sms": ctx["sms"]}
     printed = []
     ns["_log"] = lambda s: (printed.append(s), print(s, flush=True))
-    ns["_bench_wgs"](state, ctx["weights"], 0)
+    which = "_bench_wgs_full" if "--full" in sys.argv else "_bench_wgs"
+    ns[which](dict(state, **{"calib": calib}), ctx["weights"], 0)
     print("block chars:", sum(len(p) + 1 for p in printed))
 
 

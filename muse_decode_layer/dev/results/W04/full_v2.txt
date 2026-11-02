@@ -1,0 +1,7 @@
+SC6 range check w13s/w2s: True
+cal256 T256 routes 316 active 19 jobs 21 | FULL prod 287.3 mine 256.3 x0.893 (err 1.4e-05, 32 of 1048576 bf16 differ) | G1 prod 178.6 mine 159.1 x0.889 (err 0.0e+00) | G2 prod 106.2 mine 98.0 x0.922 (err 0.0e+00) | units/CTA G1 5+tail 12x4 G2 2+tail 72x1
+cal128 T128 routes 162 active 17 jobs 17 | FULL prod 215.5 mine 221.3 x1.026 (err 3.2e-05, 86 of 524288 bf16 differ) | G1 prod 146.0 mine 137.0 x0.939 (err 3.1e-08) | G2 prod 84.0 mine 83.0 x0.987 (err 8.9e-09) | units/CTA G1 4+tail 16x4 G2 2+tail 8x4
+hot T256 routes 256 active 4 jobs 4 | FULL prod 166.5 mine 102.0 x0.611 (err 6.4e-05, 1182 of 1048576 bf16 differ) | G1 prod 94.6 mine 49.2 x0.517 (err 0.0e+00) | G2 prod 55.2 mine 49.5 x0.895 (err 2.4e-06) | units/CTA G1 0+tail 128x1 G2 0+tail 64x2
+cold T256 routes 32 active 16 jobs 16 | FULL prod 198.3 mine 189.5 x0.957 (err 4.6e-06, 1 of 1048576 bf16 differ) | G1 prod 124.8 mine 119.6 x0.955 (err 0.0e+00) | G2 prod 73.7 mine 70.5 x0.954 (err 0.0e+00) | units/CTA G1 3+tail 116x1 G2 1+tail 124x1
+cal256f T256 routes 337 active 19 jobs 21 | FULL prod 297.6 mine 256.4 x0.858 (err 1.8e-05, 37 of 1048576 bf16 differ) | G1 prod 189.8 mine 158.4 x0.836 (err 4.2e-08) | G2 prod 106.7 mine 97.5 x0.910 (err 0.0e+00) | units/CTA G1 5+tail 12x4 G2 2+tail 72x1
+cal128f T128 routes 175 active 17 jobs 17 | FULL prod 212.1 mine 221.6 x1.041 (err 5.7e-05, 245 of 524288 bf16 differ) | G1 prod 142.3 mine 137.0 x0.966 (err 1.3e-07) | G2 prod 79.6 mine 85.9 x1.079 (err 1.7e-08) | units/CTA G1 4+tail 16x4 G2 2+tail 8x4
