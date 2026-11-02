@@ -1523,4 +1523,5 @@ no production code change; no judge job.
 - Date: 2026-11-02 PT. Question: scored run of the H145 candidate (check 1.7510x, S06 judged 1.708x).
 - Change: `dev/h146_wgs_merged_scored.py` = `dev/h145_wgs_merged.py` with `BENCH_WGS = False` and `WGS_BENCH = False` (only diff; no table in prepare). H100: `bench.py --tests` 13/13, `--scored` geomean 1.6419x (`dev/results/H146/`); determinism W06b passed for h145.
 - Command: `python3 tools/okc_submit.py muse_decode_layer submit S07 --file dev/h146_wgs_merged_scored.py`.
+- Setting: judge submit job 86b80e3e8456457f (snapshot `dev/versions/S07.py`).
 - Result: pending.
