@@ -1384,7 +1384,7 @@ no production code change; no judge job.
 - Date: 2026-11-01 PT. Question: H100's log_tail lost the FA3-vs-`at` full-shape rows and the calibrated D17 MoE candidate rows (T16-T256); do any clear 2% in-layer on the H200 (T1-T32 geometry already read: none)?
 - Change: `dev/h100_wip2.py` = `dev/h100_wip.py` with the layer-moe geometry table and the H101 chain bench off (keeps `_bench_layer_attn`, `_bench_moe_cands_calib`).
 - Command: `OKC_WS=decode-h100b tools/h100/run.sh --lock python tools/h100/bench.py muse_decode_layer --file dev/h100_wip2.py --tests`, then `python3 tools/okc_submit.py muse_decode_layer check H100b --file dev/h100_wip2.py`.
-- Result: pending.
+- Result (job ecc4d07541ce4cd1, H200; check 1.6655x [1.641, 1.690], same plan values as S04 so this is the noise scale: H100 1.6579, H100b 1.6655, S04 1.6610): FA3 vs `at` in-layer (us, prod / fa3): B32L8f 695.6 / 779.0 (+12.0%), B16L8f 472.3 / 532.7 (+12.8%), B1L8f 142.0 / 142.3 (0.0%), B16L1f 277.5 / 375.7 (+35%), B32L1f 411.0 / 615.4 (+49.5%), B16L8s fused 338.8 / 339.0 (-0.2%): no FA3 winner, `at` stays. Calibrated D17 MoE candidates (isolated MoE, cold L2, vs prod): T16 (mf,2,1,3) -4.3%, (mf,1,1,4) -2.4%, (mf,2,1,4) -2.3%; T32 (mf,2,1,4) -2.4%; T128 (mf,2,1,4) -1.0%; T256 none (g1/g2 b-plan -0.6%, everything else +3..+4%). Isolated numbers overstate in-layer ones by ~1.5x (T16 mf114 isolated -2.4% vs in-layer -1.6/-0.8%). Only T16 (mf,2,1,3) is new and untested in-layer; H128 (composed T1/T8 acc2, T16 mf114, T32 mf214) is the next check.
 
 ## H130 — Fold the attention boundary into the pooler GEMV prologue by redundant per-CTA recompute: prologue alone costs 2-30x the boundary (H100)
 
