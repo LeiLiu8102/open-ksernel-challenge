@@ -1467,3 +1467,11 @@ no production code change; no judge job.
 - Command: H100 `tools/h100/bench.py ... --tests` (13/13) and `--scored` alternated with h128_compose, 2 reps; `dev/results/H138/ab.txt`; then `python3 tools/okc_submit.py muse_decode_layer check H138 --file dev/h138_attn_add.py`.
 - H100 result (geomean 1.6077/1.6051 -> 1.6138/1.6137, +0.4-0.5%): decode1 6515/6529 -> 6478/6478 (-0.6%), decode32 17457 -> 17370 (-0.5%), verify1 10269/10287 -> 10026/10094 (-2.4/-1.9%), verify16 -0.6%, d16s/d32s layer -0.3..-0.8 us; not near the spec gate (the merge is a small part of the 15.2 / 23.3 us).
 - Result: pending.
+
+## H139 — Additive fixed-reference merge also in `_at_slide_kernel` (d1, d16 sliding plans) (check)
+
+- Date: 2026-11-01 PT. Question: H138's merge for the sliding kernel the d1/d16 plans use.
+- Change: `dev/h139_attn_add_slide.py` = `dev/h138_attn_add.py` + constexpr `ADD` in `_at_slide_kernel` (atomic-add scaled partials into a persistent zeroed [M_PAD, D] tile per (request, kv head), last arriver reads one tile, normalizes, re-zeroes); 13/13 on the H100.
+- Command: `--scored` alternated with h138, 2 reps (`dev/results/H138/ab_slide.txt`); then `okc_submit.py ... check H139 --file dev/h139_attn_add_slide.py` after H138's check returns.
+- H100 result: d1 sliding layer 101.1/100.8 -> 99.6/99.0 us (-1.4..-1.8), decode1 6502/6493 -> 6427/6400 (-1.2/-1.4%), d16s 175.6 -> 174.6; geomean 1.6116/1.6137 (H138) -> 1.6194/1.6196 (+0.4%), i.e. +0.8% over S05's plans (1.6064).
+- Result: pending.
