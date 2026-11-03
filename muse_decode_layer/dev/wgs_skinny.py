@@ -7,7 +7,10 @@ lane and k16 step, production's decode formulas), x of the job (<= 8 tokens x th
 and is reloaded only when the job (or the phase) changes. At the end of a unit each warp writes its 16 x 8 fp32 partial to a shared
 buffer (4-deep ring, mbarriers); a helper warp (9th warp) issues the TMA copies and runs the epilogue (fixed-order sum over the 8 warps,
 deterministic): G1 writes bf16 SiLU(gate*gs)*up*gs into production's `inter[route][4096]`, G2 writes y and the per-route sum of squares.
-Schedule: CTA c takes the contiguous G1 units [c*U1/G, (c+1)*U1/G) (job-major, so one x load per job and phase), then the contiguous G2
+W10: default build = dynamic unit queue (see DYN below; `-DSTATIC=1` = the W07 schedule described next): units [all G1 job-major, all G2 job-major] taken from
+one global atomic counter by a claimer warp (first NSLOT units static), a stager warp (`-DXPF=1`) bulk-copies the next job's x into shared memory, a flusher
+warp does the G1 release fence + done[job] count (a fence stalls ~2 us under load and must not stall the TMA producer).
+Schedule of the STATIC build: CTA c takes the contiguous G1 units [c*U1/G, (c+1)*U1/G) (job-major, so one x load per job and phase), then the contiguous G2
 units likewise; a G2 job waits for done[job] >= 512 (every G1 tile of the job published by the helper warps, one release per CTA and job).
 All G1 units precede all G2 units in every CTA's list, so no wait can be circular (1 CTA/SM, grid = SM count).
 
@@ -375,12 +378,438 @@ extern "C" __global__ void __launch_bounds__(288, 1) wgs_skinny(
 }
 """
 
+# ---------------------------------------------------------------------------------------------------------- W10: dynamic unit queue
+DYN = r"""
+#ifndef XPF
+#define XPF 1          // 1: a stager warp bulk-copies the next job's x slice (64 KB per CTA) into shared memory while the current job streams
+#endif                 // 0: compute warps load x from global at every job change
+#ifndef GRAB
+#define GRAB 1         // units per global claim
+#endif
+#ifndef QLEAD
+#define QLEAD 2        // claimed but not yet issued units the claimer keeps ahead of the TMA producer (>= GRAB)
+#endif
+#if NSET != 1
+#error "dynamic queue: NSET must be 1"
+#endif
+#define NWD (11 + XPF)   // 8 compute warps, helper, claimer, [stager], flusher
+#define NTHR_D (32 * NWD)
+#define XWS 8320u      // shared memory per compute warp for the staged x: 8 token rows of 1024 B padded to 1040 B (conflict-free LDS.128)
+__device__ __forceinline__ int ldv(const int* p) { return *(const volatile int*)p; }
+__device__ __forceinline__ void stv(int* p, int v) { *(volatile int*)p = v; }
+__device__ __forceinline__ int lda_cta(int* p) {      // acquire / release at CTA scope on shared memory (no full fence)
+  int v;
+  asm volatile("ld.acquire.cta.shared::cta.s32 %0, [%1];" : "=r"(v) : "r"(smem_u32(p)) : "memory");
+  return v;
+}
+__device__ __forceinline__ void str_cta(int* p, int v) {
+  asm volatile("st.release.cta.shared::cta.s32 [%0], %1;" :: "r"(smem_u32(p)), "r"(v) : "memory");
+}
+__device__ __forceinline__ void udec(int u, int U1, int& ph, int& job, int& tile) {
+  if (u < U1) { ph = 1; job = u >> 9; tile = u & 511; }
+  else { const int v = u - U1; ph = 2; job = v >> 8; tile = v & 255; }
+}
+extern "C" __global__ void __launch_bounds__(NTHR_D, 1) wgs_skinny(
+    const char* __restrict__ wl1, const char* __restrict__ wl2, const float* __restrict__ gsc1, const float* __restrict__ gsc2,
+    const int* __restrict__ cnt, const int* __restrict__ list, const u16* __restrict__ x, int M, u16* inter, int* ws_,
+    float* yout, float* ssum, const float* __restrict__ nw1, long long* stat) {
+#ifdef STATS
+  const long long t0s = gtimer();
+#endif
+  const int tid = threadIdx.x, warp = tid >> 5, lane = tid & 31;
+  const int G = gridDim.x, bid = blockIdx.x;
+  const u32 sb = (smem_u32(dsm) + 127u) & ~127u;
+  const u32 redb = sb + NSLOT * UB, bars = redb + NB * 4096u;
+  const u32 bfull = bars, bempty = bars + 8 * NSLOT, pfull = bempty + 8 * NSLOT, pempty = pfull + 8 * NB, nwbar = pempty + 8 * NB;
+  const u32 xfull = nwbar + 8, xempty = nwbar + 16;
+  const u32 nwb = bars + 256;       // 16 KB copy of nw1 (G2 epilogue)
+  const u32 xst = nwb + 16384;      // staged x of the next job (XPF)
+  __shared__ int s_job[96];
+  __shared__ int s_J, s_gen;
+  __shared__ int s_pp[64 * 8];        // route slot of (job, token), -1 past the job's rows; filled at start by the claimer warp
+  __shared__ int s_u[16];             // unit ids in claim order (ring); -1 = end of the queue
+  __shared__ int s_fq[16];            // flush requests (count << 7 | job; -1 = end) from the helper to the flusher warp
+  __shared__ int s_fn, s_fd;          // requests pushed / completed
+  __shared__ int s_cl, s_ik, s_ppr;   // claimed count (written by the claimer), issued count (written by the TMA producer), s_pp filled flag
+  if (tid == 0) {
+    for (int i = 0; i < NSLOT; ++i) { mbar_init(bfull + 8 * i, 1); mbar_init(bempty + 8 * i, NCW); }
+    for (int i = 0; i < NB; ++i) { mbar_init(pfull + 8 * i, NCW); mbar_init(pempty + 8 * i, 1); }
+    mbar_init(nwbar, 1);
+    mbar_init(xfull, 1);
+    mbar_init(xempty, NCW);
+    s_cl = 0; s_ik = 0; s_ppr = 0; s_fn = 0; s_fd = 0;
+    fence_barrier_init();
+  }
+  asm volatile("griddepcontrol.wait;" ::: "memory");          // PDL launch (in-layer): everything below reads the predecessors' results; no-op in a plain launch
+  asm volatile("griddepcontrol.launch_dependents;" :::);
+  if (warp == 0) {
+    int gen = 0;
+    if (lane == 0) gen = ld_cg(ws_) >= G ? 1 : 0;
+    gen = __shfl_sync(FULL, gen, 0);
+    for (int i = lane; i < 128; i += 32) ws_[64 + (1 - gen) * 128 + i] = 0;     // the other generation's done[] and queue counter (index 127)
+    const int c = ld_cg(cnt + lane);
+    const int nch = (c + 7) / 8;
+    int pj = nch;
+#pragma unroll
+    for (int o = 1; o < 32; o <<= 1) {
+      const int a = __shfl_up_sync(FULL, pj, o);
+      if (lane >= o) pj += a;
+    }
+    const int J = __shfl_sync(FULL, pj, 31);
+    for (int ch = 0; ch < nch; ++ch) s_job[pj - nch + ch] = lane | (ch << 5) | (min(8, c - 8 * ch) << 8);
+    if (lane == 0) { s_J = J; s_gen = gen; }
+  }
+  __syncthreads();
+  const int J = s_J, gen = s_gen;
+  int* done = ws_ + 64 + gen * 128;
+  int* ctr = done + 127;
+  const int U1 = 512 * J;
+#if G2
+  const int total = U1 + 256 * J;
+#else
+  const int total = U1;
+#endif
+#ifdef STATS
+  if (tid == 0) { stat[bid * 128] = t0s; stat[bid * 128 + 1] = gtimer(); }
+#endif
+  if (warp < NCW) {
+    // ------------------------------------------------------------------------------------------ compute warps
+    const int g = lane >> 2, t = lane & 3;
+    u32 xr[64];
+    int cur_key = -1;
+    u32 xph = 0, rs = 0, rph = 0;
+    bool ppok = false;
+    int cl = 0;
+    for (int k = 0;; ++k) {
+      while (cl <= k) cl = lda_cta(&s_cl);
+      const int u = ldv(&s_u[k & 15]);
+      if (u < 0) break;
+      int ph, job, tile;
+      udec(u, U1, ph, job, tile);
+      const int key = ph == 1 ? job : 128 + job;
+      if (key != cur_key) {
+        const bool first = cur_key < 0;      // the first job's x is loaded directly (list -> x) in parallel with the first TMA; later jobs come from the stager (XPF)
+        cur_key = key;
+        int p;
+        if (first) {
+          const int jv = s_job[job];
+          p = g < (jv >> 8) ? list[(size_t)(jv & 31) * M + 8 * ((jv >> 5) & 7) + g] : -1;
+        } else {
+          if (!ppok) { while (!lda_cta(&s_ppr)) { } ppok = true; }
+          p = s_pp[job * 8 + g];
+        }
+#if XPF
+        if (!first) {
+          mbar_wait(xfull, xph, 5);
+          xph ^= 1u;
+          const u32 xb = xst + warp * XWS + g * 1040 + 32 * t;
+#pragma unroll
+          for (int lg = 0; lg < 8; ++lg) {
+            U4 a = U4{0u, 0u, 0u, 0u}, b = a;
+            if (p >= 0) { a = lds128(xb + 128 * lg); b = lds128(xb + 128 * lg + 16); }
+            xr[8 * lg] = a.x; xr[8 * lg + 1] = a.y; xr[8 * lg + 2] = a.z; xr[8 * lg + 3] = a.w;
+            xr[8 * lg + 4] = b.x; xr[8 * lg + 5] = b.y; xr[8 * lg + 6] = b.z; xr[8 * lg + 7] = b.w;
+          }
+          __syncwarp();
+          if (lane == 0) mbar_arrive(xempty);
+        } else
+#endif
+        {
+#if !NOWAIT
+          if (ph == 2) { if (lane == 0) { while (ld_acq(done + job) < 512) asm volatile("nanosleep.u32 32;"); } }
+#endif
+          __syncwarp();
+          const u16* src = (ph == 1 ? x + (size_t)(p >> 3) * 4096 : inter + (size_t)p * 4096) + warp * 512 + 16 * t;
+#pragma unroll
+          for (int lg = 0; lg < 8; ++lg) {
+            U4 a = U4{0u, 0u, 0u, 0u}, b = a;
+            if (p >= 0) { a = ld_cg4(src + 64 * lg); b = ld_cg4(src + 64 * lg + 8); }
+            xr[8 * lg] = a.x; xr[8 * lg + 1] = a.y; xr[8 * lg + 2] = a.z; xr[8 * lg + 3] = a.w;
+            xr[8 * lg + 4] = b.x; xr[8 * lg + 5] = b.y; xr[8 * lg + 6] = b.z; xr[8 * lg + 7] = b.w;
+          }
+        }
+      }
+      mbar_wait(bfull + 8 * rs, rph, 1);
+#ifdef STATS
+      if (tid == 0 && k < 40) stat[bid * 128 + 48 + k] = gtimer();
+#endif
+      const u32 slot = sb + rs * UB;
+      u32 cw[32];
+#pragma unroll
+      for (int gi = 0; gi < 8; ++gi) {
+        const U4 v = lds128(slot + (warp * 8 + gi) * 512 + lane * 16);
+        cw[4 * gi] = v.x; cw[4 * gi + 1] = v.y; cw[4 * gi + 2] = v.z; cw[4 * gi + 3] = v.w;
+      }
+      const U4 sc = lds128(slot + 32768 + warp * 512 + lane * 16);
+      __syncwarp();
+      if (lane == 0) mbar_arrive(bempty + 8 * rs);
+      if (++rs == NSLOT) { rs = 0; rph ^= 1u; }
+      float d0[4], d1[4];
+#pragma unroll
+      for (int i = 0; i < 4; ++i) { d0[i] = 0.f; d1[i] = 0.f; }
+#if NOCOMP      // ablation (wrong output): transport only, the codes are loaded from smem and summed
+#pragma unroll
+      for (int i = 0; i < 32; ++i) d0[i & 3] += (float)(cw[i] & 7u) + (float)(xr[2 * i] & 1u);
+#else
+#pragma unroll
+      for (int gi = 0; gi < 8; ++gi) {
+        const u32 sw = (gi < 2) ? sc.x : (gi < 4) ? sc.y : (gi < 6) ? sc.z : sc.w;
+        const u32 s_lo = prmt0(sw, (gi & 1) ? 0x4242u : 0x4040u) * 16u + 0x70007000u;
+        const u32 s_hi = prmt0(sw, (gi & 1) ? 0x4343u : 0x4141u) * 16u + 0x70007000u;
+#pragma unroll
+        for (int jx = 0; jx < 4; ++jx) {
+          u32 q = cw[4 * gi + jx];
+          pin(q);
+          const u32 a0 = bmul(q & 0x81C081C0u, s_lo);
+          const u32 a1_ = bmul((q << 3) & 0x81C081C0u, s_hi);
+          const u32 a2_ = bmul(((q << 6) & 0x01C001C0u) | ((q << 2) & 0x80008000u), s_lo);
+          const u32 a3 = bmul(((q >> 3) & 0x01C001C0u) | ((q << 1) & 0x80008000u), s_hi);
+          mma16816((jx & 1) ? d1 : d0, a0, a1_, a2_, a3, xr[8 * gi + 2 * jx], xr[8 * gi + 2 * jx + 1]);
+        }
+      }
+#endif
+      const int bi = k & (NB - 1);
+      mbar_wait(pempty + 8 * bi, ((k / NB) & 1) ^ 1u, 2);
+      const u32 pb = redb + bi * 4096u + (warp * 4 * 32 + lane) * 4;
+#pragma unroll
+      for (int j = 0; j < 4; ++j) sts32(pb + j * 128, d0[j] + d1[j]);
+      __syncwarp();
+#if defined(STATS2)
+      if (tid == 0 && k < 40) stat[bid * 128 + 8 + k] = gtimer();
+#endif
+      if (lane == 0) mbar_arrive(pfull + 8 * bi);
+    }
+  } else if (warp == NCW) {
+    // ------------------------------------------------------------------------------------------ helper warp: TMA issue + epilogue
+    const int g = lane >> 2, t = lane & 3;
+    int ik = 0, ek = 0, seg_cnt = 0, n1c = 0;
+    u32 is = 0, iph = 0;
+    int ej = -1, e = 0;
+    bool fin = false, nw_wait = true, ppok = false;
+    int cl = 0, fn = 0;
+    float gs = 0.f;
+    float gs1_l = 0.f, gs2_l = 0.f;
+    if (lane == 0 && G2) {
+      mbar_expect_tx(nwbar, 16384u);
+      bulk_load(nwb, nw1, 16384u, nwbar);
+    }
+    asm volatile("ld.global.cg.f32 %0, [%1];" : "=f"(gs1_l) : "l"(gsc1 + lane));
+#if G2
+    asm volatile("ld.global.cg.f32 %0, [%1];" : "=f"(gs2_l) : "l"(gsc2 + lane));
+#endif
+    while (!fin || ek < ik) {
+      if (!fin) {
+        u32 st = 0;       // 1: a unit was issued, 2: end of the queue
+        if (lane == 0 && (cl > ik || (cl = lda_cta(&s_cl)) > ik)) {
+          const int u = ldv(&s_u[ik & 15]);
+          if (u < 0) st = 2;
+          else if (mbar_test(bempty + 8 * is, iph ^ 1u)) {
+            int ph, job, tile;
+            udec(u, U1, ph, job, tile);
+            const int ee = s_job[job] & 31;
+            const char* src = ph == 1 ? wl1 + ((size_t)ee * 512 + tile) * UB : wl2 + ((size_t)ee * 256 + tile) * UB;
+#if defined(STATS) && !defined(STATS2)
+            if (ik < 40) stat[bid * 128 + 8 + ik] = gtimer();
+#endif
+            mbar_expect_tx(bfull + 8 * is, UB);
+            bulk_load(sb + is * UB, src, UB, bfull + 8 * is);
+            stv(&s_ik, ik + 1);
+            st = 1;
+          }
+        }
+        st = __shfl_sync(FULL, st, 0);
+        if (st == 1) { ++ik; if (++is == NSLOT) { is = 0; iph ^= 1u; } }
+        else if (st == 2) fin = true;
+      }
+      if (ek < ik) {
+        const int bi = ek & (NB - 1);
+        u32 pr = 0;
+        if (lane == 0) pr = mbar_test(pfull + 8 * bi, (ek / NB) & 1);
+        pr = __shfl_sync(FULL, pr, 0);
+        if (pr) {
+          if (!ppok) { while (!lda_cta(&s_ppr)) { } ppok = true; }
+          const int u = ldv(&s_u[ek & 15]);
+          int ph, job, tile;
+          udec(u, U1, ph, job, tile);
+          const int key = ph == 1 ? job : 128 + job;
+          if (key != ej) {
+            ej = key;
+            e = s_job[job] & 31;
+            gs = __shfl_sync(FULL, ph == 1 ? gs1_l : gs2_l, e);
+          }
+          float w0 = 0.f, w1 = 0.f;
+#if G2
+          if (ph == 2) {
+            if (nw_wait) { mbar_wait(nwbar, 0, 3); nw_wait = false; }
+            w0 = lds_f(nwb + (tile * 16 + g) * 4) * gs; w1 = lds_f(nwb + (tile * 16 + 8 + g) * 4) * gs;
+          }
+#endif
+          const u32 rb = redb + bi * 4096u + lane * 4;
+          float gate[2] = {0.f, 0.f}, up[2] = {0.f, 0.f};
+#pragma unroll
+          for (int w = 0; w < NCW; ++w) {
+#pragma unroll
+            for (int h = 0; h < 2; ++h) {
+              gate[h] += lds_f(rb + (w * 4 + h) * 128);
+              up[h] += lds_f(rb + (w * 4 + 2 + h) * 128);
+            }
+          }
+          const int pp[2] = {s_pp[job * 8 + 2 * t], s_pp[job * 8 + 2 * t + 1]};
+          if (ph == 1) {
+#pragma unroll
+            for (int h = 0; h < 2; ++h) {
+              if (pp[h] >= 0) {
+                const float gt = gate[h] * gs, upv = up[h] * gs;
+                const float hv = gt / (1.f + __expf(-gt)) * upv;
+                inter[(size_t)pp[h] * 4096 + tile * 8 + g] = f2bf(hv);
+              }
+            }
+          }
+#if G2
+          else {
+#pragma unroll
+            for (int h = 0; h < 2; ++h) {
+              const float z0 = gate[h] * w0, z1 = up[h] * w1;
+              float sq = z0 * z0 + z1 * z1;
+              if (pp[h] >= 0) {
+                yout[(size_t)pp[h] * 4096 + tile * 16 + g] = z0;
+                yout[(size_t)pp[h] * 4096 + tile * 16 + 8 + g] = z1;
+              }
+              sq += __shfl_xor_sync(FULL, sq, 4);
+              sq += __shfl_xor_sync(FULL, sq, 8);
+              sq += __shfl_xor_sync(FULL, sq, 16);
+              if (g == 0 && pp[h] >= 0) red_add(ssum + pp[h], sq);
+            }
+          }
+#endif
+          __syncwarp();
+          if (lane == 0) mbar_arrive(pempty + 8 * bi);
+          if (ph == 1) {
+            ++seg_cnt; ++n1c;
+            int fl = 1;      // publish the job's count unless the next claimed unit is another tile of the same G1 job
+            if (lane == 0 && (cl > ek + 1 || (cl = lda_cta(&s_cl)) > ek + 1)) {
+              const int u2 = ldv(&s_u[(ek + 1) & 15]);
+              if (u2 >= 0 && u2 < U1 && (u2 >> 9) == job) fl = 0;
+            }
+            fl = __shfl_sync(FULL, fl, 0);
+            if (fl) {       // the flusher warp does the fence + count (a fence stalls ~2 us under load; the TMA issue must not)
+              if (lane == 0) {
+                while (fn - ldv(&s_fd) >= 16) { }
+                stv(&s_fq[fn & 15], seg_cnt * 128 + job);
+                str_cta(&s_fn, ++fn);
+              }
+              seg_cnt = 0;
+            }
+          }
+#ifdef STATS
+          if (lane == 0 && ek < 40) stat[bid * 128 + 88 + ek] = gtimer();
+#endif
+          ++ek;
+        }
+      }
+    }
+    if (lane == 0) { stv(&s_fq[fn & 15], -1); str_cta(&s_fn, ++fn); }
+#ifdef STATS
+    if (lane == 0) { stat[bid * 128 + 2] = gtimer(); stat[bid * 128 + 3] = ek; stat[bid * 128 + 4] = n1c; }
+#endif
+    if (lane == 0) atomicInc((unsigned*)ws_, 2 * G - 1);
+  } else if (warp == NCW + 1) {
+    // ------------------------------------------------------------------------------------------ claimer: unit queue + route-slot table
+    if (lane == 0) {       // the first NSLOT units are static (unit i * G + bid), so no atomic sits in front of the first TMA
+#pragma unroll
+      for (int i = 0; i < NSLOT; ++i) { const int u = i * G + bid; stv(&s_u[i], u < total ? u : -1); }
+      str_cta(&s_cl, NSLOT);
+    }
+#pragma unroll 4
+    for (int i = lane; i < J * 8; i += 32) {
+      const int jv = s_job[i >> 3];
+      const int tk = i & 7;
+      s_pp[i] = tk < (jv >> 8) ? list[(size_t)(jv & 31) * M + 8 * ((jv >> 5) & 7) + tk] : -1;
+    }
+    __syncwarp();
+    if (lane == 0) str_cta(&s_ppr, 1);
+    if (lane == 0) {
+      int n = NSLOT;
+      bool fin = (NSLOT - 1) * G + bid >= total;
+      while (!fin) {
+        while (n - ldv(&s_ik) > QLEAD - GRAB) asm volatile("nanosleep.u32 16;");
+        const int base = G * NSLOT + atomicAdd(ctr, GRAB);
+#pragma unroll
+        for (int i = 0; i < GRAB; ++i) {
+          const int u = base + i;
+          stv(&s_u[(n + i) & 15], u < total ? u : -1);
+          if (u >= total) fin = true;
+        }
+        str_cta(&s_cl, n + GRAB);
+        n += GRAB;
+      }
+    }
+  }
+#if XPF
+  else if (warp == NCW + 2) {
+    // ------------------------------------------------------------------------------------------ stager: next job's x slice -> shared memory
+    int sn = 0, last_key = -1, ns = 0;
+    bool ppok = false;
+    while (true) {
+      while (lda_cta(&s_cl) <= sn) asm volatile("nanosleep.u32 64;");
+      __syncwarp();
+      const int u = ldv(&s_u[sn & 15]);
+      if (u < 0) break;
+      ++sn;
+      int ph, job, tile;
+      udec(u, U1, ph, job, tile);
+      const int key = ph == 1 ? job : 128 + job;
+      if (key == last_key) continue;
+      const bool first = last_key < 0;
+      last_key = key;
+      if (first) continue;                                   // the compute warps load the first job's x themselves
+      if (!ppok) { while (!lda_cta(&s_ppr)) { } ppok = true; }
+      if (ns > 0) mbar_wait(xempty, (ns - 1) & 1, 6);        // the compute warps have read the previous stage
+#if !NOWAIT
+      if (ph == 2) { while (ld_acq(done + job) < 512) asm volatile("nanosleep.u32 32;"); }
+#endif
+      if (ph == 2) fence_proxy_async_g();
+      const int rows = s_job[job] >> 8;
+      if (lane == 0) mbar_expect_tx(xfull, (u32)rows * 8192u);
+      __syncwarp();
+#pragma unroll
+      for (int r = 0; r < 2; ++r) {
+        const int c = lane + 32 * r, tk = c & 7, w = c >> 3;
+        const int p = s_pp[job * 8 + tk];
+        if (p >= 0) {
+          const u16* src = (ph == 1 ? x + (size_t)(p >> 3) * 4096 : (const u16*)inter + (size_t)p * 4096) + w * 512;
+          bulk_load(xst + w * XWS + tk * 1040, src, 1024u, xfull);
+        }
+      }
+      ++ns;
+    }
+  }
+#endif
+  else if (lane == 0) {
+    // ------------------------------------------------------------------------------------------ flusher: release fence + done[job] counts for the helper
+    int fd = 0;
+    bool end = false;
+    while (!end) {
+      int n;
+      while ((n = lda_cta(&s_fn)) <= fd) asm volatile("nanosleep.u32 32;");
+      int codes[16], m = 0;
+      for (; fd < n; ++fd) { const int c = ldv(&s_fq[fd & 15]); if (c < 0) { end = true; } else codes[m++] = c; }
+      if (m) {
+        fence_gpu();
+        for (int i = 0; i < m; ++i) red_rlx(done + (codes[i] & 127), codes[i] >> 7);
+      }
+      stv(&s_fd, fd);
+    }
+  }
+}
+"""
+
+_i = SKINNY.index('extern "C" __global__')
+SKINNY = SKINNY[:_i] + "#ifndef STATIC\n#define STATIC 0          // 1: the W07 schedule (contiguous G1 share then contiguous G2 share per CTA, no queue)\n#endif\n#if STATIC\n" + SKINNY[_i:] + "\n#else\n" + DYN + "\n#endif\n"
+
 
 def source():
     return (S.PRE + HELP + SKINNY).replace("WGMMA_STRUCTS", "").replace("LGU_PRAGMA", "4")
-
-
-SMEM = 3 * 36864 + 4 * 4096 + 128 + 256 + 16384     # NSLOT = 3; main() recomputes it from -DNSLOT
 
 
 def repack_skinny(words, scales):
@@ -414,11 +843,22 @@ def selftest_repack():
     print("repack_skinny round trip ok", flush=True)
 
 
+def cfg(flags):
+    """(threads, dynamic smem) of the kernel build selected by the -D flags (defaults: dynamic queue, x prefetch, 3 slots)."""
+    val = lambda n, d: int(next((f.split("=")[1] for f in flags if f.startswith(f"-D{n}=")), d))  # noqa: E731
+    nslot, nset, static, xpf = val("NSLOT", 3), val("NSET", 1), val("STATIC", 0), val("XPF", 1)
+    smem = nslot * 36864 + 4 * 4096 * nset + 128 + 256 + 16384 + (65536 if nset == 2 else 0)
+    if static:
+        return 288, smem
+    return 32 * (11 + xpf), smem + (66560 if xpf else 0)
+
+
 class Skinny:
-    def __init__(self, cp, mod, ctx, wl1, wl2, dev):
+    def __init__(self, cp, mod, ctx, wl1, wl2, dev, flags=()):
         self.cp, self.ctx, self.dev = cp, ctx, dev
+        self.threads, self.smem = cfg(list(flags))
         self.k = mod.get_function("wgs_skinny")
-        self.k.max_dynamic_shared_size_bytes = SMEM
+        self.k.max_dynamic_shared_size_bytes = self.smem
         self.grid = ctx["sms"]
         self.wl1, self.wl2 = wl1, wl2
         self.ws = torch.zeros(1024, dtype=torch.int32, device=dev)
@@ -434,7 +874,7 @@ class Skinny:
 
     def __call__(self):
         with self.cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
-            self.k((self.grid,), (288,), self.args, shared_mem=SMEM)
+            self.k((self.grid,), (self.threads,), self.args, shared_mem=self.smem)
 
 
 def main():
@@ -454,13 +894,9 @@ def main():
     wl1 = repack_skinny(mw["w13q"], mw["w13s"])
     wl2 = repack_skinny(mw["w2q"], mw["w2s"])
     torch.cuda.synchronize()
-    global SMEM
-    nslot = int(next((f.split("=")[1] for f in flags if f.startswith("-DNSLOT=")), 3))
-    nset = int(next((f.split("=")[1] for f in flags if f.startswith("-DNSET=")), 1))
-    SMEM = nslot * 36864 + 4 * 4096 * nset + 128 + 256 + 16384 + (65536 if nset == 2 else 0)
-    sk = Skinny(cp, mod, ctx, wl1, wl2, dev)
+    sk = Skinny(cp, mod, ctx, wl1, wl2, dev, flags)
     a = sk.k.attributes
-    print(f"skinny: regs {a['num_regs']} local {a['local_size_bytes']} smem {SMEM} flags {flags[2:]}", flush=True)
+    print(f"skinny: regs {a['num_regs']} local {a['local_size_bytes']} threads {sk.threads} smem {sk.smem} flags {flags[2:]}", flush=True)
     timer = C.Timer(dev)
     names = ["b1q1s", "b1q1f", "b1q8s", "b1q8f", "b16q1s", "b16q1f", "b32q1s", "b32q1f"]
     sel = sys.argv[sys.argv.index("--cases") + 1].split(",") if "--cases" in sys.argv else names

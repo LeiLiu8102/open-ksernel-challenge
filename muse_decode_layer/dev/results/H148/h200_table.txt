@@ -1,0 +1,15 @@
+WGS-SK MoE us (route + thin-unit kernel + finalize vs production plan; cold L2 paired med21; x = ratio; A 3 slots, B 4 slots, C +L2 prefetch G2, D no decode/mma = transport bound)
+WGS-SK case   T rts act|   prod |  A      x|  B      x|  C      x|  D      x| err A
+WGS-SK c1       1   2  2|   33.6 |   30.6 0.901|   31.7 0.945|   33.1 0.975|   29.3 0.873| 2e-04
+WGS-SK c1f      1   2  2|   34.2 |   31.0 0.910|   31.7 0.930|   32.9 0.964|   29.1 0.852| 4e-04
+WGS-SK c8       8  11  6|   69.5 |   63.2 0.911|   63.8 0.915|   65.4 0.944|   58.9 0.848| 2e-04
+WGS-SK c8f      8  12  6|   69.6 |   64.0 0.920|   66.1 0.948|   66.1 0.953|   61.0 0.876| 2e-04
+WGS-SK c16     16  34  7|   77.7 |   73.2 0.942|   75.9 0.978|   75.1 0.969|   70.3 0.908| 5e-04
+WGS-SK c16f    16  35  7|   78.6 |   82.3 1.046|   84.5 1.072|   83.5 1.066|   79.8 1.017| 5e-04
+WGS-SK c32     32  62  7|   82.1 |  104.0 1.261|  104.0 1.266|  107.0 1.302|   77.7 0.942| 4e-04
+WGS-SK c32f    32  59  7|   80.4 |   96.3 1.195|   96.6 1.204|   98.3 1.220|   83.3 1.038| 3e-04
+WGS-SK hot8     8   8  1|   26.4 |   22.6 0.859|   23.2 0.889|   23.5 0.897|   23.0 0.870| 1e-04
+WGS-SK cold16  16  16 16|  146.6 |  133.5 0.913|  134.2 0.918|  137.1 0.937|  122.8 0.838| 4e-04
+SK thin-unit bucket 1: setup 69s total, rel err vs production 4.24e-04
+SK thin-unit bucket 8: setup 69s total, rel err vs production 2.36e-04
+SK thin-unit bucket 16: setup 69s total, rel err vs production 3.15e-04

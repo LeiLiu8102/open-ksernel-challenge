@@ -1,0 +1,14 @@
+=== [] det
+b1q1s T1 routes 2 active 2 max 1 | FULL err 3.7e-04 | DET elements differing from rep 0 (11 reps): sk max 1 mean 0, prod max 0 mean 0 of 4096; y differing 0, ss differing 2 | prod_full 34.1 sk_full 31.7 x0.927 | kernel 26.8
+b1q1f T1 routes 2 active 2 max 1 | FULL err 4.9e-05 | DET elements differing from rep 0 (11 reps): sk max 0 mean 0, prod max 2 mean 1 of 4096; y differing 0, ss differing 2 | prod_full 34.4 sk_full 32.0 x0.934 | kernel 26.7
+b1q8s T8 routes 11 active 6 max 3 | FULL err 9.3e-05 | DET elements differing from rep 0 (11 reps): sk max 2 mean 1, prod max 5 mean 4 of 32768; y differing 0, ss differing 11 | prod_full 76.6 sk_full 66.6 x0.871 | kernel 60.5
+b1q8f T8 routes 13 active 6 max 5 | FULL err 4.0e-04 | DET elements differing from rep 0 (11 reps): sk max 3 mean 2, prod max 4 mean 1 of 32768; y differing 0, ss differing 12 | prod_full 76.0 sk_full 66.9 x0.881 | kernel 61.2
+b16q1s T16 routes 21 active 6 max 9 | FULL err 4.4e-04 | DET elements differing from rep 0 (11 reps): sk max 3 mean 2, prod max 7 mean 4 of 65536; y differing 0, ss differing 20 | prod_full 75.0 sk_full 77.6 x1.041 | kernel 72.5
+b16q1f T16 routes 24 active 6 max 10 | FULL err 6.3e-04 | DET elements differing from rep 0 (11 reps): sk max 5 mean 4, prod max 5 mean 4 of 65536; y differing 0, ss differing 23 | prod_full 77.6 sk_full 77.7 x1.000 | kernel 71.9
+=== [-DXPF=0] det
+b1q1s T1 routes 2 active 2 max 1 | FULL err 3.7e-04 | DET elements differing from rep 0 (11 reps): sk max 1 mean 0, prod max 1 mean 1 of 4096; y differing 0, ss differing 2 | prod_full 34.4 sk_full 31.0 x0.900 | kernel 26.0
+b1q1f T1 routes 2 active 2 max 1 | FULL err 3.5e-05 | DET elements differing from rep 0 (11 reps): sk max 0 mean 0, prod max 1 mean 1 of 4096; y differing 0, ss differing 2 | prod_full 34.4 sk_full 31.4 x0.915 | kernel 26.5
+b1q8s T8 routes 11 active 6 max 3 | FULL err 9.9e-05 | DET elements differing from rep 0 (11 reps): sk max 3 mean 2, prod max 2 mean 1 of 32768; y differing 0, ss differing 10 | prod_full 76.4 sk_full 67.2 x0.879 | kernel 60.9
+b1q8f T8 routes 13 active 6 max 5 | FULL err 4.0e-04 | DET elements differing from rep 0 (11 reps): sk max 2 mean 1, prod max 2 mean 1 of 32768; y differing 0, ss differing 12 | prod_full 75.8 sk_full 67.6 x0.894 | kernel 61.6
+b16q1s T16 routes 21 active 6 max 9 | FULL err 4.4e-04 | DET elements differing from rep 0 (11 reps): sk max 4 mean 3, prod max 8 mean 5 of 65536; y differing 0, ss differing 19 | prod_full 74.9 sk_full 76.7 x1.026 | kernel 71.6
+b16q1f T16 routes 24 active 6 max 10 | FULL err 6.2e-04 | DET elements differing from rep 0 (11 reps): sk max 4 mean 3, prod max 5 mean 3 of 65536; y differing 0, ss differing 23 | prod_full 77.7 sk_full 78.0 x1.008 | kernel 72.4
