@@ -1612,3 +1612,8 @@ The first attempt: `okc_submit` 429 (10-check cap reached), no job accepted (`ok
 - Result (H100 us, S07 / fold): decode 1 6533, 6543 / 6317, 6331 (-3.3%, 1.887x -> 1.949x); decode 16 13486 / 13525, decode 32 17387 / 17439, verify 1 10250 / 10245 (10254 / 10244), verify 16 25663 / 25634, verify 32 30537 / 30518: unchanged within noise; geomean 1.6416, 1.6393 -> 1.6513, 1.6456 (+0.4..+0.6%).
 - Determinism (elements of hidden / stream differing across 12 repetitions, d1 sliding): S05 12 / 1011 (constant over 4 processes), S07 12 / 1011, fold 23 / 1021 in two processes and 0 / 0 in the others (max |d| 7.8e-3 vs S05's 1.6e-2); d1 full 0 everywhere; v1 sliding fold = S07 (42 / 1024, T=8 not folded). The fold's own sums are fixed-order (replay bitwise identical in the gate); the variation is the existing attention/MoE class.
 - Decision: pass. Check on the H200 as H163.
+
+## H163 — Boundary-1 fold at T=1 on the H200 (check, submit if not below the judged best)
+
+- Question: does the T=1 fold (H162: d1 -3.3% on the H100, nothing else moves) read at least S07's judged 1.7650x on the H200? Candidate S10 if it does (S08 = H151 exception, S09 reserved for executor A).
+- Change: `dev/bnd_fold.py` = `dev/versions/S07.py` + the fold for T=1 (bench off, 13/13 on the H100). Command: `python3 tools/okc_submit.py muse_decode_layer check H163 --file dev/bnd_fold.py`.
