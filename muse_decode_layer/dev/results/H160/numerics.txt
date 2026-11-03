@@ -1,0 +1,121 @@
+OKC| base prepare 0.2s
+OKC| bf16_proj B1 plans (12): worst err vs cuBLAS 1.60e-04 at ('qkv_gate', 2304, 9, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.88; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.11e-07 cublas 9.94e-08
+OKC| router T5: triton 1.04e-07 cublas 2.55e-07
+OKC| router T8: triton 1.09e-07 cublas 3.11e-07
+OKC| router hi/lo T9: triton 2.64e-06 cublas 2.72e-06
+OKC| router hi/lo T16: triton 2.70e-06 cublas 2.79e-06
+OKC| router hi/lo T32: triton 2.73e-06 cublas 2.81e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.87e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| moe geometry (1, 1, 8, 4, ('MOE_ACC2=1',)) compiled in 0.0s, pdl True
+OKC| cuda moe packed at 1.5s
+OKC| cuda moe check T1: worst err vs marlin so far 7.02e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.02e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('at', None), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| H78 cal B1L1s T1: target 1.9 | seeds act [2, 2, 2, 3, 2, 3, 3, 2] | pick s0 start 32 routes 2 act 2 top3 1.00 max 1 top6 [1, 1, 0, 0, 0, 0]
+OKC| H78 cal B1L1f T1: target 1.9 | seeds act [2, 2, 2, 2, 2, 2, 2, 2] | pick s0 start 64 routes 2 act 2 top3 1.00 max 1 top6 [1, 1, 0, 0, 0, 0]
+OKC| H78 cal B1L8s T8: target 5.6 | seeds act [10, 5, 6, 7, 9, 7, 10, 9] | pick s2 start 0 routes 11 act 6 top3 0.64 max 3 top6 [3, 2, 2, 2, 1, 1]
+OKC| H78 cal B1L8f T8: target 5.6 | seeds act [7, 7, 6, 8, 10, 9, 7, 8] | pick s2 start 224 routes 13 act 6 top3 0.77 max 5 top6 [5, 3, 2, 1, 1, 1]
+OKC| H78 cal B16L1s T16: target 5.7 | seeds act [5, 4, 9, 9, 6, 6, 5, 4] | pick s5 start 64 routes 21 act 6 top3 0.86 max 9 top6 [9, 7, 2, 1, 1, 1]
+OKC| H78 cal B16L1f T16: target 5.7 | seeds act [12, 10, 10, 5, 6, 6, 7, 6] | pick s5 start 0 routes 24 act 6 top3 0.79 max 10 top6 [10, 5, 4, 2, 2, 1]
+OKC| H78 cal B32L1s T32: target 6.7 | seeds act [6, 9, 11, 8, 7, 11, 8, 12] | pick s4 start 32 routes 49 act 7 top3 0.71 max 15 top6 [15, 11, 9, 6, 6, 1]
+OKC| H78 cal B32L1f T32: target 6.7 | seeds act [6, 12, 10, 8, 8, 11, 11, 9] | pick s0 start 0 routes 48 act 6 top3 0.79 max 17 top6 [17, 13, 8, 5, 4, 1]
+OKC| H78 cal B16L8s T128: target 13.8 | seeds act [17, 20, 21, 17, 17, 18, 19, 17] | pick s4 start 0 routes 162 act 17 top3 0.59 max 40 top6 [40, 34, 22, 15, 14, 7]
+OKC| H78 cal B16L8f T128: target 13.8 | seeds act [20, 18, 19, 18, 19, 17, 20, 18] | pick s5 start 0 routes 175 act 17 top3 0.57 max 46 top6 [46, 29, 24, 15, 12, 10]
+OKC| H78 cal B32L8s T256: target 15.9 | seeds act [23, 19, 21, 21, 24, 21, 22, 23] | pick s1 start 0 routes 316 act 19 top3 0.58 max 76 top6 [76, 66, 41, 33, 23, 13]
+OKC| H78 cal B32L8f T256: target 15.9 | seeds act [24, 19, 21, 22, 21, 22, 22, 21] | pick s1 start 0 routes 337 act 19 top3 0.62 max 87 top6 [87, 82, 41, 25, 20, 16]
+OKC| H78 CALIB_SEEDS = {(1, 1, True): 0, (1, 1, False): 0, (1, 8, True): 2, (1, 8, False): 2, (16, 1, True): 5, (16, 1, False): 5, (32, 1, True): 4, (32, 1, False): 0, (16, 8, True): 4, (16, 8, False): 5, (32, 8, True): 1, (32, 8, False): 1} (1s)
+OKC| WGS merged bucket 256: setup 3s total, SC6 True, rel err vs production 1.47e-05
+OKC| WGS merged bucket 128: setup 3s total, SC6 True, rel err vs production 3.17e-05
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3), 'geo': (8, 4, ('MOE_ACC2=1',))}, 8: {'m': ('mf', 1, 1, 4), 'geo': (8, 4, ('MOE_ACC2=1',))}, 16: {'m': ('mf', 1, 1, 4)}, 32: {'m': ('mf', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4), 'wgs': 128}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True, 'wgs': 256}, 64: {'m': ('m', 2, 1, 4), 'wgs': 128}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True, 'wgs': 256}} prepare 2.6s
+vendor wn vs 1+w: max rel 3.86e-03; alpha 0.00e+00 beta 0.00e+00
+-- d1s (T=1) done
+-- d1f (T=1) done
+-- v1s (T=8) done
+-- v1f (T=8) done
+-- d16s (T=16) done
+-- d32s (T=32) done
+-- d32f (T=32) done
+
+max over 8 seeds: relL2(pooled vs ref) / worst row err vs ref / relL2(var vs prod) / relL2(stream s2 vs prod)
+d1s   prod  pooled-vs-ref 3.18e-03 row 3.18e-03 | vs-prod 0.00e+00 | s2 vs prod 0.00e+00
+d1s   v1    pooled-vs-ref 1.82e-03 row 1.82e-03 | vs-prod 2.58e-03 | s2 vs prod 9.86e-04
+d1s   v2    pooled-vs-ref 2.52e-03 row 2.52e-03 | vs-prod 3.18e-03 | s2 vs prod 9.86e-04
+d1s   v3    pooled-vs-ref 2.65e-03 row 2.65e-03 | vs-prod 3.27e-03 | s2 vs prod 9.86e-04
+d1s   v4    pooled-vs-ref 3.03e-03 row 3.03e-03 | vs-prod 3.60e-03 | s2 vs prod 9.86e-04
+d1s   v3x   pooled-vs-ref 1.92e-03 row 1.92e-03 | vs-prod 3.70e-03 | s2 vs prod 9.86e-04
+d1f   prod  pooled-vs-ref 3.10e-03 row 3.10e-03 | vs-prod 0.00e+00 | s2 vs prod 0.00e+00
+d1f   v1    pooled-vs-ref 1.84e-03 row 1.84e-03 | vs-prod 2.53e-03 | s2 vs prod 9.81e-04
+d1f   v2    pooled-vs-ref 2.49e-03 row 2.49e-03 | vs-prod 3.10e-03 | s2 vs prod 9.81e-04
+d1f   v3    pooled-vs-ref 2.63e-03 row 2.63e-03 | vs-prod 3.28e-03 | s2 vs prod 9.81e-04
+d1f   v4    pooled-vs-ref 3.01e-03 row 3.01e-03 | vs-prod 3.58e-03 | s2 vs prod 9.81e-04
+d1f   v3x   pooled-vs-ref 1.91e-03 row 1.91e-03 | vs-prod 3.67e-03 | s2 vs prod 9.81e-04
+v1s   prod  pooled-vs-ref 3.11e-03 row 3.22e-03 | vs-prod 0.00e+00 | s2 vs prod 0.00e+00
+v1s   v1    pooled-vs-ref 1.82e-03 row 1.86e-03 | vs-prod 2.53e-03 | s2 vs prod 8.92e-04
+v1s   v2    pooled-vs-ref 2.47e-03 row 2.53e-03 | vs-prod 3.04e-03 | s2 vs prod 8.92e-04
+v1s   v3    pooled-vs-ref 2.63e-03 row 2.73e-03 | vs-prod 3.17e-03 | s2 vs prod 8.92e-04
+v1s   v4    pooled-vs-ref 2.98e-03 row 3.09e-03 | vs-prod 3.47e-03 | s2 vs prod 8.92e-04
+v1s   v3x   pooled-vs-ref 1.88e-03 row 1.97e-03 | vs-prod 3.66e-03 | s2 vs prod 8.92e-04
+v1f   prod  pooled-vs-ref 3.10e-03 row 3.22e-03 | vs-prod 0.00e+00 | s2 vs prod 0.00e+00
+v1f   v1    pooled-vs-ref 1.81e-03 row 1.87e-03 | vs-prod 2.50e-03 | s2 vs prod 8.92e-04
+v1f   v2    pooled-vs-ref 2.47e-03 row 2.57e-03 | vs-prod 3.02e-03 | s2 vs prod 8.92e-04
+v1f   v3    pooled-vs-ref 2.60e-03 row 2.71e-03 | vs-prod 3.14e-03 | s2 vs prod 8.92e-04
+v1f   v4    pooled-vs-ref 2.97e-03 row 3.08e-03 | vs-prod 3.43e-03 | s2 vs prod 8.92e-04
+v1f   v3x   pooled-vs-ref 1.88e-03 row 1.96e-03 | vs-prod 3.63e-03 | s2 vs prod 8.92e-04
+d16s  prod  pooled-vs-ref 3.09e-03 row 3.21e-03 | vs-prod 0.00e+00 | s2 vs prod 0.00e+00
+d16s  v1    pooled-vs-ref 1.82e-03 row 1.89e-03 | vs-prod 2.48e-03 | s2 vs prod 8.19e-04
+d16s  v2    pooled-vs-ref 2.47e-03 row 2.60e-03 | vs-prod 3.00e-03 | s2 vs prod 8.19e-04
+d16s  v3    pooled-vs-ref 2.61e-03 row 2.73e-03 | vs-prod 3.11e-03 | s2 vs prod 8.19e-04
+d16s  v4    pooled-vs-ref 2.98e-03 row 3.12e-03 | vs-prod 3.42e-03 | s2 vs prod 8.19e-04
+d16s  v3x   pooled-vs-ref 1.85e-03 row 2.03e-03 | vs-prod 3.60e-03 | s2 vs prod 8.19e-04
+d32s  prod  pooled-vs-ref 3.09e-03 row 3.25e-03 | vs-prod 0.00e+00 | s2 vs prod 0.00e+00
+d32s  v1    pooled-vs-ref 1.82e-03 row 1.91e-03 | vs-prod 2.50e-03 | s2 vs prod 8.03e-04
+d32s  v2    pooled-vs-ref 2.47e-03 row 2.58e-03 | vs-prod 3.00e-03 | s2 vs prod 8.03e-04
+d32s  v3    pooled-vs-ref 2.59e-03 row 2.75e-03 | vs-prod 3.12e-03 | s2 vs prod 8.03e-04
+d32s  v4    pooled-vs-ref 2.98e-03 row 3.11e-03 | vs-prod 3.41e-03 | s2 vs prod 8.03e-04
+d32s  v3x   pooled-vs-ref 1.85e-03 row 1.99e-03 | vs-prod 3.61e-03 | s2 vs prod 8.03e-04
+d32f  prod  pooled-vs-ref 3.09e-03 row 3.24e-03 | vs-prod 0.00e+00 | s2 vs prod 0.00e+00
+d32f  v1    pooled-vs-ref 1.83e-03 row 1.92e-03 | vs-prod 2.49e-03 | s2 vs prod 7.93e-04
+d32f  v2    pooled-vs-ref 2.47e-03 row 2.58e-03 | vs-prod 3.00e-03 | s2 vs prod 7.93e-04
+d32f  v3    pooled-vs-ref 2.60e-03 row 2.76e-03 | vs-prod 3.11e-03 | s2 vs prod 7.93e-04
+d32f  v4    pooled-vs-ref 2.98e-03 row 3.15e-03 | vs-prod 3.43e-03 | s2 vs prod 7.93e-04
+d32f  v3x   pooled-vs-ref 1.86e-03 row 2.00e-03 | vs-prod 3.60e-03 | s2 vs prod 7.93e-04
+
+routing: tokens whose top-8 id set differs from prod's router input (8 seeds x 5 router sets):
+d1s ref=0/40 v1=0/40 v2=0/40 v3=0/40 v4=0/40 v3x=0/40
+d1f ref=0/40 v1=0/40 v2=0/40 v3=0/40 v4=0/40 v3x=0/40
+v1s ref=7/320 v1=5/320 v2=5/320 v3=4/320 v4=9/320 v3x=8/320
+v1f ref=6/320 v1=1/320 v2=1/320 v3=4/320 v4=4/320 v3x=5/320
+d16s ref=9/640 v1=8/640 v2=8/640 v3=7/640 v4=9/640 v3x=14/640
+d32s ref=37/1280 v1=19/1280 v2=19/1280 v3=20/1280 v4=26/1280 v3x=39/1280
+d32f ref=29/1280 v1=16/1280 v2=16/1280 v3=20/1280 v4=23/1280 v3x=31/1280
+
+judge-style margins vs the reference biased scores (tol 0.05 below 8th; keep tol 0.03/0.04): max below-8th / max lost-beyond-9th
+d1s prod=0.0e+00/0.0e+00 ref=0.0e+00/0.0e+00 v1=0.0e+00/0.0e+00 v2=0.0e+00/0.0e+00 v3=0.0e+00/0.0e+00 v4=0.0e+00/0.0e+00 v3x=0.0e+00/0.0e+00
+d1f prod=0.0e+00/0.0e+00 ref=0.0e+00/0.0e+00 v1=0.0e+00/0.0e+00 v2=0.0e+00/0.0e+00 v3=0.0e+00/0.0e+00 v4=0.0e+00/0.0e+00 v3x=0.0e+00/0.0e+00
+v1s prod=6.7e-04/6.7e-04 ref=0.0e+00/0.0e+00 v1=4.1e-04/4.1e-04 v2=4.1e-04/4.1e-04 v3=4.1e-04/4.1e-04 v4=6.3e-04/6.3e-04 v3x=7.7e-05/7.7e-05
+v1f prod=3.7e-04/3.7e-04 ref=0.0e+00/0.0e+00 v1=3.7e-04/3.7e-04 v2=3.7e-04/3.7e-04 v3=4.7e-05/4.7e-05 v4=7.1e-04/7.1e-04 v3x=4.7e-05/4.7e-05
+d16s prod=3.2e-04/3.2e-04 ref=0.0e+00/0.0e+00 v1=4.7e-04/4.7e-04 v2=4.7e-04/4.7e-04 v3=3.2e-04/3.2e-04 v4=1.0e-03/1.0e-03 v3x=3.2e-04/3.2e-04
+d32s prod=8.1e-04/8.1e-04 ref=0.0e+00/0.0e+00 v1=6.7e-04/6.7e-04 v2=6.7e-04/6.7e-04 v3=9.2e-04/9.2e-04 v4=9.4e-04/9.4e-04 v3x=4.4e-04/4.4e-04
+d32f prod=7.6e-04/7.6e-04 ref=0.0e+00/0.0e+00 v1=6.5e-04/6.5e-04 v2=6.5e-04/6.5e-04 v3=8.0e-04/8.0e-04 v4=8.5e-04/8.5e-04 v3x=5.9e-04/4.0e-04
