@@ -1,0 +1,10 @@
+waiting for the GPU lock (0s), held by: decode-a-t8 pid 44175 since 02:08:00
+waited 3s for the GPU lock
+d1s T1: hidden rel 4.30e-03 stream rel 3.93e-03 ids same True
+d1s T1: prod 105.4 fold 102.1 us -> fold saves 3.3 us (3.2%)
+d1f T1: hidden rel 4.13e-03 stream rel 3.80e-03 ids same True
+d1f T1: prod 116.8 fold 113.2 us -> fold saves 3.6 us (3.0%)
+d1s T1: hidden rel 4.30e-03 stream rel 3.93e-03 ids same True
+d1s T1: prod 106.2 fold 102.0 us -> fold saves 4.2 us (4.0%)
+d1f T1: hidden rel 4.13e-03 stream rel 3.80e-03 ids same True
+d1f T1: prod 117.0 fold 112.9 us -> fold saves 4.1 us (3.5%)

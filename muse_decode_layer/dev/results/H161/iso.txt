@@ -1,0 +1,10 @@
+waiting for the GPU lock (0s), held by: decode-a-t8 pid 43665 since 02:07:30
+waited 4s for the GPU lock
+d1s T1 o cfg (8, 2, 1, 8, 2, 1) pooler cfg (8, 1, 1, 8, 4, 1): f==prod True u err 0.0e+00 v mism 0 pooled vs emul 1.66e-03 (prod vs emul 3.86e-03) s2 vs emul 3.31e-08 (prod s2 vs emul 8.04e-04)
+d1s T1: prod=29.5 prod_b1pool=28.7 fold=26.3 o_plain=5.4 o_ss=6.0 bnd=2.4 pool_plain=18.8 pool_x=20.6 | fold saves 3.2 us vs prod, 2.4 us vs prod+B1 pooler
+d1f T1 o cfg (8, 2, 1, 8, 2, 1) pooler cfg (8, 1, 1, 8, 4, 1): f==prod True u err 0.0e+00 v mism 0 pooled vs emul 1.63e-03 (prod vs emul 3.88e-03) s2 vs emul 3.59e-08 (prod s2 vs emul 8.11e-04)
+d1f T1: prod=30.2 prod_b1pool=28.8 fold=26.3 o_plain=5.5 o_ss=6.0 bnd=2.4 pool_plain=18.6 pool_x=20.7 | fold saves 4.0 us vs prod, 2.6 us vs prod+B1 pooler
+v1s T8 o cfg (8, 1, 1, 8, 2, 1) pooler cfg (8, 1, 1, 8, 4, 1): f==prod True u err 0.0e+00 v mism 0 pooled vs emul 1.66e-03 (prod vs emul 3.87e-03) s2 vs emul 4.62e-08 (prod s2 vs emul 8.58e-04)
+v1s T8: prod=29.7 prod_b1pool=29.9 fold=30.4 o_plain=5.5 o_ss=6.5 bnd=2.2 pool_plain=18.8 pool_x=24.8 | fold saves -0.7 us vs prod, -0.5 us vs prod+B1 pooler
+d16s T16 o cfg (16, 1, 1, 4, 4, 1) pooler cfg (16, 2, 1, 4, 8, 1): f==prod True u err 0.0e+00 v mism 0 pooled vs emul 1.66e-03 (prod vs emul 3.87e-03) s2 vs emul 3.88e-08 (prod s2 vs emul 8.27e-04)
+d16s T16: prod=33.4 prod_b1pool=33.3 fold=52.2 o_plain=6.8 o_ss=9.0 bnd=2.4 pool_plain=20.7 pool_x=41.9 | fold saves -18.7 us vs prod, -18.8 us vs prod+B1 pooler

@@ -27,6 +27,8 @@ sub.TUNE_DENSE = sub.TUNE_MOE_PLANS = sub.TUNE_ATTN_PLANS = False
 weights = ref.generate_weights(ref.WEIGHTS_SEED)
 state = sub.prepare(weights)
 exec(open("muse_decode_layer/dev/bnd_lib.py").read(), sub.__dict__)
+sub.BND_U16 = int(os.environ.get("BND_U16", "1"))
+sub.BND_DBG = int(os.environ.get("BND_DBG", "0"))
 state["bnd"] = sub.bnd_consts(weights)
 dev = torch.device("cuda")
 ab = state["attn_boundary"]
@@ -113,6 +115,8 @@ for name in sys.argv[1:] or ["d1s", "v1s", "d16s", "d32s"]:
     a, bb, c1, c2 = (state["bnd"][k] for k in ("a", "b", "c1", "c2"))
     rf = torch.rsqrt(ff.pow(2).mean(-1, keepdim=True) + 1e-8)
     u = c1 * s
+    if sub.BND_U16:
+        u = u.to(torch.bfloat16).float()
     v = (c2 * ff).to(torch.bfloat16).float()
     xp = u + rf * v
     a_s, b_f = a * s, bb * ff
@@ -121,10 +125,52 @@ for name in sys.argv[1:] or ["d1s", "v1s", "d16s", "d32s"]:
     emul = (xp.to(torch.bfloat16).double() @ Wp.T) * rs.double()
     s2_e = a_s + rf * b_f
     print(f"{name} T{T} o cfg {o_cfg} pooler cfg {p_cfg}: f==prod {bool((r['f'] == f_prod).all())} "
-          f"u err {float((r['u'] - u).abs().max()):.1e} v mism {int((r['v'].float() != v).sum())} "
+          f"u err {float((r['u'].float() - u).abs().max()):.1e} v mism {int((r['v'].float() != v).sum())} "
           f"pooled vs emul {rl2(pooled_f, emul):.2e} (prod vs emul {rl2(pooled_p, emul):.2e}) "
           f"s2 vs emul {rl2(s2_f, s2_e):.2e} (prod s2 vs emul {rl2(s2_p, s2_e):.2e})", flush=True)
+    h_in, s2_in, _ = ab(stream, sub._dense(o, "o", 8192, state), branch_dtype=torch.bfloat16, router_dtype=None)
+    torch.cuda.synchronize()
+    if os.environ.get("BND_SWEEP"):
+        def tm(fn, reps=16):
+            g = graph(fn)
+            return statistics.median(replay(g) - empty for _ in range(reps))
+        res = []
+        if os.environ["BND_SWEEP"] == "pool":
+            cands = [(8, R, RW, KW, U, 1) for RW, R, KW in
+                     [(1, 1, 4), (1, 1, 8), (1, 1, 16), (1, 2, 4), (1, 2, 8), (2, 1, 4), (2, 1, 8), (2, 1, 16), (2, 2, 4), (2, 2, 8),
+                      (4, 1, 4), (4, 1, 8), (4, 1, 16)] for U in (2, 4, 8)]
+            for cfg in cands:
+                if not sub._bp_b1_valid(cfg, T, 4096, 8192) or 32 * cfg[1] * cfg[3] > 1024:
+                    continue
+                try:
+                    tx = tm(lambda: sub.bnd_pooler(r, state, cfg))
+                    tp = tm(lambda: sub._bp_b1_project(h_in, "pooler", 4096, bp, (cfg, False)))
+                except Exception as e:  # noqa: BLE001
+                    print("fail", cfg, repr(e)[:80]); continue
+                res.append((tx, tp, cfg))
+        else:
+            cands = [(8, R, RW, KW, U, 1) for R, RW in [(1, 1), (2, 1), (1, 2), (2, 2), (4, 1), (1, 4)] for KW in (4, 8, 16) for U in (1, 2, 4)]
+            for cfg in cands:
+                if not sub._bp_b1_valid(cfg, T, 8192, 1024) or 32 * cfg[1] * cfg[3] > 1024:
+                    continue
+                try:
+                    tx = tm(lambda: sub.bnd_o(o, stream, state, cfg))
+                    tp = tm(lambda: sub._bp_b1_project(o, "o", 8192, bp, (cfg, False)))
+                except Exception as e:  # noqa: BLE001
+                    print("fail", cfg, repr(e)[:80]); continue
+                res.append((tx, tp, cfg))
+        res.sort()
+        print(f"{name} sweep {os.environ['BND_SWEEP']} (fold, plain, cfg):", flush=True)
+        for tx, tp, cfg in res[:12]:
+            print(f"  {tx:.1f} {tp:.1f} {cfg}", flush=True)
+        continue
     graphs = {"prod": graph(prod), "prod_b1pool": graph(prod_b1pool), "fold": graph(fold)}
+    if os.environ.get("BND_PARTS"):
+        graphs["o_plain"] = graph(lambda: sub._bp_b1_project(o, "o", 8192, bp, (o_cfg, False)))
+        graphs["o_ss"] = graph(lambda: sub.bnd_o(o, stream, state, o_cfg))
+        graphs["bnd"] = graph(lambda: ab(stream, r["f"], branch_dtype=torch.bfloat16, router_dtype=None))
+        graphs["pool_plain"] = graph(lambda: sub._bp_b1_project(h_in, "pooler", 4096, bp, (p_cfg, False)))
+        graphs["pool_x"] = graph(lambda: sub.bnd_pooler(r, state, p_cfg))
     times = {k: [] for k in graphs}
     for i in range(40):
         order = list(graphs) if i % 2 == 0 else list(graphs)[::-1]

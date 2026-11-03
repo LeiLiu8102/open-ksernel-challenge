@@ -22,16 +22,37 @@ _BND_DEFS = r"""
 #else
 #define BND_PARAMS
 #endif
+#if U16
+#define BU_T unsigned short
+#define UVAL(p_) bf2f(__ldcg(p_))
+#else
+#define BU_T float
+#define UVAL(p_) __ldcg(p_)
+#endif
 #if X_FOLD
-#define XP_DECL , const float* __restrict__ bu, const bf16_t* __restrict__ bv, const float* rft
+#define XP_DECL , const BU_T* __restrict__ bu, const bf16_t* __restrict__ bv, const float* rft
 #define XP_USE , bu, bv, rft
 #define XVAL(x, tok, k, K) bfr(fmaf(rft[tok], bf2f(__ldcg((const unsigned short*)bv + (long)(tok) * (K) + (k))), \
-                                    __ldcg(bu + (long)(tok) * (K) + (k))))
+                                    UVAL(bu + (long)(tok) * (K) + (k))))
 #else
 #define XP_DECL
 #define XP_USE
 #define XVAL(x, tok, k, K) bf2f(x[(long)(tok) * (K) + (k)])
 #endif
+#if X_FOLD
+#define XINIT(u_, j_) { if (tv[j_]) xr[u_][j_] = raw_load(((const BU_T*)b_u) + (xq[j_] - x) + 32 * (u_), xq[j_] + 32 * (u_)); \
+                        else { xr[u_][j_].u0 = xr[u_][j_].u1 = xr[u_][j_].v = make_uint4(0u, 0u, 0u, 0u); } }
+#define XGET(u_, j_) raw_fold(xr[u_][j_], rfj[j_])
+#define XPREF(u_, j_, nx_) { if (tv[j_]) xr[u_][j_] = raw_load(((const BU_T*)b_u) + (xq[j_] - x) + 32 * (nx_), xq[j_] + 32 * (nx_)); }
+#else
+#define XINIT(u_, j_) { if (tv[j_]) xb[u_][j_] = ldg_x128(xq[j_] + 32 * (u_)); \
+                        else { xb[u_][j_].x = xb[u_][j_].y = xb[u_][j_].z = xb[u_][j_].w = 0u; } }
+#define XGET(u_, j_) xb[u_][j_]
+#define XPREF(u_, j_, nx_) { if (tv[j_]) xb[u_][j_] = ldg_x128(xq[j_] + 32 * (nx_)); }
+#endif
+"""
+
+_BND_FUNCS = r"""
 __device__ __forceinline__ unsigned short f2bf(float v) {
     unsigned short h;
     asm("cvt.rn.bf16.f32 %0, %1;" : "=h"(h) : "f"(v));
@@ -48,71 +69,76 @@ __device__ __forceinline__ uint4 ldcg128(const void* p) {
     return r;
 }
 struct RawX { uint4 u0, u1, v; };
-__device__ __forceinline__ RawX raw_load(const float* up, const bf16_t* vp) {
+__device__ __forceinline__ RawX raw_load(const BU_T* up, const bf16_t* vp) {
     RawX r;
     r.u0 = ldcg128(up);
+#if U16
+    r.u1 = make_uint4(0u, 0u, 0u, 0u);
+#else
     r.u1 = ldcg128(up + 4);
+#endif
     r.v = ldcg128(vp);
     return r;
 }
-#if X_FOLD
-#define XINIT(u_, j_) { if (tv[j_]) xr[u_][j_] = raw_load(b_u + (xq[j_] - x) + 32 * (u_), xq[j_] + 32 * (u_)); \
-                        else { xr[u_][j_].u0 = xr[u_][j_].u1 = xr[u_][j_].v = make_uint4(0u, 0u, 0u, 0u); } }
-#define XGET(u_, j_) raw_fold(xr[u_][j_], rfj[j_])
-#define XPREF(u_, j_, nx_) { if (tv[j_]) xr[u_][j_] = raw_load(b_u + (xq[j_] - x) + 32 * (nx_), xq[j_] + 32 * (nx_)); }
-#else
-#define XINIT(u_, j_) { if (tv[j_]) xb[u_][j_] = ldg_x128(xq[j_] + 32 * (u_)); \
-                        else { xb[u_][j_].x = xb[u_][j_].y = xb[u_][j_].z = xb[u_][j_].w = 0u; } }
-#define XGET(u_, j_) xb[u_][j_]
-#define XPREF(u_, j_, nx_) { if (tv[j_]) xb[u_][j_] = ldg_x128(xq[j_] + 32 * (nx_)); }
-#endif
 __device__ __forceinline__ uint4 raw_fold(const RawX& r, float rf) {
     uint4 q;
+#if U16
+    q.x = pack_bf2(fmaf(rf, bf2f(r.v.x & 0xFFFFu), bf2f(r.u0.x & 0xFFFFu)), fmaf(rf, bf2f(r.v.x >> 16), bf2f(r.u0.x >> 16)));
+    q.y = pack_bf2(fmaf(rf, bf2f(r.v.y & 0xFFFFu), bf2f(r.u0.y & 0xFFFFu)), fmaf(rf, bf2f(r.v.y >> 16), bf2f(r.u0.y >> 16)));
+    q.z = pack_bf2(fmaf(rf, bf2f(r.v.z & 0xFFFFu), bf2f(r.u0.z & 0xFFFFu)), fmaf(rf, bf2f(r.v.z >> 16), bf2f(r.u0.z >> 16)));
+    q.w = pack_bf2(fmaf(rf, bf2f(r.v.w & 0xFFFFu), bf2f(r.u0.w & 0xFFFFu)), fmaf(rf, bf2f(r.v.w >> 16), bf2f(r.u0.w >> 16)));
+#else
     q.x = pack_bf2(fmaf(rf, bf2f(r.v.x & 0xFFFFu), __uint_as_float(r.u0.x)), fmaf(rf, bf2f(r.v.x >> 16), __uint_as_float(r.u0.y)));
     q.y = pack_bf2(fmaf(rf, bf2f(r.v.y & 0xFFFFu), __uint_as_float(r.u0.z)), fmaf(rf, bf2f(r.v.y >> 16), __uint_as_float(r.u0.w)));
     q.z = pack_bf2(fmaf(rf, bf2f(r.v.z & 0xFFFFu), __uint_as_float(r.u1.x)), fmaf(rf, bf2f(r.v.z >> 16), __uint_as_float(r.u1.y)));
     q.w = pack_bf2(fmaf(rf, bf2f(r.v.w & 0xFFFFu), __uint_as_float(r.u1.z)), fmaf(rf, bf2f(r.v.w >> 16), __uint_as_float(r.u1.w)));
+#endif
     return q;
 }
 """
 
+_X_SLOTS = r"""
+#if X_FOLD
+    // slots first (they gate the fold): warp w owns tokens w, w + nwarps, ... and sums that token's b_ns slots with
+    // its 32 lanes (lane stride), then warp_sum (fixed order); no block-level reduction.
+    float4 acc4[((NTOK + 3) / 4)];
+    const int nw_ = blockDim.x >> 5;
+#pragma unroll
+    for (int a_ = 0; a_ < ((NTOK + 3) / 4); ++a_) {
+        float4 a4 = make_float4(0.f, 0.f, 0.f, 0.f);
+        const int tok = warp + a_ * nw_;
+        if (tok < m) {
+#if DBG & 1
+            a4 = make_float4(1.f, 1.f, 0.f, 0.f);
+#else
+#pragma unroll 8
+            for (int i = lane; i < b_ns; i += 32) {
+                const float4 s4 = __ldcg(b_slots + (long)tok * b_ns + i);
+                a4.x += s4.x; a4.y += s4.y; a4.z += s4.z; a4.w += s4.w;
+            }
+#endif
+        }
+        acc4[a_] = a4;
+    }
+#endif
+"""
+
 _X_PROLOGUE = r"""
 #if X_FOLD
-    // rf / rs of every token from the o kernel's slots, summed in a fixed order (thread strides, warp_sum, warp order).
-    {
-        __shared__ float4 sred[32][NTOK];
-        const int nthr = blockDim.x, nw = nthr >> 5;
-        float4 acc4[NTOK];
+    // rf / rs of every token (fixed-order sums above)
 #pragma unroll
-        for (int tok = 0; tok < NTOK; ++tok) {
-            float4 a4 = make_float4(0.f, 0.f, 0.f, 0.f);
-#pragma unroll
-            for (int q = 0; q < 2; ++q) {
-                const int i = threadIdx.x + q * nthr;
-                if (tok < m && i < b_ns) {
-                    const float4 s4 = __ldcg(b_slots + (long)tok * b_ns + i);
-                    a4.x += s4.x; a4.y += s4.y; a4.z += s4.z; a4.w += s4.w;
-                }
+    for (int a_ = 0; a_ < ((NTOK + 3) / 4); ++a_) {
+        const int tok = warp + a_ * nw_;
+        if (tok < m) {
+            const float sx = warp_sum(acc4[a_].x), sy = warp_sum(acc4[a_].y), sz = warp_sum(acc4[a_].z), sw = warp_sum(acc4[a_].w);
+            if (lane == 0) {
+                const float rf = rsqrtf(sx / 8192.f + 1e-8f);
+                rf_tab[tok] = rf;
+                rs_tab[tok] = rsqrtf(fmaf(2.f * rf, sz, fmaf(rf * rf, sw, sy)) / 8192.f + 1e-5f);
             }
-            acc4[tok] = a4;
         }
-#pragma unroll
-        for (int tok = 0; tok < NTOK; ++tok) {
-            acc4[tok].x = warp_sum(acc4[tok].x); acc4[tok].y = warp_sum(acc4[tok].y);
-            acc4[tok].z = warp_sum(acc4[tok].z); acc4[tok].w = warp_sum(acc4[tok].w);
-            if (lane == 0) sred[warp][tok] = acc4[tok];
-        }
-        __syncthreads();
-        if (threadIdx.x < m) {
-            float4 sm = make_float4(0.f, 0.f, 0.f, 0.f);
-            for (int w = 0; w < nw; ++w) { sm.x += sred[w][threadIdx.x].x; sm.y += sred[w][threadIdx.x].y;
-                                           sm.z += sred[w][threadIdx.x].z; sm.w += sred[w][threadIdx.x].w; }
-            const float rf = rsqrtf(sm.x / 8192.f + 1e-8f);
-            rf_tab[threadIdx.x] = rf;
-            rs_tab[threadIdx.x] = rsqrtf(fmaf(2.f * rf, sm.z, fmaf(rf * rf, sm.w, sm.y)) / 8192.f + 1e-5f);
-        }
-        __syncthreads();
     }
+    __syncthreads();
     float rfj[NT];
 #pragma unroll
     for (int j = 0; j < NT; ++j) rfj[j] = tv[j] ? rf_tab[j * 8 + g] : 0.f;
@@ -123,7 +149,11 @@ _X_PROLOGUE = r"""
     for (int q = 0; q < 4; ++q) {
         const int e = threadIdx.x + q * blockDim.x;
         sl_s[q] = sl_f[q] = sl_a[q] = sl_b[q] = 0.f;
+#if DBG & 2
+        if (false) {
+#else
         if (e < m * cw) {
+#endif
             const int tok = e / cw, col = blockIdx.x * cw + (e - tok * cw);
             sl_s[q] = __ldcg(b_s + (long)tok * 8192 + col);
             sl_f[q] = bf2f(__ldcg((const unsigned short*)b_f + (long)tok * 8192 + col));
@@ -141,7 +171,11 @@ _SLAB_STORE = r"""
 #pragma unroll
         for (int q = 0; q < 4; ++q) {
             const int e = threadIdx.x + q * blockDim.x;
+#if DBG & 2
+            if (false) {
+#else
             if (e < m * cw_) {
+#endif
                 const int tok = e / cw_, col = blockIdx.x * cw_ + (e - tok * cw_);
                 b_s2[(long)tok * 8192 + col] = fmaf(rf_tab[tok] * sl_b[q], sl_f[q], sl_a[q] * sl_s[q]);
             }
@@ -166,7 +200,11 @@ _SS_EPILOGUE = r"""
                 ((unsigned short*)out)[(long)tok * n + col] = fb;
                 const float s = b_s[idx];
                 const float as_ = b_a[col] * s, bf_ = b_b[col] * f;
+#if U16
+                ((unsigned short*)b_u)[idx] = f2bf(b_c1[col] * s);
+#else
                 b_u[idx] = b_c1[col] * s;
+#endif
                 ((unsigned short*)b_v)[idx] = f2bf(b_c2[col] * f);
                 p0 = fmaf(f, f, p0); sa = fmaf(as_, as_, sa); sb = fmaf(as_, bf_, sb); sc = fmaf(bf_, bf_, sc);
             }
@@ -185,6 +223,7 @@ def _patch_src(src):
         src = src.replace(old, new)
 
     sub1("#define NT (NTOK / 8)\n", _BND_DEFS)
+    sub1("// One weight stream (hi, or the router's lo)", _BND_FUNCS + "// One weight stream (hi, or the router's lo)")
     sub1("__device__ __forceinline__ void apply_one(float (*acc)[4], int p, u32 v, const bf16_t* x, int K, int m, int g, int t) {",
          "__device__ __forceinline__ void apply_one(float (*acc)[4], int p, u32 v, const bf16_t* x, int K, int m, int g, int t XP_DECL) {")
     sub1("const float xv = bf2f(x[(long)tok * K + k]);", "const float xv = XVAL(x, tok, k, K);")
@@ -197,10 +236,11 @@ def _patch_src(src):
     sub1("int* __restrict__ sync, int has_router)\n{", "int* __restrict__ sync, int has_router BND_PARAMS)\n{")
     sub1("    __shared__ int is_last;\n",
          "    __shared__ int is_last;\n#if X_FOLD\n    __shared__ float rf_tab[NTOK], rs_tab[NTOK];\n"
-         "    const float* bu = b_u; const bf16_t* bv = b_v; const float* rft = rf_tab;\n#endif\n")
+         "    const BU_T* bu = (const BU_T*)b_u; const bf16_t* bv = b_v; const float* rft = rf_tab;\n#endif\n")
     sub1("    uint4 xb[U][NT];\n", "    uint4 xb[U][NT];\n#if X_FOLD\n    RawX xr[U][NT];\n#endif\n")
     sub1("            if (tv[j]) xb[u][j] = ldg_x128(xq[j] + 32 * u);\n"
          "            else { xb[u][j].x = xb[u][j].y = xb[u][j].z = xb[u][j].w = 0u; }\n", "            XINIT(u, j)\n")
+    sub1("    asm volatile(\"griddepcontrol.wait;\" ::: \"memory\");\n", "    asm volatile(\"griddepcontrol.wait;\" ::: \"memory\");\n" + _X_SLOTS)
     sub1("    for (int i = 0; i < npair; i += U) {\n", _X_PROLOGUE + "    for (int i = 0; i < npair; i += U) {\n")
     sub1("for (int j = 0; j < NT; ++j) q[j] = xb[u][j];", "for (int j = 0; j < NT; ++j) q[j] = XGET(u, j);")
     sub1("                    if (tv[j]) xb[u][j] = ldg_x128(xq[j] + 32 * nx);", "                    XPREF(u, j, nx)")
@@ -217,14 +257,16 @@ def _patch_src(src):
 
 
 _bnd_modules = {}
+BND_DBG = 0
+BND_U16 = 1   # u stored bf16 (v4 of H160) instead of fp32 (v3)
 
 
-def _bnd_kernel(ntok, R, RW, KW, U, mode, xcg):
-    key = (ntok, R, RW, KW, U, mode, xcg)
+def _bnd_kernel(ntok, R, RW, KW, U, mode, xcg, u16=1):
+    key = (ntok, R, RW, KW, U, mode, xcg, u16, BND_DBG)
     if key not in _bnd_modules:
         opts = ("--std=c++17", "-arch=sm_90", f"-DNTOK={ntok}", f"-DR={R}", f"-DRW={RW}", f"-DKW={KW}", f"-DU={U}",
                 "-DHILO=0", "-DOUTF32=0", "-DCOMP=1", "-DCLUSTER=0", "-DFUSE=0", "-DFUSE_MODE=0", f"-DXLD_CG={int(xcg)}",
-                f"-DSS_OUT={int(mode == 'ss')}", f"-DX_FOLD={int(mode == 'x')}")
+                f"-DSS_OUT={int(mode == 'ss')}", f"-DX_FOLD={int(mode == 'x')}", f"-DU16={u16}", f"-DDBG={BND_DBG}")
         _bnd_modules[key] = cp.RawModule(code=_patch_src(_bp_b1_SRC), options=opts).get_function("gemv_mma")
     return _bnd_modules[key]
 
@@ -237,7 +279,7 @@ def _bnd_launch(mode, cfg, hi, x, out, ws, cnt, bnd, pdl):
     m, K = x.shape
     n = out.shape[1]
     use_pdl = bool(pdl and _pdl_on() and PDL_GEMV and _pdl_launcher() is not None)
-    fn = _bnd_kernel(ntok, R, RW, KW, U, mode, int(use_pdl))
+    fn = _bnd_kernel(ntok, R, RW, KW, U, mode, int(use_pdl), BND_U16)
     smem = KW * R * RW * 16 * ntok * 4
     if smem > 48 * 1024:
         fn.max_dynamic_shared_size_bytes = smem
@@ -273,7 +315,7 @@ def bnd_o(o, stream, state, cfg):
     ns = HIDDEN // 16 // (R * RW)
     dev = o.device
     r = {"f": torch.empty((T, HIDDEN), dtype=torch.bfloat16, device=dev),
-         "u": torch.empty((T, HIDDEN), dtype=torch.float32, device=dev),
+         "u": torch.empty((T, HIDDEN), dtype=torch.bfloat16 if BND_U16 else torch.float32, device=dev),
          "v": torch.empty((T, HIDDEN), dtype=torch.bfloat16, device=dev),
          "slots": torch.empty((T, ns, 4), dtype=torch.float32, device=dev), "ns": ns, "s": stream.contiguous()}
     bnd = dict(c, **r)
@@ -293,3 +335,171 @@ def bnd_pooler(r, state, cfg):
     bp = state["bp"]
     _bnd_launch("x", cfg, bp["b1_packed"][("pooler", D_EXPERT)], r["v"], pooled, bp["cuda_ws"], bp["cuda_cnt"], bnd, True)
     return pooled, s2
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Router consumer of the fold, one token (T = 1): logits[256] = rs * W_r (u + rf v) in fp32 (u, v read as the o kernel
+# wrote them; x_pre stays unrounded, as the vendor boundary's fp32 router_input is). One CTA = RN router rows over the
+# whole K (no cross-CTA reduction); every sum is in a fixed order.
+_BND_ROUTER_SRC = r"""
+typedef unsigned short bf16_t;
+typedef unsigned int u32;
+__device__ __forceinline__ float bf2f(u32 b) { return __uint_as_float(b << 16); }
+__device__ __forceinline__ float warp_sum(float v) {
+#pragma unroll
+    for (int o = 16; o > 0; o >>= 1) v += __shfl_xor_sync(0xffffffffu, v, o);
+    return v;
+}
+__device__ __forceinline__ float4 ldw(const float* p) {
+    float4 r;
+    asm volatile("ld.global.nc.L1::no_allocate.v4.f32 {%0,%1,%2,%3}, [%4];" : "=f"(r.x), "=f"(r.y), "=f"(r.z), "=f"(r.w) : "l"(p));
+    return r;
+}
+__device__ __forceinline__ uint2 ldx(const void* p) {
+    uint2 r;
+    asm volatile("ld.global.cg.v2.u32 {%0,%1}, [%2];" : "=r"(r.x), "=r"(r.y) : "l"(p));
+    return r;
+}
+extern "C" __global__ void __launch_bounds__(256)
+bnd_router(const float* __restrict__ W, const bf16_t* __restrict__ u, const bf16_t* __restrict__ v,
+           const float4* __restrict__ slots, float* __restrict__ logits, int ns)
+{
+    __shared__ float rf_s, rs_s, red[8][RN];
+    const int tid = threadIdx.x, lane = tid & 31, warp = tid >> 5;
+    const int row0 = blockIdx.x * RN;
+    float4 w[RN][8];
+#pragma unroll
+    for (int r = 0; r < RN; ++r)
+#pragma unroll
+        for (int c = 0; c < 8; ++c) w[r][c] = ldw(W + (long)(row0 + r) * 8192 + tid * 4 + c * 1024);
+    float4 a4 = make_float4(0.f, 0.f, 0.f, 0.f);
+    if (warp == 0) {
+#pragma unroll 8
+        for (int i = lane; i < ns; i += 32) {
+            const float4 s4 = __ldcg(slots + i);
+            a4.x += s4.x; a4.y += s4.y; a4.z += s4.z; a4.w += s4.w;
+        }
+    }
+    uint2 ux[8], vx[8];
+#pragma unroll
+    for (int c = 0; c < 8; ++c) { ux[c] = ldx(u + tid * 4 + c * 1024); vx[c] = ldx(v + tid * 4 + c * 1024); }
+    if (warp == 0) {
+        const float sx = warp_sum(a4.x), sy = warp_sum(a4.y), sz = warp_sum(a4.z), sw = warp_sum(a4.w);
+        if (lane == 0) {
+            const float rf = rsqrtf(sx / 8192.f + 1e-8f);
+            rf_s = rf;
+            rs_s = rsqrtf(fmaf(2.f * rf, sz, fmaf(rf * rf, sw, sy)) / 8192.f + 1e-5f);
+        }
+    }
+    __syncthreads();
+    const float rf = rf_s;
+    float acc[RN];
+#pragma unroll
+    for (int r = 0; r < RN; ++r) acc[r] = 0.f;
+#pragma unroll
+    for (int c = 0; c < 8; ++c) {
+        const float x0 = fmaf(rf, bf2f(vx[c].x & 0xFFFFu), bf2f(ux[c].x & 0xFFFFu));
+        const float x1 = fmaf(rf, bf2f(vx[c].x >> 16), bf2f(ux[c].x >> 16));
+        const float x2 = fmaf(rf, bf2f(vx[c].y & 0xFFFFu), bf2f(ux[c].y & 0xFFFFu));
+        const float x3 = fmaf(rf, bf2f(vx[c].y >> 16), bf2f(ux[c].y >> 16));
+#pragma unroll
+        for (int r = 0; r < RN; ++r) {
+            acc[r] = fmaf(w[r][c].x, x0, acc[r]); acc[r] = fmaf(w[r][c].y, x1, acc[r]);
+            acc[r] = fmaf(w[r][c].z, x2, acc[r]); acc[r] = fmaf(w[r][c].w, x3, acc[r]);
+        }
+    }
+#pragma unroll
+    for (int r = 0; r < RN; ++r) {
+        const float t = warp_sum(acc[r]);
+        if (lane == 0) red[warp][r] = t;
+    }
+    __syncthreads();
+    if (tid < RN) {
+        float t = 0.f;
+#pragma unroll
+        for (int w_ = 0; w_ < 8; ++w_) t += red[w_][tid];
+        logits[row0 + tid] = t * rs_s;
+    }
+}
+"""
+_bnd_router_fns = {}
+
+
+def bnd_router(r, state, rn=2):
+    """fp32 router logits [1, 256] from the o kernel's u (bf16), v and slots (T = 1)."""
+    assert r["f"].shape[0] == 1 and BND_U16
+    if rn not in _bnd_router_fns:
+        _bnd_router_fns[rn] = cp.RawModule(code=_BND_ROUTER_SRC, options=("--std=c++17", "-arch=sm_90", f"-DRN={rn}")).get_function("bnd_router")
+    fn = _bnd_router_fns[rn]
+    out = torch.empty((1, N_EXPERTS), dtype=torch.float32, device=r["f"].device)
+    p = lambda t: np.uint64(t.data_ptr())
+    stream = cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream)
+    fn((N_EXPERTS // rn,), (256,), (p(state["router"]), p(r["u"]), p(r["v"]), p(r["slots"]), p(out), np.int32(r["ns"])), stream=stream)
+    return out
+
+
+# ---------------------------------------------------------------------------------------------------------------
+BND_TOKENS = {1}                          # token counts that take the fold
+BND_O_PLAN = {1: (8, 2, 1, 8, 2, 1), 8: (8, 1, 1, 8, 2, 1)}
+BND_P_PLAN = {1: (8, 1, 1, 8, 4, 1), 8: (8, 1, 1, 8, 4, 1)}
+BND_ROUTER_RN = 2
+
+
+def kernel_fn_bnd(data, state):
+    """kernel_fn with the attention boundary folded into the o epilogue and the pooler/router prologues (T in BND_TOKENS)."""
+    global _PDL_TOKENS_OK
+    cfg = data["config"]
+    batch, length, tokens = cfg["batch"], cfg["q_len"], cfg["tokens"]
+    if tokens not in BND_TOKENS or not state.get("bnd_ok", {}).get(tokens, True):
+        return kernel_fn(data, state)
+    _PDL_TOKENS_OK = tokens <= PDL_MAX_TOKENS
+    qkv = _dense(data["attn_input"], "qkv_gate", 2304, state)
+    window = cfg["window"]
+    prefetch = state["prefetch"].get((tokens, bool(window)))
+    if prefetch is not None:
+        state["side_stream"].wait_stream(torch.cuda.current_stream())
+        with torch.cuda.stream(state["side_stream"]):
+            _l2_prefetch(prefetch, state)
+    o = _attention(qkv, data, state)
+    r = bnd_o(o, data["stream"], state, BND_O_PLAN[tokens])
+    plan = state["moe_plans"].get(_moe_bucket(tokens))
+    cplan = _cuda_plan(tokens, state)
+    main_stream, side_stream = torch.cuda.current_stream(), state["side_stream"]
+    side_stream.wait_stream(main_stream)
+    expert_input, stream = bnd_pooler(r, state, BND_P_PLAN[tokens])
+    with torch.cuda.stream(side_stream):
+        logits = bnd_router(r, state, BND_ROUTER_RN)
+        topk_weights, topk_ids = state["routing"](None, logits, TOP_K, True)
+        if cplan:
+            topk_ids = topk_ids.to(torch.int32).contiguous()
+            topk_weights = topk_weights.to(torch.float32).contiguous()
+            align = _cuda_moe_route(expert_input, topk_ids, topk_weights, data["local_start"], cplan, state)
+        elif plan:
+            align = _moe_align(topk_ids, data["local_start"], tokens, plan, state)
+        elif state["marlin_side"]:
+            align = _marlin_route(topk_ids, data["local_start"], tokens, state)
+        else:
+            align = None
+    if cplan or (not plan and state["marlin_side"]):
+        x_normed = _pre_expert_norm(expert_input, state)  # overlaps the router's tail
+    main_stream.wait_stream(side_stream)
+    if not torch.cuda.is_current_stream_capturing():
+        for tensor in (topk_weights, topk_ids, *([v for v in align.values() if torch.is_tensor(v)] if cplan
+                                                 else align[:4] if align else ())):
+            tensor.record_stream(main_stream)
+    if cplan:
+        expert_output = _cuda_moe(x_normed, topk_weights, topk_ids, data["local_start"], align, cplan, state)
+    elif plan:
+        expert_output = _moe_triton(expert_input, topk_weights, topk_ids, data["local_start"], align, plan, state)
+    elif state["marlin_side"]:
+        expert_output = _experts_marlin_routed(x_normed, topk_weights, align, state)
+    else:
+        expert_output = _moe_marlin(expert_input, topk_weights, topk_ids, data, state)
+    n_un = UNPOOL_SLICE if tokens <= SLICED_UNPOOL_MAX_TOKENS else HIDDEN
+    fplan = _fuse_plan(state, "unpooler", n_un, tokens)
+    if fplan is not None:
+        next_attn_input, stream, _ = _bp_b1_boundary(expert_output, "unpooler", n_un, state, fplan, stream, 2, False)
+    else:
+        ffn_output = _dense(expert_output, "unpooler", n_un, state)
+        next_attn_input, stream = _ffn_boundary(stream, ffn_output, tokens, state)
+    return next_attn_input, stream, topk_ids
