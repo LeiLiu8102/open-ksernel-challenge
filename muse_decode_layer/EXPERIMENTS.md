@@ -1617,3 +1617,4 @@ The first attempt: `okc_submit` 429 (10-check cap reached), no job accepted (`ok
 
 - Question: does the T=1 fold (H162: d1 -3.3% on the H100, nothing else moves) read at least S07's judged 1.7650x on the H200? Candidate S10 if it does (S08 = H151 exception, S09 reserved for executor A).
 - Change: `dev/bnd_fold.py` = `dev/versions/S07.py` + the fold for T=1 (bench off, 13/13 on the H100). Command: `python3 tools/okc_submit.py muse_decode_layer check H163 --file dev/bnd_fold.py`.
+- Result: pending.
