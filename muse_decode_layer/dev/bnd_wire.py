@@ -16,8 +16,11 @@ marker = "# ============================================================ prepare
 assert src.count(marker) == 1
 src = src.replace(marker, header + lib + "\n_kernel_fn_base = kernel_fn\nkernel_fn = kernel_fn_bnd\n# <<< boundary-1 fold\n\n\n" + marker)
 hook = "    _wgs_setup(state, weights, t0)\n    _log(f\"use qk="
+hook_sk = "    _wgs_setup(state, weights, t0)\n    _sk_setup(state, weights, t0)\n    _log(f\"use qk="   # base with the T1 thin-unit MoE (H151)
+if src.count(hook_sk) == 1:
+    hook = hook_sk
 assert src.count(hook) == 1
-src = src.replace(hook, "    _wgs_setup(state, weights, t0)\n    _bnd_setup(state, weights, t0)\n    _log(f\"use qk=")
+src = src.replace(hook, hook[:hook.rindex("    _log")] + "    _bnd_setup(state, weights, t0)\n    _log(f\"use qk=")
 src = src.replace("BND_TOKENS = {1}", "BND_TOKENS = {" + tokens + "}")
 open(out, "w").write(src)
 print("wrote", out, len(src))

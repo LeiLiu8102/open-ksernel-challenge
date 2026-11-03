@@ -1587,7 +1587,7 @@ The first attempt: `okc_submit` 429 (10-check cap reached), no job accepted (`ok
 - Date: 2026-11-02 PT. Question: scored run of the H151 candidate. User-approved exception to the submit rule: the check (1.7449x) is below the judged best (S07 1.765x), but same-window H149 -> H151 is +0.6% and the d1 load is +5.7% (1.940x vs 1.836x); a submit is an independent draw (same-code checks span 1.735-1.754x).
 - Change: `dev/h151_t1_static.py` = S07 + `dev/w07_wire.py --buckets 1:static` (T1 only, PDL launch, gate rel err 2.4e-4, falls back to production on any setup failure); T8/T16/T32 production, bench off. H100 `bench.py --tests` 13/13.
 - Command: `python3 tools/okc_submit.py muse_decode_layer submit S08 --file dev/h151_t1_static.py`.
-- Result: pending.
+- Result (job 110083c983124d68, scored): 1.741x [1.715, 1.767], 12.99 ms, 13/13; below the judged S07 1.765x, board unchanged (submission.py stays S07). Per case: d1 88.2/100.0 us (1.940/1.811x; S07 run 91.6/102.1), d16 155.8/245.3, d32 191.0/358.2, v1 137.1/145.5, v16 312.0/454.6 (1.694/1.576x), v32 396.4/672.2 (1.835/1.632x). The d1 gain is real (+5.7% on that load, 1.940x vs 1.806-1.836x) but v16/v32 drew low again (S07 run: v16 1.745, v32 1.863), so the geomean did not reach S07's favourable draw. Logged by the supervisor after the executor was stopped.
 
 ## H161 — Boundary-1 fold gate 1: isolated and whole-layer timing, T 1/8/16 (H100)
 
@@ -1604,7 +1604,8 @@ The first attempt: `okc_submit` 429 (10-check cap reached), no job accepted (`ok
 - Date: 2026-11-02 PT. Question: W12/W13: in the H100 layer the thin-unit T8 loses its kernel gain to the finalize hop (production's finalize never launches dependents); with the finalize folded into the kernel (dynamic queue + fold) v1 is 2-12 us per layer below production (all 16 natural routings negative, calibrated -12.0/-9.7). Does the H200 layer read it, and which T8 build wins the H200 `SK-CHAIN` table (A static, E static+fold, B dyn, F dyn+fold, C dyn+xpf; T1/T8/T16, calibrated routing)?
 - Change: `dev/h152_t1s_t8dfin.py` = `dev/h150_skinny_base.py` via `dev/w07_wire.py --buckets 1:static,8:dynfin --chain` (T1 static as H151, T8 `-DXPF=0 -DFIN=1`, finalize inside the kernel, PDL launch; T16/T32 production; bench off; chain table on). H100 `--tests --scored`: 13/13, d1 6242 vs S07 6547 us, v1 9814 vs 10229.
 - Command: `python3 tools/okc_submit.py muse_decode_layer check H152 --file dev/h152_t1s_t8dfin.py`.
-- Result: pending.
+- Result (job 2311f1f729964a18, H200 check): 1.720x [1.694, 1.745], 13.15 ms, 13/13. Per layer us: d1 88.9/100.0 (T1 static, as H151), v1 145.0/156.8 vs S07's 142.6/146.8 (+1.7% / +6.8%): the T8 dyn+fold build that won by 2-12 us per layer on the H100 loses in the H200 layer; d16 157.9/248.1, d32 184.9/351.0, v16 312.8/444.4, v32 399.2/666.5. Not submitted. The executor was stopped by the user before reading the `SK-CHAIN` table (profile in `dev/versions/profiles/`); logged by the supervisor.
+- Decision: T8 on the thin-unit kernel is closed for this campaign: isolated x0.90 on the H200 does not survive the layer (H148 static: no net gain; H152 dyn+fold: worse), and the H100 layer does not predict the H200 layer for this bucket.
 
 ## H162 — Boundary-1 fold gate 2: in-layer H100 bench and determinism (T=1 only)
 
