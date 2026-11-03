@@ -17,6 +17,7 @@ weights = ref.generate_weights(ref.WEIGHTS_SEED)
 state = sub.prepare(weights)
 exec(open("muse_decode_layer/dev/bnd_lib.py").read(), sub.__dict__)
 sub.BND_U16 = 1
+sub.BND_FORCE = True
 state["bnd"] = sub.bnd_consts(weights)
 dev = torch.device("cuda")
 flush = torch.ones(64 << 20, dtype=torch.int32, device=dev)

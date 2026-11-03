@@ -439,6 +439,10 @@ def bnd_router(r, state, rn=2):
 
 
 # ---------------------------------------------------------------------------------------------------------------
+BND_ON = True
+BND_FORCE = False   # tests only: take the fold without the prepare gate
+if "_kernel_fn_base" not in globals():
+    _kernel_fn_base = kernel_fn
 BND_TOKENS = {1}                          # token counts that take the fold
 BND_O_PLAN = {1: (8, 2, 1, 8, 2, 1), 8: (8, 1, 1, 8, 2, 1)}
 BND_P_PLAN = {1: (8, 1, 1, 8, 4, 1), 8: (8, 1, 1, 8, 4, 1)}
@@ -450,8 +454,8 @@ def kernel_fn_bnd(data, state):
     global _PDL_TOKENS_OK
     cfg = data["config"]
     batch, length, tokens = cfg["batch"], cfg["q_len"], cfg["tokens"]
-    if tokens not in BND_TOKENS or not state.get("bnd_ok", {}).get(tokens, True):
-        return kernel_fn(data, state)
+    if tokens not in BND_TOKENS or not state.get("bnd_ok", {}).get(tokens, BND_FORCE):
+        return _kernel_fn_base(data, state)
     _PDL_TOKENS_OK = tokens <= PDL_MAX_TOKENS
     qkv = _dense(data["attn_input"], "qkv_gate", 2304, state)
     window = cfg["window"]
@@ -503,3 +507,87 @@ def kernel_fn_bnd(data, state):
         ffn_output = _dense(expert_output, "unpooler", n_un, state)
         next_attn_input, stream = _ffn_boundary(stream, ffn_output, tokens, state)
     return next_attn_input, stream, topk_ids
+
+
+def _bnd_check(state, weights, tokens, trials=8):
+    """The fold at `tokens` vs the production path (vendor boundary + pooler + router) on random inputs of the layer's
+    scale: pooled / s2 / logits agree to the bf16 noise class, routing ids identical, replays bitwise identical."""
+    global _PDL_TOKENS_OK
+    _PDL_TOKENS_OK = tokens <= PDL_MAX_TOKENS
+    dev = weights["qkv_gate"].device
+    ab = state["attn_boundary"]
+    gen = torch.Generator(device=dev).manual_seed(20261102)
+    Wp = weights["pooler"].double()
+    c = state["bnd"]
+    worst = {"pooled": 0.0, "pooled_prod": 0.0, "s2": 0.0, "logits": 0.0}
+    for trial in range(trials):
+        o = torch.randn((tokens, 1024), generator=gen, device=dev).to(torch.bfloat16)
+        stream = torch.randn((tokens, HIDDEN), generator=gen, device=dev)
+        f = _dense(o, "o", HIDDEN, state)
+        h, s2p, ri = ab(stream, f, branch_dtype=torch.bfloat16, router_dtype=torch.float32)
+        pooled_p = _dense(h, "pooler", D_EXPERT, state).float()
+        logits_p = _router_fp32(ri, state)
+        r = bnd_o(o, stream, state, BND_O_PLAN[tokens])
+        pooled_f, s2_f = bnd_pooler(r, state, BND_P_PLAN[tokens])
+        logits_f = bnd_router(r, state, BND_ROUTER_RN)
+        torch.cuda.synchronize()
+        ff = r["f"].float()
+        if not bool((r["f"] == f).all()):
+            return False
+        rf = torch.rsqrt(ff.pow(2).mean(-1, keepdim=True) + 1e-8)
+        u = c["c1"] * stream
+        if BND_U16:
+            u = u.to(torch.bfloat16).float()
+        v = (c["c2"] * ff).to(torch.bfloat16).float()
+        a_s, b_f = c["a"] * stream, c["b"] * ff
+        A, B, C = a_s.pow(2).sum(-1, keepdim=True), (a_s * b_f).sum(-1, keepdim=True), b_f.pow(2).sum(-1, keepdim=True)
+        rs = torch.rsqrt((A + 2 * rf * B + rf * rf * C) / 8192 + 1e-5)
+        emul = ((u + rf * v).to(torch.bfloat16).double() @ Wp.T) * rs.double()
+        s2_e = a_s + rf * b_f
+        rel = lambda x, y: float((x.double() - y.double()).norm() / y.double().norm())
+        worst["pooled"] = max(worst["pooled"], rel(pooled_f, emul))
+        worst["pooled_prod"] = max(worst["pooled_prod"], rel(pooled_f, pooled_p))
+        worst["s2"] = max(worst["s2"], rel(s2_f, s2_e))
+        worst["logits"] = max(worst["logits"], rel(logits_f, logits_p))
+        ids_p = state["routing"](None, logits_p, TOP_K, True)[1].long()
+        ids_f = state["routing"](None, logits_f, TOP_K, True)[1].long()
+        # judge-style: experts chosen by only one of the two must sit within 5e-3 of the 8th best biased score
+        # (the judge's tolerance is 5e-2; production's own noise against the reference is ~1e-3)
+        sc = torch.sigmoid(logits_p.double() * 0.1767766952966369) + weights["router_bias"].double()
+        eighth = sc.topk(TOP_K, dim=-1).values[:, TOP_K - 1:TOP_K]
+        mp = torch.zeros_like(sc, dtype=torch.bool).scatter_(1, ids_p, True)
+        mf = torch.zeros_like(sc, dtype=torch.bool).scatter_(1, ids_f, True)
+        gap = float(((sc - eighth).abs() * (mp != mf)).max())
+        worst["route_gap"] = max(worst.get("route_gap", 0.0), gap)
+        worst["route_diff"] = worst.get("route_diff", 0) + int((mp != mf).any(-1).sum())
+        if gap > 5e-3:
+            _log(f"bnd T={tokens}: routing gap {gap:.1e} on trial {trial}")
+            return False
+        r2 = bnd_o(o, stream, state, BND_O_PLAN[tokens])
+        pooled2, s22 = bnd_pooler(r2, state, BND_P_PLAN[tokens])
+        logits2 = bnd_router(r2, state, BND_ROUTER_RN)
+        torch.cuda.synchronize()
+        if not (bool((pooled2 == pooled_f).all()) and bool((s22 == s2_f).all()) and bool((logits2 == logits_f).all())):
+            _log(f"bnd T={tokens}: replay not bitwise identical")
+            return False
+    ok = worst["pooled"] < 3e-3 and worst["pooled_prod"] < 6e-3 and worst["s2"] < 1e-6 and worst["logits"] < 6e-3
+    _log(f"bnd T={tokens}: pooled vs emulation {worst['pooled']:.2e}, vs production {worst['pooled_prod']:.2e}, "
+         f"s2 {worst['s2']:.1e}, logits vs production {worst['logits']:.2e}, routing differs on {worst['route_diff']}/{trials * tokens} "
+         f"tokens (gap {worst['route_gap']:.1e}) -> {'on' if ok else 'OFF'}")
+    return ok
+
+
+def _bnd_setup(state, weights, t0):
+    """Boundary-1 fold (H160-H163): per token count, on only after _bnd_check passes; any failure leaves production."""
+    state["bnd_ok"] = {}
+    if not BND_ON or cp is None or not state.get("use_bp_b1") or _pdl_launcher() is None:
+        return
+    try:
+        state["bnd"] = bnd_consts(weights)
+        for tokens in sorted(BND_TOKENS):
+            state["bnd_ok"][tokens] = _bnd_check(state, weights, tokens)
+    except Exception as exc:  # noqa: BLE001
+        _log(f"bnd setup failed: {type(exc).__name__}: {str(exc)[:300]}")
+        state["bnd_ok"] = {}
+    torch.cuda.synchronize()
+    _log(f"bnd fold {state['bnd_ok']} {time.time() - t0:.1f}s")

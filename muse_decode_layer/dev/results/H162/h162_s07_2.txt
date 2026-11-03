@@ -1,0 +1,7 @@
+decode 1            6542.7       12350.6     1.888x
+decode 16          13492.6       21515.6     1.595x
+decode 32          17412.7       24484.4     1.406x
+verify 1           10253.7       18926.8     1.846x
+verify 16          25741.2       39488.1     1.534x
+verify 32          30546.8       49460.4     1.619x
+geometric mean speedup over loads: 1.6393x (H100; the judge's H200 will differ)

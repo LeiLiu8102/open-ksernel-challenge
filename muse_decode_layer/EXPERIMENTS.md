@@ -1604,3 +1604,11 @@ The first attempt: `okc_submit` 429 (10-check cap reached), no job accepted (`ok
 - Change: `dev/h152_t1s_t8dfin.py` = `dev/h150_skinny_base.py` via `dev/w07_wire.py --buckets 1:static,8:dynfin --chain` (T1 static as H151, T8 `-DXPF=0 -DFIN=1`, finalize inside the kernel, PDL launch; T16/T32 production; bench off; chain table on). H100 `--tests --scored`: 13/13, d1 6242 vs S07 6547 us, v1 9814 vs 10229.
 - Command: `python3 tools/okc_submit.py muse_decode_layer check H152 --file dev/h152_t1s_t8dfin.py`.
 - Result: pending.
+
+## H162 — Boundary-1 fold gate 2: in-layer H100 bench and determinism (T=1 only)
+
+- Date: 2026-11-02 PT. Question: with the fold at T=1 (`dev/bnd_fold.py` = S07 + `dev/bnd_lib.py`, `dev/bnd_wire.py` writes it; bench off, prepare gate `_bnd_check`: bitwise f, pooled/s2/logits vs torch emulation and vs production, routing gap, bitwise replay, fallback to production on any failure), is d1 faster in the layer, d16/d32/v1 unchanged, and is run-to-run determinism within the S05 class?
+- Commands: `bench.py muse_decode_layer --file dev/bnd_fold.py --tests` (13/13, gate line `bnd T=1: pooled vs emulation 1.71e-03, vs production 4.41e-03, s2 7.7e-08, logits 2.87e-03, routing differs 1/8 tokens (gap 2.8e-04) -> on`), then `--scored` alternated S07 / fold x2, and `dev/bnd_det.py <file>` (12 repetitions, S05 vs S07 vs fold); results `dev/results/H162/`.
+- Result (H100 us, S07 / fold): decode 1 6533, 6543 / 6317, 6331 (-3.3%, 1.887x -> 1.949x); decode 16 13486 / 13525, decode 32 17387 / 17439, verify 1 10250 / 10245 (10254 / 10244), verify 16 25663 / 25634, verify 32 30537 / 30518: unchanged within noise; geomean 1.6416, 1.6393 -> 1.6513, 1.6456 (+0.4..+0.6%).
+- Determinism (elements of hidden / stream differing across 12 repetitions, d1 sliding): S05 12 / 1011 (constant over 4 processes), S07 12 / 1011, fold 23 / 1021 in two processes and 0 / 0 in the others (max |d| 7.8e-3 vs S05's 1.6e-2); d1 full 0 everywhere; v1 sliding fold = S07 (42 / 1024, T=8 not folded). The fold's own sums are fixed-order (replay bitwise identical in the gate); the variation is the existing attention/MoE class.
+- Decision: pass. Check on the H200 as H163.

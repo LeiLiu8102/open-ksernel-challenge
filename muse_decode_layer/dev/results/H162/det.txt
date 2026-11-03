@@ -1,0 +1,18 @@
+== dev/versions/S05.py
+sliding b1 q1: max|d| 1.562e-02 (12 elems differ) ; max|d| 7.818e-03 (1011 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+full b1 q1: max|d| 0.000e+00 (0 elems differ) ; max|d| 0.000e+00 (0 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b1 q8: max|d| 3.125e-02 (69 elems differ) ; max|d| 2.706e-02 (2047 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+== dev/versions/S07.py
+sliding b1 q1: max|d| 1.562e-02 (12 elems differ) ; max|d| 7.818e-03 (1011 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+full b1 q1: max|d| 0.000e+00 (0 elems differ) ; max|d| 0.000e+00 (0 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b1 q8: max|d| 3.125e-02 (42 elems differ) ; max|d| 2.706e-02 (1024 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+== dev/bnd_fold.py
+sliding b1 q1: max|d| 7.812e-03 (23 elems differ) ; max|d| 7.082e-03 (1021 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+full b1 q1: max|d| 0.000e+00 (0 elems differ) ; max|d| 0.000e+00 (0 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+sliding b1 q8: max|d| 3.125e-02 (42 elems differ) ; max|d| 2.706e-02 (1024 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+dev/versions/S05.py: sliding b1 q1: max|d| 1.562e-02 (12 elems differ) ; max|d| 7.818e-03 (1011 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+dev/bnd_fold.py: sliding b1 q1: max|d| 0.000e+00 (0 elems differ) ; max|d| 0.000e+00 (0 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+dev/versions/S05.py: sliding b1 q1: max|d| 1.562e-02 (12 elems differ) ; max|d| 7.818e-03 (1011 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+dev/bnd_fold.py: sliding b1 q1: max|d| 7.812e-03 (23 elems differ) ; max|d| 7.082e-03 (1021 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+dev/versions/S05.py: sliding b1 q1: max|d| 1.562e-02 (12 elems differ) ; max|d| 7.818e-03 (1011 elems differ) ; max|d| 0.000e+00 (0 elems differ)
+dev/bnd_fold.py: sliding b1 q1: max|d| 7.812e-03 (23 elems differ) ; max|d| 7.082e-03 (1021 elems differ) ; max|d| 0.000e+00 (0 elems differ)
