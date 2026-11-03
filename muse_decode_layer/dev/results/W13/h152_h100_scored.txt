@@ -1,0 +1,108 @@
+OKC| base prepare 0.2s
+OKC| bf16_proj B1 plans (12): worst err vs cuBLAS 1.60e-04 at ('qkv_gate', 2304, 9, ((16, 1, 2, 4, 4, 4), True)); router ratio 0.88; use=True/True
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+OKC| dense plans (15, cupy True): worst err vs cuBLAS 1.86e-04 at ('pooler', 4096, 9, ('q', 32, 16, 256, 1, 4, 4, 0)); use=True
+OKC| qk T1 scale1.0 ropeTrue: q 1.33e-02 k 5.70e-03 v 0.00e+00 all 8.92e-05
+OKC| qk T8 scale1.0 ropeFalse: q 0.00e+00 k 0.00e+00 v 0.00e+00 all 0.00e+00
+OKC| qk T40 scale0.015625 ropeTrue: q 1.08e-02 k 1.28e-02 v 0.00e+00 all 1.26e-02
+OKC| qk T256 scale1.0 ropeTrue: q 1.08e-02 k 1.08e-02 v 0.00e+00 all 2.69e-03
+OKC| ffn T1: update 2.91e-03 hidden 3.30e-03
+OKC| ffn T8: update 2.92e-03 hidden 3.24e-03
+OKC| ffn T9: update 0.00e+00 hidden 0.00e+00
+OKC| ffn T256: update 0.00e+00 hidden 0.00e+00
+OKC| router T1: triton 1.07e-07 cublas 9.94e-08
+OKC| router T5: triton 1.04e-07 cublas 2.55e-07
+OKC| router T8: triton 1.08e-07 cublas 3.11e-07
+OKC| router hi/lo T9: triton 2.64e-06 cublas 2.72e-06
+OKC| router hi/lo T16: triton 2.71e-06 cublas 2.79e-06
+OKC| router hi/lo T32: triton 2.73e-06 cublas 2.81e-06
+OKC| marlin-side T1: err 6.69e-03
+OKC| marlin-side T9: err 6.69e-03
+OKC| marlin-side T40: err 6.86e-03
+OKC| marlin-side T256: err 6.79e-03
+OKC| moe kernels compiled in 0.0s, pdl True
+OKC| moe geometry (1, 1, 8, 4, ('MOE_ACC2=1',)) compiled in 0.0s, pdl True
+OKC| cuda moe packed at 1.5s
+OKC| cuda moe check T1: worst err vs marlin so far 7.02e-03
+OKC| cuda moe check T9: worst err vs marlin so far 7.02e-03
+OKC| cuda moe check T40: worst err vs marlin so far 7.06e-03
+OKC| cuda moe check T257: worst err vs marlin so far 7.06e-03
+OKC| attn check B3 L1 full page64 kv1.0: fa3 6.7e-02 bd 6.6e-02 bd-sep 6.6e-02 fused 1.9e-03 at 1.9e-03
+OKC| attn check B4 L1 sliding page1 kv0.015625: fa3 2.2e-02 bd 2.2e-02 bd-sep 2.2e-02 fused 1.1e-02 at 1.1e-02
+OKC| attn check B2 L8 sliding page64 kv1.0: fa3 6.8e-02 fused 7.0e-03 at 7.0e-03
+OKC| attn check B5 L1 full page1 kv1.0: fa3 7.7e-02 bd 7.6e-02 bd-sep 7.6e-02 fused 1.8e-03 at 1.8e-03
+OKC| attn check B3 L8 full page1 kv1.0: fa3 7.3e-02 fused 1.9e-03 at 1.9e-03
+OKC| ATTN {(1, 1, True): ('at', None), (1, 1, False): ('at', None), (16, 1, True): ('at', None), (16, 1, False): ('at', None), (32, 1, True): ('bd', (8, 64, 4, 3, True)), (32, 1, False): ('at', None), (1, 8, True): ('at', None), (1, 8, False): ('at', None), (16, 8, True): ('fused', (8, 64, 8, 2)), (16, 8, False): ('at', None), (32, 8, True): ('fa3', None), (32, 8, False): ('at', None)} PREFETCH {}
+OKC| H78 cal B1L1s T1: target 1.9 | seeds act [2, 2, 2, 3, 2, 3, 3, 2] | pick s0 start 32 routes 2 act 2 top3 1.00 max 1 top6 [1, 1, 0, 0, 0, 0]
+OKC| H78 cal B1L1f T1: target 1.9 | seeds act [2, 2, 2, 2, 2, 2, 2, 2] | pick s0 start 64 routes 2 act 2 top3 1.00 max 1 top6 [1, 1, 0, 0, 0, 0]
+OKC| H78 cal B1L8s T8: target 5.6 | seeds act [10, 5, 6, 7, 9, 7, 10, 9] | pick s2 start 0 routes 11 act 6 top3 0.64 max 3 top6 [3, 2, 2, 2, 1, 1]
+OKC| H78 cal B1L8f T8: target 5.6 | seeds act [7, 7, 6, 8, 10, 9, 7, 8] | pick s2 start 224 routes 13 act 6 top3 0.77 max 5 top6 [5, 3, 2, 1, 1, 1]
+OKC| H78 cal B16L1s T16: target 5.7 | seeds act [5, 4, 9, 9, 6, 6, 5, 4] | pick s5 start 64 routes 21 act 6 top3 0.86 max 9 top6 [9, 7, 2, 1, 1, 1]
+OKC| H78 cal B16L1f T16: target 5.7 | seeds act [12, 10, 10, 5, 6, 6, 7, 6] | pick s5 start 0 routes 24 act 6 top3 0.79 max 10 top6 [10, 5, 4, 2, 2, 1]
+OKC| H78 cal B32L1s T32: target 6.7 | seeds act [6, 9, 11, 8, 7, 11, 8, 12] | pick s4 start 32 routes 49 act 7 top3 0.71 max 15 top6 [15, 11, 9, 6, 6, 1]
+OKC| H78 cal B32L1f T32: target 6.7 | seeds act [6, 12, 10, 8, 8, 11, 11, 9] | pick s0 start 0 routes 48 act 6 top3 0.79 max 17 top6 [17, 13, 8, 5, 4, 1]
+OKC| H78 cal B16L8s T128: target 13.8 | seeds act [17, 20, 21, 17, 17, 18, 19, 17] | pick s4 start 0 routes 162 act 17 top3 0.59 max 40 top6 [40, 34, 22, 15, 14, 7]
+OKC| H78 cal B16L8f T128: target 13.8 | seeds act [20, 18, 19, 18, 19, 17, 20, 18] | pick s5 start 0 routes 175 act 17 top3 0.57 max 46 top6 [46, 29, 24, 15, 12, 10]
+OKC| H78 cal B32L8s T256: target 15.9 | seeds act [23, 19, 21, 21, 24, 21, 22, 23] | pick s1 start 0 routes 316 act 19 top3 0.58 max 76 top6 [76, 66, 41, 33, 23, 13]
+OKC| H78 cal B32L8f T256: target 15.9 | seeds act [24, 19, 21, 22, 21, 22, 22, 21] | pick s1 start 0 routes 337 act 19 top3 0.62 max 87 top6 [87, 82, 41, 25, 20, 16]
+OKC| H78 CALIB_SEEDS = {(1, 1, True): 0, (1, 1, False): 0, (1, 8, True): 2, (1, 8, False): 2, (16, 1, True): 5, (16, 1, False): 5, (32, 1, True): 4, (32, 1, False): 0, (16, 8, True): 4, (16, 8, False): 5, (32, 8, True): 1, (32, 8, False): 1} (1s)
+OKC| WGS merged compiled+packed 0s, SC6 True
+OKC| WGS MERGED MoE us (route + one persistent G1/G2 launch + finalize; cold L2 paired median21; x = ratio to production's plan)
+OKC| WGS case      routes act |  prod full |  wgs 2-launch      x |  wgs merged      x | err merged
+OKC| WGS cal256      316  19 |     287.5 |        256.8  0.892 |       240.1  0.835 | 1.9e-05
+OKC| WGS cal128      162  17 |     214.4 |        219.1  1.022 |       207.8  0.962 | 2.7e-05
+OKC| WGS cal256f     337  19 |     293.9 |        258.5  0.881 |       243.2  0.829 | 2.0e-05
+OKC| WGS cal128f     175  17 |     210.3 |        222.2  1.059 |       205.7  0.976 | 2.7e-05
+OKC| WGS hot         256   4 |     167.6 |        103.2  0.619 |        92.4  0.551 | 7.4e-05
+OKC| WGS cold         32  16 |     199.8 |        190.2  0.958 |       185.5  0.932 | 1.8e-05
+OKC| WGS merged bucket 256: setup 3s total, SC6 True, rel err vs production 1.69e-05
+OKC| WGS merged bucket 128: setup 3s total, SC6 True, rel err vs production 2.57e-05
+OKC| SK thin-unit bucket 1: setup 3s total, rel err vs production 2.37e-04
+OKC| SK thin-unit bucket 8: setup 3s total, rel err vs production 3.63e-04
+OKC| SK chain compiled 3s
+OKC| SK-CHAIN us (pooler GEMV -> norm -> route -> MoE -> unpooler -> ffn boundary; cold L2 paired med21; delta vs production in us; A static, E static+fold, B dyn, F dyn+fold, C dyn+xpf)
+OKC| SK-CHAIN case  T rts act|   prod |   A  delta|   E  delta|   B  delta|   F  delta|   C  delta| err A/E/B/F/C
+OKC| SK-CHAIN c1      1   2  2|   64.9 |   62.0  -2.9|   63.3  -1.6|   62.1  -2.8|   61.0  -3.9|   62.6  -2.3| 2e-05/2e-05/2e-05/2e-05/2e-05
+OKC| SK-CHAIN c1f     1   2  2|   64.8 |   61.1  -3.7|   63.5  -1.3|   62.2  -2.7|   61.1  -3.7|   63.1  -1.7| 4e-04/4e-04/4e-04/4e-04/4e-04
+OKC| SK-CHAIN c8      8  11  6|  108.1 |  100.8  -7.3|  102.3  -5.8|   99.0  -9.1|   98.5  -9.6|   99.4  -8.7| 4e-04/4e-04/4e-04/4e-04/4e-04
+OKC| SK-CHAIN c8f     8  13  6|  108.1 |  100.5  -7.6|  103.1  -5.0|  100.0  -8.1|   98.7  -9.4|  100.6  -7.5| 5e-04/5e-04/5e-04/5e-04/5e-04
+OKC| SK-CHAIN c16    16  21  6|  120.8 |  124.2  +3.4|  125.6  +4.8|  126.3  +5.5|  126.9  +6.1|  126.5  +5.7| 5e-04/5e-04/5e-04/5e-04/5e-04
+OKC| SK-CHAIN c16f   16  24  6|  124.6 |  124.6  +0.0|  126.2  +1.7|  128.0  +3.4|  128.5  +4.0|  126.8  +2.2| 5e-04/5e-04/5e-04/5e-04/5e-04
+OKC| use qk=True ffn=True marlin_side=True cuda_moe={1: {'m': ('mf', 1, 1, 3), 'geo': (8, 4, ('MOE_ACC2=1',)), 'sk': 1}, 8: {'m': ('mf', 1, 1, 4), 'geo': (8, 4, ('MOE_ACC2=1',)), 'sk': 8}, 16: {'m': ('mf', 1, 1, 4)}, 32: {'m': ('mf', 2, 1, 4)}, 128: {'m': ('m', 2, 1, 4), 'wgs': 128}, 256: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True, 'wgs': 256}, 64: {'m': ('m', 2, 1, 4), 'wgs': 128}, 1073741824: {'g1': ('b', 2, 2, 3), 'g2': ('b', 2, 2, 3), 'pdl': True, 'wgs': 256}} prepare 3.7s
+prepare 3.7s
+replay overhead 3.28 us (one 4.83, two 6.38)
+pass batch 1, ctx 10, layer sliding, local_start 0: update relative L2 error 6.250e-03 (worst row 6.250e-03) [bound 0.066]; attention input relative L2 error 4.662e-03 (worst row 4.662e-03) [bound 0.044]
+pass batch 1, ctx 3000, layer full, local_start 32: update relative L2 error 8.448e-03 (worst row 8.448e-03) [bound 0.150]; attention input relative L2 error 6.844e-03 (worst row 6.844e-03) [bound 0.150]
+pass batch 8, ctx 2047, layer sliding, local_start 224: update relative L2 error 8.425e-03 (worst row 1.107e-02) [bound 0.150]; attention input relative L2 error 6.042e-03 (worst row 8.330e-03) [bound 0.128]
+pass batch 9, ctx 5000, layer sliding, spread mixed, page 1, local_start 0: update relative L2 error 8.173e-03 (worst row 9.221e-03) [bound 0.150]; attention input relative L2 error 6.112e-03 (worst row 7.122e-03) [bound 0.107]
+pass batch 3, ctx 6000, layer full, q_len 8, dist outliers, local_start 96: update relative L2 error 6.698e-02 (worst row 9.421e-02) [bound 0.150]; attention input relative L2 error 3.507e-02 (worst row 4.864e-02) [bound 0.090]
+pass batch 5, ctx 5000, layer sliding, q_len 8, spread mixed, page 1, local_start 0: update relative L2 error 8.221e-03 (worst row 1.054e-02) [bound 0.150]; attention input relative L2 error 6.182e-03 (worst row 7.836e-03) [bound 0.118]
+pass batch 33, ctx 20000, layer full, spread mixed, page 1, local_start 0: update relative L2 error 8.226e-03 (worst row 1.009e-02) [bound 0.150]; attention input relative L2 error 6.025e-03 (worst row 8.194e-03) [bound 0.111]
+pass batch 2, ctx 300000, layer sliding, q_len 8, local_start 32: update relative L2 error 8.248e-03 (worst row 9.950e-03) [bound 0.150]; attention input relative L2 error 6.046e-03 (worst row 7.794e-03) [bound 0.115]
+pass batch 1, ctx 1048576, layer full, q_len 8, local_start 224: update relative L2 error 9.331e-03 (worst row 1.079e-02) [bound 0.150]; attention input relative L2 error 6.797e-03 (worst row 8.131e-03) [bound 0.149]
+pass batch 4, ctx 7000, layer sliding, q_len 8, page 1, kv_scale 0.015625, local_start 224: update relative L2 error 8.007e-03 (worst row 1.401e-02) [bound 0.150]; attention input relative L2 error 5.913e-03 (worst row 7.933e-03) [bound 0.115]
+pass batch 1, ctx 80000, layer full, dist soft, page 1, local_start 224: update relative L2 error 7.654e-03 (worst row 7.654e-03) [bound 0.150]; attention input relative L2 error 5.877e-03 (worst row 5.877e-03) [bound 0.105]
+pass batch 4, ctx 6000, layer sliding, q_len 8, dist soft, local_start 0: update relative L2 error 1.019e-02 (worst row 2.888e-02) [bound 0.150]; attention input relative L2 error 7.309e-03 (worst row 1.913e-02) [bound 0.101]
+pass batch 16, ctx 20000, layer full, spread mixed, dist soft, page 1, local_start 224: update relative L2 error 1.172e-02 (worst row 3.396e-02) [bound 0.141]; attention input relative L2 error 6.921e-03 (worst row 1.825e-02) [bound 0.083]
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours    97.70 us  sglang   195.84 us   2.006x
+batch 1, ctx 80000, layer full, page 1, dist soft, local_start 0 ours   109.25 us  sglang   206.58 us   1.890x
+batch 16, ctx 80000, layer sliding, page 1, spread agentic, dist soft, local_start 224 ours   224.43 us  sglang   347.63 us   1.549x
+batch 16, ctx 80000, layer full, page 1, spread agentic, dist soft, local_start 0 ours   285.79 us  sglang   472.35 us   1.653x
+batch 32, ctx 80000, layer sliding, page 1, spread agentic, dist soft, local_start 0 ours   190.98 us  sglang   258.53 us   1.354x
+batch 32, ctx 80000, layer full, page 1, spread agentic, dist soft, local_start 224 ours   462.40 us  sglang   837.33 us   1.810x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 224 ours   153.14 us  sglang   290.90 us   1.899x
+batch 1, ctx 80000, layer full, page 1, q_len 8, dist soft, local_start 0 ours   173.10 us  sglang   315.90 us   1.823x
+batch 16, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   357.73 us  sglang   545.94 us   1.527x
+batch 16, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 224 ours   503.97 us  sglang   739.26 us   1.469x
+batch 32, ctx 80000, layer sliding, page 1, q_len 8, spread agentic, dist soft, local_start 0 ours   436.96 us  sglang   723.34 us   1.655x
+batch 32, ctx 80000, layer full, page 1, q_len 8, spread agentic, dist soft, local_start 224 ours   760.34 us  sglang  1122.35 us   1.475x
+
+load            ours (us)   sglang (us)   speedup
+decode 1            6242.0       12313.9     1.973x
+decode 16          14896.5       23548.7     1.581x
+decode 32          16183.3       25289.5     1.563x
+verify 1            9813.9       18435.7     1.879x
+verify 16          24519.0       36941.3     1.507x
+verify 32          32265.5       51231.5     1.588x
+geometric mean speedup over loads: 1.6727x (H100; the judge's H200 will differ)
+all checks passed

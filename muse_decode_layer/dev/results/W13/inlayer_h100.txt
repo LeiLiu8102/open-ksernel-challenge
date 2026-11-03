@@ -1,0 +1,12 @@
+In-layer H100, paired cold L2, us per layer, delta vs production plan (dev/w12_probe.py, file dev/w12_t8.py; summary transcribed from the run output)
+--cal (H78 calibrated routing), seeds 7,11,13: sk = static, sfin = static+fold, dfin = dynamic queue (XPF=0)+fold, pf = dyn + x prefetch
+v1s prod 152.3: sk -8.1, sfin -6.3, dfin -12.0, pf -9.7
+v1f prod 161.8: sk -6.9, sfin -4.2, dfin -9.7, pf -8.7
+d16s prod 164.7: sk +3.7, sfin +5.7, dfin +6.2, pf +6.2
+d16f prod 285.9: sk -2.0, sfin +0.7, dfin +3.3, pf +2.8
+d1s prod 100.3: sk -3.0, sfin -1.2, dfin -3.6, dyn -2.6, pf -1.7
+d1f prod 111.4: sk -2.5, sfin -0.3, dfin -2.3, dyn -1.6, pf -0.6
+--cal --perm (8 relabelled expert sets, seeds 21-28): v1s sk -7.3 (sd 0.6), fl2 -7.0; v1f sk -7.5 (sd 0.4), fl2 -6.2
+natural routing, seeds 7,11,13,17,19,23,29,31 (v1s prod 154.6, v1f prod 165.7):
+v1s sk +1.5 (min -1.8 max +4.3), dfin -2.3 (min -5.4 max -0.5); v1f sk +1.2 (min -2.4 max +4.8), dfin -3.0 (min -6.9 max -0.9)
+per seed v1s dfin: -2.8 -2.7 -0.5 -1.1 -0.7 -5.4 -2.0 -2.8 ; v1f dfin: -3.6 -3.6 -2.4 -3.9 -0.9 -1.8 -1.1 -6.9
