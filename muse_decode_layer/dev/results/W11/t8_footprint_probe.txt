@@ -1,0 +1,18 @@
+=== submission.py
+layer sliding, page 1, q_len 8, ours 162.24
+layer full, page 1, q_len 8, ours 158.03
+=== dev/h150_p1.py
+layer sliding, page 1, q_len 8, ours 167.82
+layer full, page 1, q_len 8, ours 159.46
+=== dev/h150_p2.py
+layer sliding, page 1, q_len 8, ours 165.95
+layer full, page 1, q_len 8, ours 157.66
+=== dev/h150_p3.py
+layer sliding, page 1, q_len 8, ours 165.68
+layer full, page 1, q_len 8, ours 156.27
+=== submission.py
+layer sliding, page 1, q_len 8, ours 161.97
+layer full, page 1, q_len 8, ours 158.27
+=== dev/h150_p1.py
+layer sliding, page 1, q_len 8, ours 166.66
+layer full, page 1, q_len 8, ours 159.12

@@ -1,0 +1,9 @@
+OKC| SK thin-unit bucket 1: setup 3s total, rel err vs production 2.37e-04
+decode 1            6245.6       12346.2     1.977x
+decode 16          14846.3       23546.1     1.586x
+decode 32          16177.4       25241.1     1.560x
+verify 1            9894.0       18433.9     1.863x
+verify 16          24411.6       36926.4     1.513x
+verify 32          32269.6       51069.5     1.583x
+geometric mean speedup over loads: 1.6716x (H100; the judge's H200 will differ)
+all checks passed
