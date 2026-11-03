@@ -4,6 +4,5 @@ Archived by `tools/okc_archive.py`; one JSON per terminal job in this folder. Ti
 
 | job | mode | submitted | status | speedup | 95% interval | loads |
 |---|---|---|---|---|---|---|
-| `b8ddb838d9334261` | check | 10-23 23:02 | passed | 1.2258x | [1.207, 1.244] | turn 1 1.109, turn 4 1.082, first turn 1.535 |
 | `cbedc208da8849ff` | check | 10-23 23:11 | passed | 1.2948x | [1.275, 1.314] | turn 1 1.099, turn 4 1.266, first turn 1.560 |
 | `e0e22db35b0d48d7` | run | 10-25 17:00 | passed | 1.3130x | [1.293, 1.344] | turn 1 1.099, turn 4 1.298, first turn 1.588 |
