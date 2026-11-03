@@ -1,0 +1,21 @@
+=== submission.py
+layer sliding, page 1, dist soft, ours 100.64
+layer full, page 1, dist soft, ours 117.98
+=== dev/h150_t1_static.py
+layer sliding, page 1, dist soft, ours 97.94
+layer full, page 1, dist soft, ours 118.61
+=== dev/h150_t1_dyn.py
+layer sliding, page 1, dist soft, ours 98.11
+layer full, page 1, dist soft, ours 117.92
+=== dev/h150_t1_dynfin.py
+layer sliding, page 1, dist soft, ours 96.67
+layer full, page 1, dist soft, ours 116.51
+=== submission.py
+layer sliding, page 1, dist soft, ours 101.23
+layer full, page 1, dist soft, ours 118.75
+=== dev/h150_t1_static.py
+layer sliding, page 1, dist soft, ours 97.87
+layer full, page 1, dist soft, ours 118.61
+=== dev/h150_t1_dynfin.py
+layer sliding, page 1, dist soft, ours 96.93
+layer full, page 1, dist soft, ours 116.67

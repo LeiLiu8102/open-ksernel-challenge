@@ -1,0 +1,30 @@
+=== submission.py
+layer sliding, page 1, dist soft, local_start 0 ours 100.80
+layer full, page 1, dist soft, local_start 0 ours 118.11
+layer sliding, page 1, q_len 8, dist soft, ours 154.14
+layer full, page 1, q_len 8, dist soft, ours 172.03
+=== dev/h150_a.py
+layer sliding, page 1, dist soft, local_start 0 ours 99.82
+layer full, page 1, dist soft, local_start 0 ours 121.07
+layer sliding, page 1, q_len 8, dist soft, ours 154.96
+layer full, page 1, q_len 8, dist soft, ours 171.58
+=== dev/h150_b.py
+layer sliding, page 1, dist soft, local_start 0 ours 99.14
+layer full, page 1, dist soft, local_start 0 ours 120.13
+layer sliding, page 1, q_len 8, dist soft, ours 158.75
+layer full, page 1, q_len 8, dist soft, ours 180.06
+=== submission.py
+layer sliding, page 1, dist soft, local_start 0 ours 100.77
+layer full, page 1, dist soft, local_start 0 ours 118.21
+layer sliding, page 1, q_len 8, dist soft, ours 154.05
+layer full, page 1, q_len 8, dist soft, ours 171.97
+=== dev/h150_a.py
+layer sliding, page 1, dist soft, local_start 0 ours 99.52
+layer full, page 1, dist soft, local_start 0 ours 120.83
+layer sliding, page 1, q_len 8, dist soft, ours 154.86
+layer full, page 1, q_len 8, dist soft, ours 171.82
+=== dev/h150_b.py
+layer sliding, page 1, dist soft, local_start 0 ours 99.34
+layer full, page 1, dist soft, local_start 0 ours 120.74
+layer sliding, page 1, q_len 8, dist soft, ours 159.49
+layer full, page 1, q_len 8, dist soft, ours 180.42

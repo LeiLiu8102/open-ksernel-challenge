@@ -1,0 +1,24 @@
+=== submission.py
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours   100.90 us  sglang   194.72 us   1.929x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 224 ours   154.46 us  sglang   299.84 us   1.943x
+=== dev/h150_x2.py
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours    96.75 us  sglang   195.34 us   2.016x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 224 ours   154.98 us  sglang   300.29 us   1.937x
+=== dev/h150_x2nold.py
+=== dev/h150_x2nopdl.py
+=== dev/h150_x3.py
+=== dev/h150_x2nold.py
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours    98.50 us  sglang   195.82 us   1.987x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 224 ours   155.34 us  sglang   300.32 us   1.934x
+=== dev/h150_x2nopdl.py
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours    98.03 us  sglang   196.19 us   2.001x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 224 ours   156.56 us  sglang   301.14 us   1.925x
+=== dev/h150_x3.py
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours    97.18 us  sglang   196.45 us   2.022x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 224 ours   154.94 us  sglang   301.34 us   1.944x
+=== submission.py
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours   101.10 us  sglang   194.58 us   1.925x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 224 ours   154.30 us  sglang   300.59 us   1.946x
+=== dev/h150_x2.py
+batch 1, ctx 80000, layer sliding, page 1, dist soft, local_start 0 ours    97.12 us  sglang   196.32 us   2.022x
+batch 1, ctx 80000, layer sliding, page 1, q_len 8, dist soft, local_start 224 ours   154.82 us  sglang   300.11 us   1.940x

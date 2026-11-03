@@ -1,6 +1,9 @@
 """W07 gate 3: wire the thin-unit MoE kernel (`_SK_SRC`, from wgs_skinny.py) into a candidate file (default: dev/h148_skinny_base.py = S07 + block).
 
-    python3 muse_decode_layer/dev/w07_wire.py OUT.py --buckets 1,8 [--flags "-DNSLOT=4"] [--bench]
+    python3 muse_decode_layer/dev/w07_wire.py OUT.py --buckets 1:static,8:pf [--flags "-DNSLOT=4"] [--bench]
+
+A bucket may name its build: static (W07 schedule), dyn (dynamic unit queue, x loaded at job changes), pf (dynamic queue + staged x prefetch, W10 default; also the
+default when no name is given), dynfin / pffin / staticfin (the same with the finalize folded into the kernel, W11). Extra --flags apply to every build.
 
 Per bucket (T = 1/8/16/32; calibrated shape key (T, 1, True) except T=8 -> (1, 8, True)): compile once, repack the banks (lossless, +0.9 GB),
 gate rel err < 2e-3 vs the production plan on the bucket's calibrated routing, then `plan["sk"] = bucket`; any failure keeps production.
@@ -15,9 +18,8 @@ SETUP = '''
 
 SK_ON = True
 SK_PDL = @PDL@      # programmatic stream serialization for the thin-unit kernel and its finalize (the production chain at T <= 8)
-SK_BUCKETS = (@BUCKETS@)   # (bucket, calibrated shape key) that ship on the thin-unit kernel
+SK_BUCKETS = (@BUCKETS@)   # (bucket, calibrated shape key, build flags) that ship on the thin-unit kernel
 SK_FLAGS = (@FLAGS@)
-SK_NSLOT = @NSLOT@
 
 
 def _sk_setup(state, weights, t0):
@@ -28,18 +30,21 @@ def _sk_setup(state, weights, t0):
     try:
         mw = state["mw"]
         dev = weights["qkv_gate"].device
-        mod = cp.RawModule(code=_SK_SRC, options=("--std=c++17", "-arch=sm_90a") + tuple(SK_FLAGS))
-        fn = mod.get_function("wgs_skinny")
+        fns = {}
         wl1 = _sk_repack(mw["w13q"], mw["w13s"])
         wl2 = _sk_repack(mw["w2q"], mw["w2s"])
         torch.cuda.synchronize()
         state["sk"] = {}
-        for bucket, ckey in SK_BUCKETS:
+        for bucket, ckey, bflags in SK_BUCKETS:
+            if bflags not in fns:
+                fl = tuple(bflags) + tuple(SK_FLAGS)
+                fns[bflags] = (cp.RawModule(code=_SK_SRC, options=("--std=c++17", "-arch=sm_90a") + fl).get_function("wgs_skinny"), _sk_cfg(fl))
+            fn, cfg = fns[bflags]
             plan = state.get("cuda_plans", {}).get(bucket)
             calib = (state.get("calib") or {}).get(ckey)
             if plan is None or calib is None:
                 continue
-            runner = _SkRun(fn, SK_NSLOT, state["sms"], wl1, wl2, mw["g13"], mw["g2"], dev)
+            runner = _SkRun(fn, cfg, state["sms"], wl1, wl2, mw["g13"], mw["g2"], dev)
             ids, start = calib["ids"], calib["start"]
             m = ids.shape[0]
             gen = torch.Generator(device=dev).manual_seed(11)
@@ -73,10 +78,13 @@ def _sk_setup(state, weights, t0):
 KEYS = {1: "(1, 1, True)", 8: "(1, 8, True)", 16: "(16, 1, True)", 32: "(32, 1, True)"}
 
 
+BUILDS = {"static": ("-DSTATIC=1",), "dyn": ("-DXPF=0",), "pf": (), "dynfin": ("-DXPF=0", "-DFIN=1"), "pffin": ("-DFIN=1",), "staticfin": ("-DSTATIC=1", "-DFIN=1")}
+
+
 def wire(src, buckets, flags, bench, pdl=True):
-    nslot = 4 if "-DNSLOT=4" in flags else 3
-    setup = (SETUP.replace("@BUCKETS@", "".join(f"({b}, {KEYS[b]}), " for b in buckets))
-             .replace("@FLAGS@", "".join(f'"{f}", ' for f in flags)).replace("@NSLOT@", str(nslot)).replace("@PDL@", str(pdl)))
+    """buckets: list of (bucket, build name)."""
+    setup = (SETUP.replace("@BUCKETS@", "".join(f"({b}, {KEYS[b]}, {BUILDS[n]!r}), " for b, n in buckets))
+             .replace("@FLAGS@", "".join(f'"{f}", ' for f in flags)).replace("@PDL@", str(pdl)))
     i = src.index("def _d17_moe_cands(bucket):")
     src = src[:i] + setup.lstrip("\n") + "\n" + src[i:]
     # route: the thin-unit buckets use the default build's route kernel
@@ -103,9 +111,10 @@ def wire(src, buckets, flags, bench, pdl=True):
         pdl = ((_pdl_on() and PDL_MOE) or bool(plan.get("pdl"))) and mw["k"].pdl is not None and SK_PDL
         runner.pdl = mw["k"].pdl if pdl else None
         mw["pdl"] = pdl
-        runner.bind(x, bufs, x.shape[0], mw["nw1"])
+        runner.bind(x, bufs, x.shape[0], mw["nw1"], topk_weights)
         runner()
-        _launch_fin(mw, (x, topk_ids, topk_weights, local_start), bufs)
+        if not runner.fin:
+            _launch_fin(mw, (x, topk_ids, topk_weights, local_start), bufs)
         return bufs["out"]
     mw = _moe_mw(state, plan)
     mw["pdl"] = ((_pdl_on() and PDL_MOE) or bool(plan.get("pdl"))) and mw["k"].pdl is not None
@@ -131,6 +140,7 @@ if __name__ == "__main__":
     ap.add_argument("--bench", action="store_true")
     ap.add_argument("--nopdl", action="store_true")
     a = ap.parse_args()
-    out = wire(open(a.base).read(), [int(b) for b in a.buckets.split(",") if b], a.flags.split(), a.bench, not a.nopdl)
+    bl = [(int(b.split(":")[0]), b.split(":")[1] if ":" in b else "pf") for b in a.buckets.split(",") if b]
+    out = wire(open(a.base).read(), bl, a.flags.split(), a.bench, not a.nopdl)
     open(a.out, "w").write(out)
     print("wrote", a.out, len(out))

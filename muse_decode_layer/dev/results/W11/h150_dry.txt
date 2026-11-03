@@ -1,0 +1,28 @@
+bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+WGS-SK MoE us (route + thin-unit kernel + finalize vs production plan; cold L2 paired med21; x = ratio; A static, B dyn queue, C dyn + x prefetch, D = C transport only, E = A + folded finalize, F = B + folded finalize)
+WGS-SK case   T rts act|   prod |  A      x|  B      x|  C      x|  D      x|  E      x|  F      x| err A
+WGS-SK c1       1   2  2|   37.6 |   37.1 0.991|   38.3 1.009|   39.5 1.049|   37.1 0.988|   39.1 1.040|   38.2 1.006| 7e-04
+WGS-SK c1f      1   2  2|   37.6 |   36.9 0.985|   37.7 1.001|   39.0 1.043|   37.4 0.991|   39.0 1.036|   37.8 1.007| 4e-05
+WGS-SK c8       8  11  6|   85.6 |   79.0 0.922|   76.3 0.890|   75.3 0.880|   74.0 0.867|   79.8 0.936|   74.8 0.883| 2e-04
+WGS-SK c8f      8  13  6|   85.5 |   78.5 0.918|   76.6 0.901|   76.4 0.893|   74.3 0.869|   81.6 0.953|   76.3 0.886| 5e-04
+WGS-SK c16     16  21  6|   82.9 |   84.4 1.018|   83.7 1.012|   84.4 1.019|   81.9 0.992|   86.9 1.059|   83.9 1.019| 7e-04
+WGS-SK c16f    16  24  6|   85.1 |   83.8 0.990|   86.9 1.026|   86.1 1.015|   82.1 0.963|   86.2 1.015|   87.4 1.028| 6e-04
+WGS-SK c32     32  49  7|   91.6 |  106.5 1.162|  116.6 1.277|  119.0 1.302|  107.0 1.167|  108.4 1.193|  117.6 1.290| 4e-04
+WGS-SK c32f    32  48  6|   88.0 |  106.4 1.209|  104.7 1.187|  107.7 1.224|   98.7 1.122|  108.2 1.229|  106.4 1.212| 5e-04
+WGS-SK hot8     8   8  1|   28.6 |   25.9 0.904|   28.4 0.999|   30.7 1.070|   30.2 1.063|   27.8 0.980|   28.7 0.998| 4e-04
+WGS-SK cold16  16  16 16|  173.6 |  170.1 0.981|  164.2 0.944|  164.2 0.947|  162.0 0.933|  171.6 0.989|  168.5 0.973| 2e-04
+SK thin-unit bucket 1: setup 5s total, rel err vs production 2.37e-04
+pass batch 1, ctx 10, layer sliding, local_start 0: update relative L2 error 6.250e-03 (worst row 6.250e-03) [bound 0.066]; attention input relative L2 error 4.662e-03 (worst row 4.662e-03) [bound 0.044]
+pass batch 1, ctx 3000, layer full, local_start 32: update relative L2 error 8.448e-03 (worst row 8.448e-03) [bound 0.150]; attention input relative L2 error 6.844e-03 (worst row 6.844e-03) [bound 0.150]
+pass batch 8, ctx 2047, layer sliding, local_start 224: update relative L2 error 8.414e-03 (worst row 1.107e-02) [bound 0.150]; attention input relative L2 error 6.038e-03 (worst row 8.330e-03) [bound 0.128]
+pass batch 9, ctx 5000, layer sliding, spread mixed, page 1, local_start 0: update relative L2 error 8.173e-03 (worst row 9.221e-03) [bound 0.150]; attention input relative L2 error 6.112e-03 (worst row 7.122e-03) [bound 0.107]
+pass batch 3, ctx 6000, layer full, q_len 8, dist outliers, local_start 96: update relative L2 error 6.698e-02 (worst row 9.421e-02) [bound 0.150]; attention input relative L2 error 3.507e-02 (worst row 4.864e-02) [bound 0.090]
+pass batch 5, ctx 5000, layer sliding, q_len 8, spread mixed, page 1, local_start 0: update relative L2 error 8.221e-03 (worst row 1.054e-02) [bound 0.150]; attention input relative L2 error 6.182e-03 (worst row 7.836e-03) [bound 0.118]
+pass batch 33, ctx 20000, layer full, spread mixed, page 1, local_start 0: update relative L2 error 8.227e-03 (worst row 1.009e-02) [bound 0.150]; attention input relative L2 error 6.025e-03 (worst row 8.194e-03) [bound 0.111]
+pass batch 2, ctx 300000, layer sliding, q_len 8, local_start 32: update relative L2 error 8.249e-03 (worst row 9.950e-03) [bound 0.150]; attention input relative L2 error 6.046e-03 (worst row 7.794e-03) [bound 0.115]
+pass batch 1, ctx 1048576, layer full, q_len 8, local_start 224: update relative L2 error 9.325e-03 (worst row 1.079e-02) [bound 0.150]; attention input relative L2 error 6.797e-03 (worst row 8.131e-03) [bound 0.149]
+pass batch 4, ctx 7000, layer sliding, q_len 8, page 1, kv_scale 0.015625, local_start 224: update relative L2 error 8.007e-03 (worst row 1.401e-02) [bound 0.150]; attention input relative L2 error 5.913e-03 (worst row 7.933e-03) [bound 0.115]
+pass batch 1, ctx 80000, layer full, dist soft, page 1, local_start 224: update relative L2 error 7.654e-03 (worst row 7.654e-03) [bound 0.150]; attention input relative L2 error 5.877e-03 (worst row 5.877e-03) [bound 0.105]
+pass batch 4, ctx 6000, layer sliding, q_len 8, dist soft, local_start 0: update relative L2 error 1.019e-02 (worst row 2.888e-02) [bound 0.150]; attention input relative L2 error 7.309e-03 (worst row 1.913e-02) [bound 0.101]
+pass batch 16, ctx 20000, layer full, spread mixed, dist soft, page 1, local_start 224: update relative L2 error 1.172e-02 (worst row 3.396e-02) [bound 0.141]; attention input relative L2 error 6.921e-03 (worst row 1.825e-02) [bound 0.083]
+all checks passed

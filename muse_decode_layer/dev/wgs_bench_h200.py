@@ -460,35 +460,45 @@ def _sk_repack(words, scales):
     return out
 
 
+def _sk_cfg(flags):
+    """(threads, dynamic smem) of the build selected by the -D flags (default: dynamic queue + x prefetch, 3 slots)."""
+    val = lambda n, d: int(next((f.split("=")[1] for f in flags if f.startswith("-D" + n + "=")), d))  # noqa: E731
+    nslot, static, xpf = val("NSLOT", 3), val("STATIC", 0), val("XPF", 1)
+    smem = nslot * 36864 + 4 * 4096 + 128 + 256 + 16384
+    fin = val("FIN", 0)
+    return (288, smem, 0) if static else (32 * (11 + xpf), smem + (66560 if xpf else 0), fin)
+
+
 class _SkRun:
-    def __init__(self, fn, nslot, grid, wl1, wl2, g1, g2, dev):
+    def __init__(self, fn, cfg, grid, wl1, wl2, g1, g2, dev):
         self.fn, self.grid, self.wl1, self.wl2, self.g1, self.g2 = fn, grid, wl1, wl2, g1, g2
-        self.smem = nslot * 36864 + 4 * 4096 + 128 + 256 + 16384
+        self.threads, self.smem, self.fin = cfg
         self.fn.max_dynamic_shared_size_bytes = self.smem
         self.ws = torch.zeros(1024, dtype=torch.int32, device=dev)
         self.stat = torch.zeros(8, dtype=torch.int64, device=dev)
 
-    def bind(self, x, b, m, nw1):
+    def bind(self, x, b, m, nw1, tw):
         p = lambda t: np.uint64(t.data_ptr())  # noqa: E731
         self.args = (p(self.wl1), p(self.wl2), p(self.g1), p(self.g2), p(b["cnt"]), p(b["lst"]), p(x), np.int32(m), p(b["inter"]),
-                     p(self.ws), p(b["y"]), p(b["ss"]), p(nw1), p(self.stat))
+                     p(self.ws), p(b["y"]), p(b["ss"]), p(nw1), p(self.stat), p(tw), p(b["out"]))
 
     pdl = None      # set to the layer's _PDL launcher for a programmatic-stream-serialization launch (griddepcontrol is in the kernel)
 
     def __call__(self):
         if self.pdl is not None:
-            self.pdl.launch(_fptr(self.fn), (self.grid,), 288, self.smem, torch.cuda.current_stream().cuda_stream, self.args)
+            self.pdl.launch(_fptr(self.fn), (self.grid,), self.threads, self.smem, torch.cuda.current_stream().cuda_stream, self.args)
             return
         with cp.cuda.ExternalStream(torch.cuda.current_stream().cuda_stream):
-            self.fn((self.grid,), (288,), self.args, shared_mem=self.smem)
+            self.fn((self.grid,), (self.threads,), self.args, shared_mem=self.smem)
 
 
-_SK_VARIANTS = {"A": (3, ()), "B": (4, ("-DNSLOT=4",)), "C": (3, ("-DL2PF=4",)), "D": (3, ("-DNOCOMP=1",))}
+_SK_VARIANTS = {"A": ("-DSTATIC=1",), "B": ("-DXPF=0",), "C": (), "D": ("-DNOCOMP=1",), "E": ("-DSTATIC=1", "-DFIN=1"), "F": ("-DXPF=0", "-DFIN=1")}
 
 
 def _bench_wgs_skinny(state, weights, t0):
-    """W07: route + thin-unit persistent kernel (G1+G2 in one launch) + finalize vs the production plan of the bucket (T = 1/8/16/32), cold L2
-    paired (median of 21). A = default (3 slots), B = 4 slots, C = L2 prefetch of 4 G2 units per CTA after the last G1 issue, D = no decode/mma (wrong output, transport bound)."""
+    """W07/W10: route + thin-unit persistent kernel (G1+G2 in one launch) + finalize vs the production plan of the bucket (T = 1/8/16/32), cold L2
+    paired (median of 21). A = static schedule (W07), B = dynamic unit queue (x loaded at job changes), C = dynamic queue + staged x prefetch (W10 default),
+    D = C without decode/mma (wrong output, transport bound), E = A with the finalize folded in (route + kernel only), F = B with the finalize folded in."""
     if not BENCH_SK or "mw" not in state or cp is None:
         return
     import statistics
@@ -498,9 +508,9 @@ def _bench_wgs_skinny(state, weights, t0):
     wl1 = _sk_repack(mw["w13q"], mw["w13s"])
     wl2 = _sk_repack(mw["w2q"], mw["w2s"])
     runs = {}
-    for name, (nslot, flags) in _SK_VARIANTS.items():
+    for name, flags in _SK_VARIANTS.items():
         mod = cp.RawModule(code=_SK_SRC, options=("--std=c++17", "-arch=sm_90a") + flags)
-        runs[name] = (mod.get_function("wgs_skinny"), nslot)
+        runs[name] = (mod.get_function("wgs_skinny"), _sk_cfg(flags))
     torch.cuda.synchronize()
     _log(f"WGS skinny compiled+packed {time.time() - t_start:.0f}s")
     flush = torch.empty(512 << 20, dtype=torch.uint8, device=dev)
@@ -527,7 +537,7 @@ def _bench_wgs_skinny(state, weights, t0):
     cases += [("hot8", 8, torch.tensor([[0] + nonlocal_ for t in range(8)], dtype=torch.int32, device=dev), z),
               ("cold16", 16, torch.tensor([[t] + nonlocal_ for t in range(16)], dtype=torch.int32, device=dev), z)]
     names = list(runs)
-    lines = ["WGS-SK MoE us (route + thin-unit kernel + finalize vs production plan; cold L2 paired med21; x = ratio; A 3 slots, B 4 slots, C +L2 prefetch G2, D no decode/mma = transport bound)",
+    lines = ["WGS-SK MoE us (route + thin-unit kernel + finalize vs production plan; cold L2 paired med21; x = ratio; A static, B dyn queue, C dyn + x prefetch, D = C transport only, E = A + folded finalize, F = B + folded finalize)",
              "WGS-SK case   T rts act|   prod |" + "|".join(f"  {n}      x" for n in names) + "| err A"]
     for name, T, ids, start in cases:
         m = ids.shape[0]
@@ -547,16 +557,17 @@ def _bench_wgs_skinny(state, weights, t0):
 
         fnd = {"prod": prod_full}
         sks = {}
-        for vn, (fn, nslot) in runs.items():
-            sk = _SkRun(fn, nslot, state["sms"], wl1, wl2, mw["g13"], mw["g2"], dev)
-            sk.bind(x, b2, m, mw["nw1"])
+        for vn, (fn, cfg) in runs.items():
+            sk = _SkRun(fn, cfg, state["sms"], wl1, wl2, mw["g13"], mw["g2"], dev)
+            sk.bind(x, b2, m, mw["nw1"], w)
             sks[vn] = sk
 
             def full(sk=sk):
                 mw["pdl"] = False
                 _launch_route(mw, inp, b2)
                 sk()
-                _launch_fin(mw, inp, b2)
+                if not sk.fin:
+                    _launch_fin(mw, inp, b2)
             fnd[vn] = full
         prod_full()
         fnd["A"]()
