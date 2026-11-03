@@ -46,3 +46,4 @@ Written by `tools/okc_submit.py`; results are archived by `tools/okc_archive.py`
 | H150 | check | `bb210ce62b244a7c` | 2026-11-02 17:10 PST | `dev/versions/H150.py` | `3451330fdb14b3d8` |
 | H151 | check | `ca25eacb271b4a1b` | 2026-11-02 17:24 PST | `dev/versions/H151.py` | `81917ab14381d9e8` |
 | S08 | submit | `110083c983124d68` | 2026-11-02 18:02 PST | `dev/versions/S08.py` | `81917ab14381d9e8` |
+| H152 | check | `2311f1f729964a18` | 2026-11-02 18:26 PST | `dev/versions/H152.py` | `bbcf6125f30756d2` |
