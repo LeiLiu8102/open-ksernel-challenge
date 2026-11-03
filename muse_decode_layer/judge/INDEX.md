@@ -41,3 +41,8 @@ Archived by `tools/okc_archive.py`; one JSON per terminal job in this folder. Ti
 | `e4da45368d814ddc` | run | 11-01 20:42 | passed | 1.7078x | [1.682, 1.733] | decode 1 1.832, decode 16 1.702, decode 32 1.551, verify 1 1.888, verify 16 1.545, verify 32 1.760 |
 | `be0362f5651440ac` | check | 11-01 21:20 | passed | 1.7510x | [1.725, 1.777] | decode 1 1.835, decode 16 1.702, decode 32 1.551, verify 1 1.889, verify 16 1.739, verify 32 1.812 |
 | `86b80e3e8456457f` | run | 11-01 21:41 | passed | 1.7650x | [1.739, 1.792] | decode 1 1.836, decode 16 1.715, decode 32 1.569, verify 1 1.882, verify 16 1.745, verify 32 1.863 |
+| `378d62baa1fa4c89` | check | 11-01 22:50 | passed | 1.7537x | [1.727, 1.780] | decode 1 1.816, decode 16 1.722, decode 32 1.586, verify 1 1.861, verify 16 1.738, verify 32 1.814 |
+| `ad5842de48a04b7f` | check | 11-02 16:00 | passed | 1.7478x | [1.722, 1.774] | decode 1 1.888, decode 16 1.675, decode 32 1.557, verify 1 1.877, verify 16 1.680, verify 32 1.835 |
+| `adf20c20661f4d1a` | check | 11-02 16:47 | passed | 1.7352x | [1.709, 1.761] | decode 1 1.806, decode 16 1.714, decode 32 1.577, verify 1 1.864, verify 16 1.691, verify 32 1.774 |
+| `bb210ce62b244a7c` | check | 11-02 17:10 | passed | 1.7365x | [1.710, 1.763] | decode 1 1.877, decode 16 1.704, decode 32 1.563, verify 1 1.884, verify 16 1.665, verify 32 1.749 |
+| `ca25eacb271b4a1b` | check | 11-02 17:24 | passed | 1.7449x | [1.719, 1.771] | decode 1 1.940, decode 16 1.713, decode 32 1.568, verify 1 1.881, verify 16 1.663, verify 32 1.733 |
