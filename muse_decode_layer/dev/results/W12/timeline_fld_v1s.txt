@@ -1,0 +1,78 @@
+OKC| bf16_proj router plans (T > 32): worst error ratio vs cuBLAS hi/lo 0.92
+v1s seed 7 local_start 0: prod=147.2 sk=146.7(-0.4) fl0=147.2(+0.1) fl1=146.0(-1.2) fl2=146.4(-0.7)
+== timeline v1s prod (prod): 13 kernels (medians over 5 replays; start/end us from the first kernel; gap = start - latest end of earlier kernels)
+   0     0.00    13.47 dur   13.47 gap   +0.00 s7 gemv_mma
+   1    13.98    28.38 dur   14.40 gap   +0.51 s7 _at_attn_kernel
+   2    28.90    35.71 dur    6.82 gap   +0.51 s7 gemv_mma
+   3    33.66    40.00 dur    6.34 gap   -2.05 s7 void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, false, true, false, t
+   4    39.01    60.90 dur   21.89 gap   -0.99 s7 gemv_mma
+   5    40.16    63.39 dur   23.23 gap  -20.74 s7 _rmsnorm_rows_kernel
+   6    40.80    44.57 dur    3.77 gap  -22.59 s177 void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::arr
+   7    45.54    65.57 dur   20.03 gap  -17.85 s177 _router_gemv_kernel
+   8    59.68    67.90 dur    8.23 gap   -5.89 s177 void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 8, 0, 1>, true
+   9    68.35    69.73 dur    1.38 gap   +0.45 s177 route_kernel
+  10    69.31   139.81 dur   70.50 gap   -0.42 s7 gmf_n1_r1
+  11   124.29   144.51 dur   20.22 gap  -15.52 s7 gemv_mma
+  12   127.68   149.06 dur   21.37 gap  -16.83 s7 _ffn_boundary_kernel
+== timeline v1s sk (-DSTATIC=1): 14 kernels (medians over 5 replays; start/end us from the first kernel; gap = start - latest end of earlier kernels)
+   0     0.00    13.44 dur   13.44 gap   +0.00 s7 gemv_mma
+   1    13.95    28.00 dur   14.05 gap   +0.51 s7 _at_attn_kernel
+   2    28.61    35.52 dur    6.91 gap   +0.61 s7 gemv_mma
+   3    33.15    39.74 dur    6.59 gap   -2.37 s7 void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, false, true, false, t
+   4    38.88    61.54 dur   22.66 gap   -0.86 s7 gemv_mma
+   5    40.16    63.90 dur   23.74 gap  -21.38 s7 _rmsnorm_rows_kernel
+   6    40.35    44.86 dur    4.51 gap  -23.55 s179 void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::arr
+   7    44.35    65.73 dur   21.38 gap  -19.55 s179 _router_gemv_kernel
+   8    59.87    68.16 dur    8.29 gap   -5.86 s179 void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 8, 0, 1>, true
+   9    68.61    69.95 dur    1.34 gap   +0.45 s179 route_kernel
+  10    69.76   135.01 dur   65.25 gap   -0.19 s7 wgs_skinny
+  11    71.04   137.41 dur   66.37 gap  -63.97 s7 finalize_kernel
+  12   137.47   143.39 dur    5.92 gap   +0.06 s7 gemv_mma
+  13   138.95   148.03 dur    9.09 gap   -4.45 s7 _ffn_boundary_kernel
+== timeline v1s fl0 (-DSTATIC=1:-DFLD=0:src): 14 kernels (medians over 5 replays; start/end us from the first kernel; gap = start - latest end of earlier kernels)
+   0     0.00    13.70 dur   13.70 gap   +0.00 s7 gemv_mma
+   1    14.14    27.87 dur   13.73 gap   +0.45 s7 _at_attn_kernel
+   2    28.32    35.30 dur    6.98 gap   +0.45 s7 gemv_mma
+   3    32.86    39.65 dur    6.78 gap   -2.43 s7 void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, false, true, false, t
+   4    38.56    60.58 dur   22.02 gap   -1.09 s7 gemv_mma
+   5    40.03    63.07 dur   23.04 gap  -20.54 s7 _rmsnorm_rows_kernel
+   6    40.29    44.00 dur    3.71 gap  -22.78 s181 void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::arr
+   7    45.12    65.25 dur   20.13 gap  -17.95 s181 _router_gemv_kernel
+   8    58.94    67.58 dur    8.64 gap   -6.30 s181 void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 8, 0, 1>, true
+   9    68.00    69.31 dur    1.31 gap   +0.42 s181 route_kernel
+  10    68.99   134.33 dur   65.34 gap   -0.32 s7 wgs_skinny
+  11    70.30   137.92 dur   67.62 gap  -64.03 s7 sk_finalize
+  12   137.98   143.87 dur    5.89 gap   +0.06 s7 gemv_mma
+  13   139.52   148.58 dur    9.06 gap   -4.35 s7 _ffn_boundary_kernel
+== timeline v1s fl1 (-DSTATIC=1:-DFLD=1:src): 14 kernels (medians over 5 replays; start/end us from the first kernel; gap = start - latest end of earlier kernels)
+   0     0.00    13.82 dur   13.82 gap   +0.00 s7 gemv_mma
+   1    14.46    28.67 dur   14.21 gap   +0.64 s7 _at_attn_kernel
+   2    29.28    36.22 dur    6.94 gap   +0.61 s7 gemv_mma
+   3    33.98    40.51 dur    6.53 gap   -2.24 s7 void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, false, true, false, t
+   4    39.49    61.60 dur   22.11 gap   -1.02 s7 gemv_mma
+   5    40.74    63.87 dur   23.14 gap  -20.86 s7 _rmsnorm_rows_kernel
+   6    41.02    44.19 dur    3.17 gap  -22.85 s183 void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::arr
+   7    45.31    65.73 dur   20.42 gap  -18.56 s183 _router_gemv_kernel
+   8    59.87    68.10 dur    8.23 gap   -5.86 s183 void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 8, 0, 1>, true
+   9    68.51    69.79 dur    1.28 gap   +0.42 s183 route_kernel
+  10    69.47   134.18 dur   64.70 gap   -0.32 s7 wgs_skinny
+  11    70.69   137.82 dur   67.13 gap  -63.49 s7 sk_finalize
+  12   134.85   142.14 dur    7.30 gap   -2.97 s7 gemv_mma
+  13   136.35   146.81 dur   10.46 gap   -5.79 s7 _ffn_boundary_kernel
+== timeline v1s fl2 (-DSTATIC=1:-DFLD=2:src): 14 kernels (medians over 5 replays; start/end us from the first kernel; gap = start - latest end of earlier kernels)
+   0     0.00    13.60 dur   13.60 gap   +0.00 s7 gemv_mma
+   1    14.24    28.26 dur   14.02 gap   +0.64 s7 _at_attn_kernel
+   2    28.70    35.62 dur    6.91 gap   +0.45 s7 gemv_mma
+   3    33.47    39.94 dur    6.46 gap   -2.14 s7 void sglang::muse_spark_norm_residual_kernel<8192l, 256, true, true, false, true, false, t
+   4    38.91    60.74 dur   21.83 gap   -1.02 s7 gemv_mma
+   5    40.26    63.36 dur   23.10 gap  -20.48 s7 _rmsnorm_rows_kernel
+   6    40.51    44.70 dur    4.19 gap  -22.85 s185 void at::native::vectorized_elementwise_kernel<4, at::native::FillFunctor<float>, std::arr
+   7    45.47    65.79 dur   20.32 gap  -17.89 s185 _router_gemv_kernel
+   8    59.84    68.19 dur    8.35 gap   -5.95 s185 void sglang::muse_spark::routing_kernel<sglang::muse_spark::RoutingTrait<8, 8, 0, 1>, true
+   9    68.61    69.92 dur    1.31 gap   +0.42 s185 route_kernel
+  10    69.60   134.91 dur   65.31 gap   -0.32 s7 wgs_skinny
+  11    70.91   138.34 dur   67.43 gap  -64.00 s7 sk_finalize
+  12   130.11   142.85 dur   12.74 gap   -8.23 s7 gemv_mma
+  13   133.03   147.46 dur   14.43 gap   -9.82 s7 _ffn_boundary_kernel
+v1s seed 11 local_start 96: prod=173.6 sk=175.9(+2.3) fl0=177.1(+3.6) fl1=176.8(+3.3) fl2=176.4(+2.9)
+v1s mean over seeds: prod=160.4 sk=161.3(+0.9) fl0=162.2(+1.8) fl1=161.4(+1.0) fl2=161.4(+1.1)

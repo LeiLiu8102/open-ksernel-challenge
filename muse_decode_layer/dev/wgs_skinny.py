@@ -908,6 +908,56 @@ extern "C" __global__ void __launch_bounds__(NTHR_D, 1) wgs_skinny(
 _i = SKINNY.index('extern "C" __global__')
 SKINNY = SKINNY[:_i] + "#ifndef STATIC\n#define STATIC 0          // 1: the W07 schedule (contiguous G1 share then contiguous G2 share per CTA, no queue)\n#endif\n#if STATIC\n" + SKINNY[_i:] + "\n#else\n" + DYN + "\n#endif\n"
 
+# W13: standalone finalize with a selectable programmatic launch point. Production's finalize_kernel never calls launch_dependents, so its
+# dependent (the unpooler GEMV) is launched only when the finalize has completed and cannot prefetch its weights during the MoE kernel.
+SK_FIN = r"""
+#ifndef FLD
+#define FLD 0          // launch_dependents of sk_finalize: 0 none (= production's finalize_kernel), 1 after griddepcontrol.wait, 2 before it
+#endif
+extern "C" __global__ void __launch_bounds__(256) sk_finalize(
+    const int* __restrict__ ids, const float* __restrict__ tw, const int* __restrict__ startp, const float* __restrict__ y,
+    const float* __restrict__ ss, u16* __restrict__ out) {
+  const int start = *startp;
+#if FLD == 2
+  asm volatile("griddepcontrol.launch_dependents;" :::);
+#endif
+  asm volatile("griddepcontrol.wait;" ::: "memory");
+#if FLD == 1
+  asm volatile("griddepcontrol.launch_dependents;" :::);
+#endif
+  const int tok = blockIdx.x;
+  const int c0 = threadIdx.x * 16;
+  float acc[16];
+#pragma unroll
+  for (int i = 0; i < 16; ++i) acc[i] = 0.f;
+  for (int s = 0; s < 8; ++s) {
+    const int p = tok * 8 + s;
+    const int l = ids[p] - start;
+    if ((unsigned)l < 32u) {
+      const float coef = tw[p] * rsqrtf(ss[p] * (1.f / 4096.f) + 1e-8f);
+      const F4* yr = (const F4*)(y + (size_t)p * 4096 + c0);
+#pragma unroll
+      for (int q = 0; q < 4; ++q) {
+        const F4 v = yr[q];
+        acc[4 * q + 0] += coef * v.x;
+        acc[4 * q + 1] += coef * v.y;
+        acc[4 * q + 2] += coef * v.z;
+        acc[4 * q + 3] += coef * v.w;
+      }
+    }
+  }
+  U4 o0, o1;
+  o0.x = f2bf2_(acc[0], acc[1]);   o0.y = f2bf2_(acc[2], acc[3]);
+  o0.z = f2bf2_(acc[4], acc[5]);   o0.w = f2bf2_(acc[6], acc[7]);
+  o1.x = f2bf2_(acc[8], acc[9]);   o1.y = f2bf2_(acc[10], acc[11]);
+  o1.z = f2bf2_(acc[12], acc[13]); o1.w = f2bf2_(acc[14], acc[15]);
+  U4* op = (U4*)(out + (size_t)tok * 4096 + c0);
+  op[0] = o0;
+  op[1] = o1;
+}
+"""
+SKINNY += SK_FIN
+
 
 def source():
     return (S.PRE + HELP + SKINNY).replace("WGMMA_STRUCTS", "").replace("LGU_PRAGMA", "4")
