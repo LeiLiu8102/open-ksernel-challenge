@@ -110,7 +110,9 @@ class Timer:
         self.empty = self.one(graph(lambda: torch.cuda._sleep(0)), 15)
 
     def once(self, g):
-        if os.environ.get("OKC_FLUSH") == "read":   # W07: clean-L2 flush (reads) instead of zero_(), which leaves ~50 MB of dirty lines in L2
+        if os.environ.get("OKC_FLUSH") == "none":     # W10: warm L2 (the T1 expert set, 56 MB, mostly fits): compute-bound rate of the kernel
+            pass
+        elif os.environ.get("OKC_FLUSH") == "read":   # W07: clean-L2 flush (reads) instead of zero_(), which leaves ~50 MB of dirty lines in L2
             self.flush.max()
         else:
             self.flush.zero_()

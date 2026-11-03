@@ -1,0 +1,5 @@
+OKC_FLUSH=none (warm L2), STATIC build, H100, us
+-DSTATIC=1            : T1 sk_full 25.5 (x0.911) kernel 20.4 | T8 sk_full 63.4 (x0.973) kernel 57.9
+-DSTATIC=1 -DNOCOMP=1 : T1 sk_full 23.5 (x0.866) kernel 18.2 | T8 sk_full 61.5 (x0.953) kernel 55.6
+-DSTATIC=1 -DG2=0     : T1 sk 10.3 (3.67 TB/s of 38 MB, x0.597 of prod G1) | T8 sk 36.5 (3.10 TB/s of 113 MB, x0.893)
+-DSTATIC=1 -DG2=0 -DNOCOMP=1 : T1 sk 9.3 (4.05 TB/s) | T8 sk 35.6 (3.18 TB/s)
