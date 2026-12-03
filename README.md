@@ -20,6 +20,17 @@ The work spans attention, dense projections, NVFP4-quantized routed experts, and
 | `muse_bf16_proj` | Dense BF16 attention/MoE-block projections and the router | **1.243x** |
 | `muse_prefill_layer` | The decoder layer at prefill shapes: long-context chunks as one large grouped NVFP4 GEMM | **1.313x** |
 
+## An agent framework drives the optimization loop
+
+The kernels above weren't hand-tuned one-off — they came out of an **autonomous agent framework** that runs the whole optimize-measure-decide loop with minimal human steering:
+
+- **Staged, gated pipeline.** Each optimization idea is broken into stages with a measured gate: compute a theoretical bound first, implement, measure on real hardware, and only advance if the gate is cleared. A miss is closed with the measured structural reason, not abandoned mid-way.
+- **Dual-hardware orchestration.** Agents iterate freely on a cheap development GPU (correctness, bisection, A/B ranking) and reserve the scarce, judged scoring GPU for the moment a design needs its real verdict — queuing one measurement job at a time and continuing other work while it runs.
+- **Self-logging experiments.** Every run the agents perform is recorded as a short, structured entry — hypothesis, change, command, result, decision — building an append-only experiment ledger that later agent runs read back before proposing the next step.
+- **Multi-agent execution.** A supervising agent decomposes the work into bounded tasks and hands them to executor agents, which implement a kernel variant, run correctness and performance checks, and report numbers back — the loop that took each kernel here from a plain PyTorch reference to a fused, hand-scheduled CUDA/Triton implementation.
+
+In short: this repo is as much a demonstration of an agent framework that can autonomously drive low-level GPU kernel optimization as it is a set of fast kernels.
+
 ## Engineering approach
 
 - **Structure over micro-tuning.** The large wins came from changing what moves through memory and when — item granularity, bytes in flight per SM, launch/dependency count, operand reuse — not from parameter sweeps. Knob-tuning (tile sizes, ring depth, CTA occupancy) is swept once per shape right before a submit, never iterated kernel-by-kernel.
